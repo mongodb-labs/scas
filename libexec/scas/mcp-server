@@ -62,6 +62,33 @@ class mcp_server(OpBase):
             stdout_bytes, stderr_bytes = await proc.communicate()
             return proc.returncode, stdout_bytes.decode(), stderr_bytes.decode()
 
+        def progress_interval() -> float:
+            """Seconds between progress notifications for slow MCP tool calls."""
+            return float(os.environ.get('SCAS_MCP_PROGRESS_INTERVAL', '15'))
+
+        async def run_with_progress(ctx, interval, coro, message):
+            """Await coro while emitting periodic progress notifications.
+
+            Emits a progress notification every `interval` seconds while `coro`
+            is still running, so clients that honor progress keep their timeout
+            clock reset.  This is a purely time-based heartbeat, not a measure of
+            actual work done.  Returns the result of `coro`.
+            """
+            task = asyncio.ensure_future(coro)
+            progress = 0
+            while not task.done():
+                done, _ = await asyncio.wait({task}, timeout=interval)
+                if not done and ctx is not None:
+                    # progress must strictly increase per the MCP spec; no total
+                    # since the duration is unknown.  This is a no-op if the
+                    # client didn't supply a progress token.
+                    progress += 1
+                    try:
+                        await ctx.report_progress(progress=progress, message=message)
+                    except Exception:
+                        pass
+            return task.result()
+
         async def list_operation_names() -> list[str]:
             """Return the current list of valid usercode operation names."""
             _, stdout_str, _ = await run_scas(
@@ -80,6 +107,7 @@ class mcp_server(OpBase):
             sourceLocation: str,
             operation: str,
             args: list[str] = [],
+            ctx: Context = None,
         ) -> Annotated[CallToolResult, ApplyOperationResult]:
             """Apply a Source Code Algebraic System (SCAS) operation.
 
@@ -119,9 +147,13 @@ class mcp_server(OpBase):
                     "availableOperations tool to list valid operations"
                 )
 
-            rc, stdout_str, stderr_str = await run_scas(
-                "[[", "_echo", sourceLocation, "//",
-                "run", operation, *args, "]]",
+            rc, stdout_str, stderr_str = await run_with_progress(
+                ctx, progress_interval(),
+                run_scas(
+                    "[[", "_echo", sourceLocation, "//",
+                    "run", operation, *args, "]]",
+                ),
+                message="applying operation",
             )
 
             content = []
@@ -146,7 +178,10 @@ class mcp_server(OpBase):
                 readOnlyHint=True,
             ),
         )
-        async def availableOperations(filter: str = "") -> CallToolResult:
+        async def availableOperations(
+            filter: str = "",
+            ctx: Context = None,
+        ) -> CallToolResult:
             """List the SCAS operations available to applyOperation.
 
             filter is an optional string used to narrow down the listed
@@ -157,7 +192,10 @@ class mcp_server(OpBase):
             args = ["listops", "--usercode"]
             if filter:
                 args.append(filter)
-            rc, stdout_str, stderr_str = await run_scas(*args)
+            rc, stdout_str, stderr_str = await run_with_progress(
+                ctx, progress_interval(), run_scas(*args),
+                message="listing operations",
+            )
             return CallToolResult(
                 content=[TextContent(type="text", text=stdout_str + stderr_str)],
                 isError=(rc != 0),
