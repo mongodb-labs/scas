@@ -29,71 +29,99 @@ class mcp_server(OpBase):
 
     def main(self):
         import asyncio
+        import re
         import subprocess
         from typing import Annotated
 
         from pydantic import BaseModel
         from mcp.server.fastmcp import FastMCP
-        from mcp.types import CallToolResult, TextContent
+        from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-        class ScasResult(BaseModel):
+        class ApplyOperationResult(BaseModel):
             rc: int
             stdout: str
             stderr: str
 
-        # Discover enrich-* operations and build the ignore list.
-        # These operations, along with mcp-server itself and the
-        # parse/import/enrich setup operations, are not appropriate
-        # for an agent to run via MCP.
-        ignore_ops = ['mcp-server', 'parse', 'import', 'enrich']
-        try:
-            result = subprocess.run(
-                ['scas', 'listops', '--names-only', 'enrich-'],
-                capture_output=True, text=True,
-            )
-            if result.returncode == 0:
-                ignore_ops.extend(result.stdout.split())
-        except FileNotFoundError:
-            pass
-        os.environ['SCAS_IGNORE_OPS'] = ' '.join(ignore_ops)
+        # scas "loc" format: filename:line:col or
+        # filename:start_line:start_col-end_line:end_col (0-indexed).
+        loc_re = re.compile(r'^.+:\d+:\d+(?:-\d+:\d+)?$')
 
         mcp = FastMCP("scas")
 
-        @mcp.tool()
-        async def scas(args: list[str]) -> Annotated[CallToolResult, ScasResult]:
-            """Apply Source Code Algebraic System (SCAS) operations.
+        async def run_scas(*args: str) -> tuple[int, str, str]:
+            """Run `scas` with the given args.
 
-            SCAS provides a high-level operation-based method of modifying source
-            code, as opposed to traditional text-based methods.
-
-            args is a list of string arguments passed directly to the `scas`
-            command.  (Global options to `scas` are not supported.)
-
-            To see the top-level help: args=["help"]
-            To list available operations: args=["listops"]
-            To see help for a specific operation: args=["help", "<operation>"]
-
-            Most operations require input (node IDs or locs).  Use a pipeline
-            with _echo to provide input.  For example, to rename an identifier:
-
-                args=["[[", "_echo", "file.java:7:20", "//",
-                       "run", "Rename", "newName", "]]"]
-
-            This is equivalent to: scas [[ _echo file.java:7:20 // run Rename newName ]]
-
-            Returns structured output with fields: rc (exit code), stdout, stderr.
+            Returns (returncode, decoded stdout, decoded stderr).
             """
-            if args and args[0].startswith('-'):
-                raise ValueError(f"global options are not permitted: {args[0]}")
-
             proc = await asyncio.create_subprocess_exec(
                 "scas", *args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
             stdout_bytes, stderr_bytes = await proc.communicate()
-            stdout_str = stdout_bytes.decode()
-            stderr_str = stderr_bytes.decode()
+            return proc.returncode, stdout_bytes.decode(), stderr_bytes.decode()
+
+        async def list_operation_names() -> list[str]:
+            """Return the current list of valid usercode operation names."""
+            _, stdout_str, _ = await run_scas(
+                "listops", "--names-only", "--usercode",
+            )
+            return stdout_str.split()
+
+        @mcp.tool(
+            annotations=ToolAnnotations(
+                title="Apply Operation",
+                destructiveHint=True,
+                openWorldHint=True,
+            ),
+        )
+        async def applyOperation(
+            sourceLocation: str,
+            operation: str,
+            args: list[str] = [],
+        ) -> Annotated[CallToolResult, ApplyOperationResult]:
+            """Apply a Source Code Algebraic System (SCAS) operation.
+
+            SCAS provides a high-level operation-based method of modifying source
+            code, as opposed to traditional text-based methods.
+
+            sourceLocation identifies the location in the source code to which the
+            operation is applied.  It must be in scas "loc" format, which is either
+            `filename:line:col` or
+            `filename:start_line:start_col-end_line:end_col`, where line and col
+            numbers are 0-indexed.
+
+            operation is the name of the scas operation to apply.  Use the
+            availableOperations tool to discover valid operation names, and the
+            operationHelp tool to see help for a specific operation.
+
+            args is the list of string arguments to pass to the operation (may be
+            empty).
+
+            Returns structured output with fields: rc (exit code), stdout, stderr.
+            """
+            if not os.environ.get('SCAS_COLL'):
+                raise RuntimeError("SCAS_COLL environment variable is not set")
+
+            if not loc_re.match(sourceLocation):
+                raise ValueError(
+                    f"sourceLocation '{sourceLocation!r}' is not a valid loc; "
+                    "expected filename:line:col or "
+                    "filename:start_line:start_col-end_line:end_col "
+                    "(0-indexed line/col numbers)"
+                )
+
+            valid_ops = await list_operation_names()
+            if operation not in valid_ops:
+                raise ValueError(
+                    f"unknown operation {operation!r}; use the "
+                    "availableOperations tool to list valid operations"
+                )
+
+            rc, stdout_str, stderr_str = await run_scas(
+                "[[", "_echo", sourceLocation, "//",
+                "run", operation, *args, "]]",
+            )
 
             content = []
             if stdout_str:
@@ -103,12 +131,55 @@ class mcp_server(OpBase):
 
             return CallToolResult(
                 content=content,
-                structuredContent=ScasResult(
-                    rc=proc.returncode,
+                structuredContent=ApplyOperationResult(
+                    rc=rc,
                     stdout=stdout_str,
                     stderr=stderr_str,
                 ).model_dump(),
-                isError=(proc.returncode != 0),
+                isError=(rc != 0),
+            )
+
+        @mcp.tool(
+            annotations=ToolAnnotations(
+                title="Available Operations",
+                readOnlyHint=True,
+            ),
+        )
+        async def availableOperations(filter: str = "") -> CallToolResult:
+            """List the SCAS operations available to applyOperation.
+
+            filter is an optional string used to narrow down the listed
+            operations.  If omitted, all available operations are listed.
+
+            Returns the text output of the command.
+            """
+            args = ["listops", "--usercode"]
+            if filter:
+                args.append(filter)
+            rc, stdout_str, stderr_str = await run_scas(*args)
+            return CallToolResult(
+                content=[TextContent(type="text", text=stdout_str + stderr_str)],
+                isError=(rc != 0),
+            )
+
+        @mcp.tool(
+            annotations=ToolAnnotations(
+                title="Operation Help",
+                readOnlyHint=True,
+            ),
+        )
+        async def operationHelp(operation: str) -> CallToolResult:
+            """Show help for a specific SCAS operation.
+
+            operation is the name of the operation to get help for.  Use the
+            availableOperations tool to discover valid operation names.
+
+            Returns the text output of the command.
+            """
+            rc, stdout_str, stderr_str = await run_scas("help", operation)
+            return CallToolResult(
+                content=[TextContent(type="text", text=stdout_str + stderr_str)],
+                isError=(rc != 0),
             )
 
         mcp.run(transport="stdio")
