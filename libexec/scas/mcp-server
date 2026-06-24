@@ -182,4 +182,57 @@ class mcp_server(OpBase):
                 isError=(rc != 0),
             )
 
+        @mcp.tool(
+            annotations=ToolAnnotations(
+                title="Apply New Operation",
+                destructiveHint=True,
+                openWorldHint=True,
+            ),
+        )
+        async def applyNewOperation(
+            newOperation: str,
+            description: str,
+            argsDescriptions: list[str],
+            sourceLocation: str,
+            args: list[str] = [],
+        ) -> Annotated[CallToolResult, ApplyOperationResult]:
+            """Apply an as-yet non-existent Source Code Algebraic System (SCAS) operation.
+
+            This is like applyOperation, except for operations which don't yet exist.
+
+            The description parameter describes what the behavior of the operation
+            should be.  Internally, the system will implement newOperation matching the
+            given description, and then execute it with the specified arguments.
+
+            argsDescriptions describes each of the arguments to newOperation (may be empty
+            if it doesn't take any arguments).
+
+            Returns structured output with fields: rc (exit code), stdout, stderr.
+            """
+            if not loc_re.match(sourceLocation):
+                raise ValueError(
+                    f"sourceLocation '{sourceLocation!r}' is not a valid loc; "
+                    "expected filename:line:col or "
+                    "filename:start_line:start_col-end_line:end_col "
+                    "(0-indexed line/col numbers)"
+                )
+
+            rc, stdout_str, stderr_str = 1, "", "not yet implemented"
+
+            content = []
+            if stdout_str:
+                content.append(TextContent(type="text", text=stdout_str))
+            if stderr_str:
+                content.append(TextContent(type="text", text="stderr:\n" + stderr_str))
+
+            return CallToolResult(
+                content=content,
+                structuredContent=ApplyOperationResult(
+                    rc=rc,
+                    stdout=stdout_str,
+                    stderr=stderr_str,
+                ).model_dump(),
+                isError=(rc != 0),
+            )
+
         mcp.run(transport="stdio")
