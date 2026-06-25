@@ -29,6 +29,7 @@ class mcp_server(OpBase):
 
     def main(self):
         import asyncio
+        import glob
         import re
         import subprocess
         import tempfile
@@ -263,7 +264,25 @@ class mcp_server(OpBase):
             # Create the exchange directory.
             base_dir = os.environ.get('SCAS_EXCHANGE_DIR', tempfile.gettempdir())
             os.makedirs(base_dir, exist_ok=True)
-            exchange_dir = tempfile.mkdtemp(prefix="applyNewOperation-", dir=base_dir)
+
+            # Use a zero-padded incrementing index in the prefix so the exchange
+            # dirs sort in creation order (easier to debug than random names).
+            # Skip any index that already has a matching dir, and let mkdtemp
+            # handle the unique suffix and any races against concurrent calls.
+            n = 0
+            while True:
+                index = f"{n:04d}"
+                if not glob.glob(
+                    os.path.join(base_dir, f"applyNewOperation-{index}-*")
+                ):
+                    try:
+                        exchange_dir = tempfile.mkdtemp(
+                            prefix=f"applyNewOperation-{index}-", dir=base_dir,
+                        )
+                        break
+                    except FileExistsError:
+                        pass
+                n += 1
 
             # Write each input parameter to its own file.
             def write_param(name, value):
