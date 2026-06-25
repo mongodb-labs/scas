@@ -129,6 +129,9 @@ class mcp_server(OpBase):
 
             Returns structured output with fields: rc (exit code), stdout, stderr.
             """
+
+            return await applyNewOperation(operation, '<existing>', [], sourceLocation, args, ctx)
+
             if not os.environ.get('SCAS_COLL'):
                 raise RuntimeError("SCAS_COLL environment variable is not set")
 
