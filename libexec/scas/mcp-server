@@ -225,12 +225,15 @@ class mcp_server(OpBase):
                 isError=(rc != 0),
             )
 
-        @mcp.tool(
-            annotations=ToolAnnotations(
-                title="Apply New Operation",
-                destructiveHint=True,
-                openWorldHint=True,
-            ),
+        @optional(
+            os.environ.get('SCAS_ENABLE_APPLY_NEW_OPERATION'),
+            mcp.tool(
+                annotations=ToolAnnotations(
+                    title="Apply New Operation",
+                    destructiveHint=True,
+                    openWorldHint=True,
+                ),
+            )
         )
         async def applyNewOperation(
             newOperation: str,

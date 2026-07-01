@@ -391,6 +391,24 @@ def automain(name):
     return _automain
 
 
+def optional(enabled, inner):
+    """Apply decorator `inner` only if `enabled` is truthy.
+
+    If `enabled` is falsy, returns a no-op decorator that leaves the
+    function unregistered.  Useful for conditionally registering an mcp
+    tool, e.g.:
+
+        @optional(
+            os.environ.get('SCAS_ENABLE_FOO'),
+            mcp.tool(
+                annotations=ToolAnnotations(...),
+            )
+        )
+        async def foo(...): ...
+    """
+    return inner if enabled else (lambda fn: fn)
+
+
 class OpChain:
     class Output:
         def __init__(self, result):
