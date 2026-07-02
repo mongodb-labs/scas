@@ -97,6 +97,7 @@ class mcp_server(OpBase):
             )
             return stdout_str.split()
 
+
         @mcp.tool(
             annotations=ToolAnnotations(
                 title="Apply Operation",
