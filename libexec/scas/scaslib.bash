@@ -173,6 +173,17 @@ function scaslib_parse_scas_path {
     scas_path=($SCAS_PATH)
 }
 
+function scaslib_is_ignored_op {
+    local op="${1##*/}"
+    local ignored
+    for ignored in $SCAS_IGNORE_OPS; do
+        if [ "$op" = "$ignored" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 function scaslib_resolve_op {
     local op="$1"
     # FIXME: these optimisations should be more general (also "scas functions/aliases")
@@ -200,7 +211,7 @@ function scaslib_resolve_op {
     local op_path=
     local path
     for path in "${scas_path[@]}"; do
-        if [ -x "$path/$op" ]; then
+        if [ -x "$path/$op" -a ! -d "$path/$op" ] && ! scaslib_is_ignored_op "$op"; then
             op_path="$path"
             break
         fi
