@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+from pymongo import UpdateOne
+
+import bson
+
+@automain(__name__)
+class _Reparent(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'moves the input nodes so that they become children of the specific new parent node, returns the ids of the moved nodes'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<newParentId>',
+            '[<position>]',
+            ]
+        self.args_desc += [
+            '<newParentId>: the id of the node that the given nodes should be moved under',
+            "<position>: the numerical position in the new parent's 'children' array to add the given nodes (negative values to index from the end of the array), defaults to the end of the array",
+            ]
+        self.requires_db = True
+
+        self.newParentId = None
+        self.position = None
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.newParentId = args.popNext('missing <newParentId> arg')
+        if args:
+            self.position = int(args.popNext())
+
+    def process_line(self, line):
+        ids = line.split()
+
+        # It is here, when reparenting nodes, that loc.file should get automatically fixed up, and set to match the filename of the new parent node.
+        # Similarly, if lang is missing, it should be set to the parent's value.
+
+        newParentFilename, newParentLang = (OpChain()
+            .input(self.newParentId)
+            .op('_GetFields', 'loc.file', 'lang')
+            .getLine(0))
+        #print(self.newParentId)
+        #print(newParentFilename)
+        #print(newParentLang)
+
+        # 1. for each given id, if it has a parent, then that id needs to be removed from the parent's children array
+        #print(line)
+        parents = (OpChain()
+            .input(line)
+            .op('_GetFields', 'parent')
+            .getline(0))
+        #print(str(parents))
+        ops = []
+        for i, id in enumerate(ids):
+            parent = bson.json_util.loads(parents[i])
+            if parent == id:
+                # this id has no parent, skip
+                continue
+            ops.append(UpdateOne(
+                    filter={ "_id": parent },
+                    update={ "$pull": { "children": id } },
+                ))
+        #print(str(ops))
+        self.collection.bulk_write(ops)
+        # FIXME: check for errors
+
+        # 2a. for all the given ids, set the parent to the new parent
+        (OpChain()
+            .input(ids)
+            .op('_SetField', 'parent', f'"{self.newParentId}"')
+            .run())
+
+        # 2b. for all nodes under the given ids, set the filename, and maybe set the lang
+        (OpChain()
+            .input(ids)
+            .op('_BFSChildren')
+            .op('_SetField', 'loc.file', newParentFilename)
+            # FIXME: lang should use _SetFieldIfUnset
+            .op('_SetField', 'lang', newParentLang)
+            .run())
+
+        # 3. on the new parent, insert the list of ids into the children array at the right place
+        updateSpec = { '$push': { 'children': { '$each': ids } } }
+        if self.position is not None:
+            updateSpec['$push']['children']['$position'] = self.position
+        self.collection.update_many( { '_id': self.newParentId }, updateSpec )
+        # FIXME: check for errors
+
+        print(line)
+

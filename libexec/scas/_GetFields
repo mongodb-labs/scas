@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+import bson
+
+@automain(__name__)
+class _GetFields(WithParents, OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'output the specified field(s) of each input node'
+        self.input_format = 'ids'
+        self.output_format = 'json or text'
+        self.cmdline_args += [
+            '[--text]',
+            '<field1>',
+            '[<field2> ...]',
+            ]
+        self.args_desc += [
+            '--text: output the field values in plain text rather than json (optional)',
+            '<fieldN>: the name of the field to output',
+            ]
+        self.requires_db = True
+
+        self.text = False
+        self.fieldNames = []
+        self.fieldProjections = []
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        if args.popOptionIfPresent('text'):
+            self.text = True
+        self.fieldNames = args.popRemainingAtLeastOne('missing <field> arg(s)')
+        self.fieldProjections = ['$'+field for field in self.fieldNames]
+
+    def process_line(self, line):
+        outputs = []
+        for doc in self.aggregate([
+                    *self.pipeline_lookup_ids(line.split()),
+                    *self.pipeline_lookup_parents(),
+                    {'$project': {'out': self.fieldProjections} },
+                ]):
+            #print(doc, file=sys.stderr)
+            if self.text:
+                for result in doc['out']:
+                    if result is not None:
+                        if isinstance(result, list):
+                            for sub_result in result:
+                                outputs.append(str(sub_result))
+                        else:
+                            outputs.append(str(result))
+            else:
+                for result in doc['out']:
+                    #if result is not None:
+                        outputs.append(bson.json_util.dumps(result))
+
+        print(' '.join(outputs))
+

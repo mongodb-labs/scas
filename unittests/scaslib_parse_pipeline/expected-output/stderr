@@ -1,0 +1,5 @@
+scas: ERROR: mismatched pipeline brackets: expected "]]" but found "}}"
+scas: ERROR: mismatched pipeline brackets: expected "}}" but found "]]"
+scas: ERROR: mismatched pipeline brackets: expected "}}" but found "]]"
+scas: ERROR: missing pipeline stage closing braces "]]"
+scas: ERROR: missing comment closing token "]]"

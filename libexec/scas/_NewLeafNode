@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+import random
+
+@automain(__name__)
+class _NewLeafNode(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'create a new empty leaf node and return its id'
+        self.input_format = 'none'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<type>',
+            '<text>',
+            '[<lang> [<filename>]]',
+            ]
+        self.args_desc += [
+            "<type>: the value for the node's 'type' field",
+            "<text>: the value for the node's 'text' field",
+            "<lang>: the value for the node's 'lang' field (optional)",
+            "<filename>: the value for the node's 'loc.file' field (optional)",
+            ]
+        self.requires_db = True
+
+        self.type = None
+        self.text = None
+        self.lang = None
+        self.filename = None
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.type = args.popNext('missing <type> arg')
+        self.text = args.popNext('missing <text> arg')
+        if args:
+            self.lang = args.popNext()
+            if args:
+                self.filename = args.popNext()
+
+    def main(self):
+        node = {}
+        node['_id'] = OpChain().op('_newId').flattened()[0]
+        if self.filename is not None:
+            node['loc'] = { 'file': self.filename }
+        node['type'] = self.type
+        if self.lang is not None:
+            node['lang'] = self.lang
+        node['parent'] = None
+        node['children'] = []
+        node['is_leaf'] = True
+        node['references'] = []
+        node['text'] = self.text
+        self.collection.insert_one(node)
+        print(node['_id'])
+

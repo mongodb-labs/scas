@@ -1,0 +1,28 @@
+a
+d
+g
+b
+e
+h
+c
+f
+i
+---
+a d g
+b e h
+c f i
+---
+a b c
+j k l
+s t u
+d e f
+m n o
+v w x
+g h i
+p q r
+y z 0
+---
+a b c j k l s t u
+d e f m n o v w x
+g h i p q r y z 0
+---

@@ -1,0 +1,3 @@
+echo 'test1.java:6:19' \
+| scas _FindNode \
+| scas ChangeLiteral 3.141

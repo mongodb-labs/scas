@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+import json
+import time
+import hashlib
+
+def init():
+    from tree_sitter_language_pack import get_parser
+
+    global frozendict
+    from frozendict import frozendict
+
+    global extensions
+    extensions = {
+        '.cpp': 'cpp',
+        '.java': 'java',
+        '.cs': 'csharp',
+        '.c': 'c',
+        '.js': 'javascript',
+        '.py': 'python',
+        '.bash': 'bash',
+        #'.sh': 'shell',
+    }
+
+    global parsers
+    parsers = {
+        'cpp': get_parser('cpp'),
+        'java': get_parser('java'),
+        'csharp': get_parser('csharp'),
+        'c': get_parser('c'),
+        'javascript': get_parser('javascript'),
+        'python': get_parser('python'),
+        'bash': get_parser('bash'),
+        #'shell': get_parser('shell'),
+    }
+
+
+def find_files(directory, extensions):
+    """Find all files in the given directory with the specified extensions."""
+    for root, _, files in os.walk(directory):
+        for file in files:
+            if file.endswith(tuple(extensions)):
+                yield os.path.join(root, file)
+
+def trim_path(path, base_dir):
+    """Trim the leading base_dir from path if present."""
+    if path.startswith(base_dir):
+        return os.path.relpath(path, base_dir)
+    return path
+
+def get_unique_key(node, rel_filename):
+    """Generate a unique key for a node based on its location and extent."""
+    key = frozendict({
+        'file': rel_filename,
+        'start_byte': node.start_byte,
+        'end_byte': node.end_byte,
+        'type': node.type,
+    })
+    return key
+
+def get_node_id(node, rel_filename):
+    """Generate a unique ID for a node based on its unique key."""
+    unique_key = get_unique_key(node, rel_filename)
+    return hashlib.sha1(json.dumps(unique_key).encode()).hexdigest()
+
+def get_comment(node, source_code):
+    """Retrieve raw comment associated with the node if available."""
+    if node.type == 'comment':
+        start_byte = node.start_byte
+        end_byte = node.end_byte
+        return source_code[start_byte:end_byte].strip()
+    return None
+
+class WhitespaceNode:
+    pass
+
+def node_to_dict(node, language, parent_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls):
+    """Convert a Tree-sitter AST node to a dictionary with a unique ID and parent reference."""
+    rel_filename = trim_path(filename, base_dir)
+    node_id = get_node_id(node, rel_filename)
+
+    if node_id in seen_nodes:
+        return
+
+    # FIXME: check that node.has_error is false
+
+    start_byte = node.start_byte
+    end_byte = node.end_byte
+    text = source_code[start_byte:end_byte]
+
+    node_dict = {
+        '_id': node_id,
+        'loc': {
+            'file': rel_filename,
+            'start_byte': start_byte,
+            'end_byte': end_byte,
+            'start': {
+                'line': node.start_point[0],
+                'col': node.start_point[1],
+            },
+            'end': {
+                'line': node.end_point[0],
+                'col': node.end_point[1],
+            },
+        },
+        'type': node.type,
+        'lang': language,
+        'parent': parent_id,
+        'children': [],
+        'is_leaf': True,
+        'references': [],
+        'text': None,
+    }
+
+    # Add additional fields based on node type
+    if node.type == 'identifier':
+        if node_id not in decl_references:
+            decl_references[node_id] = []
+        node_dict['references'] = decl_references[node_id]
+    elif node.type == 'call_expression':
+        function_identifier = next((child for child in node.children if child.type == 'identifier'), None)
+        if function_identifier:
+            function_decl_id = get_node_id(function_identifier, rel_filename)
+            node_dict['referenced_function'] = function_decl_id
+            if function_decl_id not in function_calls:
+                function_calls[function_decl_id] = []
+            function_calls[function_decl_id].append(node_id)
+
+    seen_nodes.add(node_id)
+
+    # FIXME: whitespace at the very start of the source file isn't handled properly
+
+    children_ids = []
+    prev_child = None
+    for child in node.children:
+        if prev_child is not None and prev_child.end_byte != child.start_byte:
+            # implicit whitespace
+            whitespace_node = WhitespaceNode()
+            whitespace_node.type = 'whitespace'
+            whitespace_node.start_byte = prev_child.end_byte
+            whitespace_node.end_byte = child.start_byte
+            whitespace_node.start_point = prev_child.end_point
+            whitespace_node.end_point = child.start_point
+            whitespace_node.children = []
+            whitespace_child_id = get_node_id(whitespace_node, rel_filename)
+            children_ids.append(whitespace_child_id)
+            yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+        prev_child = child
+
+        child_id = get_node_id(child, rel_filename)
+        children_ids.append(child_id)
+        #if child_id not in seen_nodes:
+        yield from node_to_dict(child, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+
+    if prev_child is not None and prev_child.end_byte != node.end_byte:
+        # trailing whitespace
+        whitespace_node = WhitespaceNode()
+        whitespace_node.type = 'whitespace'
+        whitespace_node.start_byte = prev_child.end_byte
+        whitespace_node.end_byte = node.end_byte
+        whitespace_node.start_point = prev_child.end_point
+        whitespace_node.end_point = node.end_point
+        whitespace_node.children = []
+        whitespace_child_id = get_node_id(whitespace_node, rel_filename)
+        children_ids.append(whitespace_child_id)
+        yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+
+    node_dict['children'] = children_ids
+    node_dict['is_leaf'] = len(children_ids) == 0
+    if node_dict['is_leaf']:
+        node_dict['text'] = text
+    yield node_dict
+
+def parse_file(language, filepath):
+    """Parse a file and return its AST."""
+    with open(filepath, 'r') as file:
+        source_code = file.read()
+    tree = parsers[language].parse(bytes(source_code, 'utf8'))
+    return tree, source_code
+
+def get_language_of_file(filename):
+    for extension, language in extensions.items():
+        if filename.endswith(extension):
+            return language
+    return None
+
+@automain(__name__)
+class parse(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'parse a source tree'
+        self.input_format = 'none'
+        self.output_format = 'json'
+        self.cmdline_args += [
+            '<path_to_source_tree>',
+            '[<output_filename>]',
+            ]
+        self.args_desc += [
+            '<path_to_source_tree>: the location (absolute or relative path) to the original source files',
+            '<output_filename>: the filename to output to, defaults to stdout',
+            ]
+        self.requires_db = False
+
+        self.directory = None
+        self.output_filename = None
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.directory = args.popNext('missing <path_to_source_tree> arg')
+        self.output_filename = args.popNextElse(None)
+
+    def main(self):
+        init()
+
+        output_file = open(self.output_filename, 'w') if self.output_filename else sys.stdout
+
+        # Find all relevant files
+        files = find_files(self.directory, extensions.keys())
+
+        parse_time_total = 0
+        output_time_total = 0
+
+        seen_nodes = set()
+        decl_references = {}
+        function_calls = {}
+
+        # Process each file
+        for file in files:
+            language = get_language_of_file(file)
+            if not language:
+                continue
+
+            #print(f'Parsing file: {file} as {language}', file=sys.stderr)
+
+            # Stage 1: Parse the file
+            start_time = time.time()
+            tree, source_code = parse_file(language, file)
+            parse_duration = time.time() - start_time
+            parse_time_total += parse_duration
+
+            # Stage 2: Convert AST to dicts and write to output
+            start_time = time.time()
+            for node_dict in node_to_dict(tree.root_node, language, None, self.directory, file, source_code, seen_nodes, decl_references, function_calls):
+                output_file.write(json.dumps(node_dict) + '\n')
+            output_duration = time.time() - start_time
+            output_time_total += output_duration
+
+        #print(f'Total time taken to parse files: {parse_time_total:.2f} seconds', file=sys.stderr)
+        #print(f'Total time taken to write output: {output_time_total:.2f} seconds', file=sys.stderr)
+

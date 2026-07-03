@@ -1,0 +1,43 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='gets the locs for the input ids'
+input_format='ids'
+output_format='locs'
+cmdline_args=''
+args_desc=(
+          )
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -ne 0 ]; then
+    echo -e "ERROR: expected 0 args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+while readline line; do printline "${;
+
+    for item in $line; do printitem "${;
+
+        scas {{ _echo "$item" // _GetFields --text loc.file loc.start.line loc.start.col loc.end.line loc.end.col }} | read file start_line start_col end_line end_col
+        echo "$file:$start_line:$start_col-$end_line:$end_col"
+
+    }"; done
+
+}"; done
+

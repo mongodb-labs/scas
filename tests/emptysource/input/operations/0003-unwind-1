@@ -1,0 +1,11 @@
+echo '' | scas _unwind ; echo ---
+echo $'a' | scas _unwind ; echo ---
+echo $'a b' | scas _unwind ; echo ---
+echo $'a   b' | scas _unwind ; echo ---
+echo $'  a   b' | scas _unwind ; echo ---
+echo $'  a   b  ' | scas _unwind ; echo ---
+echo $'a b c d e f g h i' | scas _unwind ; echo ---
+echo $'a b c\nd e f\ng h i' | scas _unwind ; echo ---
+echo $'a\nb\nc\nd\ne\nf\ng\nh\ni' | scas _unwind ; echo ---
+
+

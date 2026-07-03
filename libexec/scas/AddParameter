@@ -1,0 +1,149 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='adds the given parameter to each input method declaration and its callers, outputs the newly-added nodes'
+input_format='ids'
+output_format='ids'
+cmdline_args='<parameter_declaration> <passed_value>'
+args_desc=('<parameter_declaration>: the declaration of the new parameter'
+           '<passed_value>: the value to pass in to the new parameter, should be a literal')
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+
+inputs="$(cat)"
+# FIXME: preserve the input layout (in terms of lines, etc)
+for input in $inputs; do
+    #declare -p input 1>&2
+
+    # FIXME:
+    # for now, this only operates on the method_declaration (with its formal_parameters).
+    # eventually, it should also support being invoked on a method_invocation (with its argument_list).
+
+
+    ### Part 1 - declaration
+
+    method_declaration="$(scas _GetPathToRoot <<<"$input" | scas _FirstMatchingNode type method_declaration)"
+    #declare -p method_declaration 1>&2
+
+    lang="$(scas _GetField --text lang <<<"$method_declaration")"
+    #declare -p lang 1>&2
+
+    formal_parameters="$(scas _BFSChildren <<<"$method_declaration" | scas _FirstMatchingNode type formal_parameters)"
+    #declare -p formal_parameters 1>&2
+
+    # confirm that it has brackets under it
+    if [ "$(scas _HasBracketedChildren '()' <<<"$formal_parameters")" != "$formal_parameters" ]; then
+        echo "$name: Warning: formal_parameters does not have bracketed children, skipping" 1>&2
+        continue
+    fi
+
+    separator_node_ids=""
+    if [ "$(scas _HasChildrenNonEmptyBrackets '()' <<<"$formal_parameters")" = "$formal_parameters" ]; then
+        separator_node_ids="$(scas _NewLeafNode , ,) $(scas _NewLeafNode whitespace ' ') "
+        #declare -p separator_node_ids 1>&2
+    fi
+
+    #parameter_declaration_nodes_ids="$(scas _parseChildNode "$lang" "formal_parameters" "$1" | scas _ImportNodes | scas _FirstMatchingNode type formal_parameter)"
+    parameter_declaration_toplevel_nodes_ids="$(scas _parseChildNode "$lang" "formal_parameters" "$1" | scas _ImportNodes | scas _MatchNodes '{ "parent": null }')"
+    #declare -p parameter_declaration_toplevel_nodes_ids 1>&2
+
+    reparented_nodes="$(scas _Reparent "$formal_parameters" -1 <<<"$separator_node_ids$parameter_declaration_toplevel_nodes_ids")"
+    #declare -p reparented_nodes 1>&2
+
+    added_nodes="$separator_node_ids$parameter_declaration_toplevel_nodes_ids"
+    #declare -p added_nodes 1>&2
+
+
+    ### Part 2 - call sites
+
+    method_refs="$(scas _Resolve references <<<"$method_declaration")"
+    #declare -p method_refs 1>&2
+
+    for method_ref in $method_refs; do
+        #declare -p method_ref 1>&2
+
+        # strictly speaking, the lang of each method ref could differ
+        lang="$(scas _GetField --text lang <<<"$method_ref")"
+        #declare -p lang 1>&2
+
+        argument_list="$(scas _BFSChildren <<<"$method_ref" | scas _FirstMatchingNode type argument_list)"
+        #declare -p argument_list 1>&2
+
+        # confirm that it has brackets under it
+        if [ "$(scas _HasBracketedChildren '()' <<<"$argument_list")" != "$argument_list" ]; then
+            echo "$name: Warning: argument_list does not have bracketed children, skipping" 1>&2
+            continue
+        fi
+
+        separator_node_ids=""
+        if [ "$(scas _HasChildrenNonEmptyBrackets '()' <<<"$argument_list")" = "$argument_list" ]; then
+            separator_node_ids="$(scas _NewLeafNode , ,) $(scas _NewLeafNode whitespace ' ') "
+            #declare -p separator_node_ids 1>&2
+        fi
+
+        passed_value_toplevel_nodes_ids="$(scas _parseChildNode "$lang" "argument_list" "$2" | scas _ImportNodes | scas _MatchNodes '{ "parent": null }')"
+        #declare -p passed_value_toplevel_nodes_ids 1>&2
+
+        reparented_nodes="$(scas _Reparent "$argument_list" -1 <<<"$separator_node_ids$passed_value_toplevel_nodes_ids")"
+        #declare -p reparented_nodes 1>&2
+
+        added_nodes+=" $separator_node_ids$passed_value_toplevel_nodes_ids"
+        #declare -p added_nodes 1>&2
+
+    done
+
+
+    ### Done
+
+    echo "$added_nodes"
+
+done
+
+
+# step 0: go up to the root, looking for method_declaration.
+
+# step 1: parse the given parameter_declaration and passed_value with treesitter, to get the nodes that will need to be injected later (and to confirm that they're valid).
+#         use the lang from the method_declaration node.
+#         dealing with the ids will be a little irritating.
+# FIXME: this stuff should go into its own op, eg. _parseChildNode formal_parameters $parameter_declaration_s
+# FIXME: do the declaration and passed_value separately, eg. _parseChildNode argument_list $passed_value_s
+# step a: mkdir -p tempdir
+# step b: write the single java file with the _s values pasted in strategically
+# FIXME: make a low-level op for appending node(s) to specified nodes eg. _appendBracketedChildNode '<json_node>' ['<more_json_nodes>' ...] <<<'<id(s)_of_formal_parameters_or_argument_list>'.  this can be used to add the ',' and whitespace ' ' nodes, as well as the actual new nodes.  and this can take care of generating new random ids for the nodes, and updating internal references to those ids (internal meaning "amongst the nodes passed on the cmdline"), and ensuring that the locs are empty, but have filename and lang that matches the parent node.  and handles adding the id of the new top-level node (must be specified first on the cmdline args) as the penultimate item in the target node's children.
+
+# step 2: bfs down from the method_declaration, looking for formal_parameters.
+# step 3: find the last child of the formal_parameters, it should be a ')' node.  unset its locs.
+# if the second-last child of the formal_parameters is not a '(' node, then:
+# FIXME: make a low-level op which returns if the given node contains any logical children, eg. _hasAnyBracketedChildren, which handles the '(' and ')' child nodes correctly (ie. works fine and identically for formal_parameters and argument_list).
+#     step 4: add a new ',' node, with new id_a_0 and empty locs (but filename should match).
+#     step 5: add a new whitespace ' ' node, with new id_a_1 and empty locs (but filename should match).
+# step 6: add the new formal_parameter node, along with all its descendants.  make sure to give them new ids (but which are also internally consistent).  all locs empty (but filename should match).  the formal_parameter node has id_a_2.
+# step 7: insert id_a_0*, id_a_1*, id_a_2 just in front of the last child of the formal_parameters (*: only if step 4 and 5 were done above)
+#
+# step 8: resolve the refs of the method_declaration
+# step 9: bfs down from each ref, looking for argument_list
+# step 10: find the second-last child of the argument_list, it should be a ')' node.  unset its locs.
+# if the second-last child of the argument_list is not a '(' node, then:
+#     step 11: add a new ',' node, with new id_b_0 and empty locs (but filename should match).
+#     step 12: add a new whitespace ' ' node, with new id_b_1 and empty locs (but filename should match).
+# step 13: add the new argument node, along with all its descendants.  make sure to give them new ids (but which are also internally consistent).  all locs empty (but filename should match).  the top-level node has id_b_2.
+# step 14: insert id_b_0*, id_b_1*, id_b_2 just in front of the last child of the argument_list (*: only if step 11 and 12 were done above)
+#
+# done?
+
+

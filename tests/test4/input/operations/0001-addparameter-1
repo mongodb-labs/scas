@@ -1,0 +1,4 @@
+scas _FindNode <<<'test4.java:6:9' \
+    | scas _FirstNode \
+    | scas AddParameter 'int k' '42' \
+    | scas _GetFields type text  # because AddParameter adds new nodes, they will have randomly generated ids.  so instead of outputting the ids, output their important info (type, text) instead

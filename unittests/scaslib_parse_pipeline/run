@@ -1,0 +1,137 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+. libexec/scas/scaslib.bash
+
+# Mock for testing
+function scaslib_resolve_op {
+    echo "$1"  # just return the operation name as-is for testing
+}
+
+failures=0
+trap 'echo "$failures FAILURES"; exit $failures' EXIT
+
+# Test function
+function test_pipeline_parsing {
+    local test_name="$1"; shift
+    local expected_rc="$1"; shift
+    local expected_pipeline="$1"; shift
+    local expected_remaining_args="$1"; shift
+    local args=("$@")
+
+    echo "Testing: $test_name"
+    echo "Args: ${args[*]}"
+    echo "Expected rc: $expected_rc"
+    echo "Expected pipeline: '$expected_pipeline'"
+    echo "Expected remaining_args: '$expected_remaining_args'"
+
+    local pipeline
+    local remaining_args
+
+    scaslib_parse_pipeline pipeline remaining_args "${args[@]}"
+    rc=$?
+    local this_failures=0
+    if [ $rc -ne $expected_rc ]; then
+        echo "FAILURE: rc $rc does not match expected rc $expected_rc"
+        let this_failures++
+    fi
+    if [ "$pipeline" != "$expected_pipeline" ]; then
+        echo "FAILURE: pipeline '$pipeline' does not match expected pipeline '$expected_pipeline'"
+        let this_failures++
+    fi
+    if [ "${remaining_args[*]}" != "${expected_remaining_args[*]}" ]; then
+        echo "FAILURE: remaining '${remaining_args[*]}' does not match expected remaining '${expected_remaining_args[*]}'"
+        let this_failures++
+    fi
+    if [ $this_failures -eq 0 ]; then
+        echo "SUCCESS"
+    else
+        echo "FAILURE"
+        let failures++
+    fi
+    echo
+}
+
+test_pipeline_parsing 'Basic square brackets' 0 'op1 arg1' '' '[[' 'op1' 'arg1' ']]'
+test_pipeline_parsing 'Basic curly brackets' 0 'op1 arg1' '' '{{' 'op1' 'arg1' '}}'
+
+test_pipeline_parsing 'Square brackets with pipeline' 0 'op1 arg1 | op2 arg2' '' '[[' 'op1' 'arg1' '//' 'op2' 'arg2' ']]'
+test_pipeline_parsing 'Curly brackets with pipeline' 0 'op1 arg1 | op2 arg2' '' '{{' 'op1' 'arg1' '//' 'op2' 'arg2' '}}'
+
+test_pipeline_parsing 'Nested square brackets' 0 'op1 \[\[ op2 arg2 \]\]' '' '[[' 'op1' '[[' 'op2' 'arg2' ']]' ']]'
+test_pipeline_parsing 'Nested curly brackets' 0 'op1 \{\{ op2 arg2 \}\}' '' '{{' 'op1' '{{' 'op2' 'arg2' '}}' '}}'
+
+test_pipeline_parsing 'Square nested in curly' 0 'op1 \[\[ op2 arg2 \]\]' '' '{{' 'op1' '[[' 'op2' 'arg2' ']]' '}}'
+test_pipeline_parsing 'Curly nested in square' 0 'op1 \{\{ op2 arg2 \}\}' '' '[[' 'op1' '{{' 'op2' 'arg2' '}}' ']]'
+
+test_pipeline_parsing 'INVALID: Square open, curly close' 1 '' '' '[[' 'op1' 'arg1' '}}'
+test_pipeline_parsing 'INVALID: Curly open, square close' 1 '' '' '{{' 'op1' 'arg1' ']]'
+test_pipeline_parsing 'INVALID: Complex nested mismatch' 1 '' '' '[[' 'op1' '{{' 'op2' 'arg2' ']]' '}}'
+
+test_pipeline_parsing 'Pipeline join square to square' 0 'op1 | op2' '' '[[' 'op1' ']]' '++' '[[' 'op2' ']]'
+test_pipeline_parsing 'Pipeline join square to curly' 0 'op1 | op2' '' '[[' 'op1' ']]' '++' '{{' 'op2' '}}'
+
+# Comment syntax
+test_pipeline_parsing 'Basic square bracket comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'this' 'is' 'a' 'comment' ']]' 'op2' ']]'
+test_pipeline_parsing 'Basic curly bracket comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'this' 'is' 'a' 'comment' '}}' 'op2' '}}'
+
+test_pipeline_parsing 'Comment at beginning' 0 'op1 arg1' '' '[[' '[[#' 'initial' 'comment' ']]' 'op1' 'arg1' ']]'
+test_pipeline_parsing 'Comment at end' 0 'op1 arg1' '' '[[' 'op1' 'arg1' '[[#' 'final' 'comment' ']]' ']]'
+
+test_pipeline_parsing 'Multiple comments' 0 'op1 arg1 op2' '' '[[' 'op1' '[[#' 'comment1' ']]' 'arg1' '{{#' 'comment2' '}}' 'op2' ']]'
+
+test_pipeline_parsing 'Empty comment' 0 'op1 op2' '' '[[' 'op1' '[[#' ']]' 'op2' ']]'
+
+test_pipeline_parsing 'Comment between ops' 0 'op1 | op2' '' '[[' 'op1' '[[#' 'separator' 'comment' ']]' '//' 'op2' ']]'
+
+# Nested comments
+test_pipeline_parsing 'Nested square comments' 0 'op1 op2' '' '[[' 'op1' '[[#' 'outer' '[[#' 'inner' ']]' 'comment' ']]' 'op2' ']]'
+test_pipeline_parsing 'Mixed nested comments' 0 'op1 op2' '' '[[' 'op1' '[[#' 'outer' '{{#' 'inner' '}}' 'comment' ']]' 'op2' ']]'
+
+# Regular brackets inside comments
+test_pipeline_parsing 'Square brackets in square comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'this' 'has' '[[' 'nested' ']]' 'brackets' ']]' 'op2' ']]'
+test_pipeline_parsing 'Curly brackets in curly comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'this' 'has' '{{' 'nested' '}}' 'brackets' '}}' 'op2' '}}'
+test_pipeline_parsing 'Mixed brackets in square comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'has' '{{' 'curly' '}}' 'and' '[[' 'square' ']]' ']]' 'op2' ']]'
+test_pipeline_parsing 'Mixed brackets in curly comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'has' '[[' 'square' ']]' 'and' '{{' 'curly' '}}' '}}' 'op2' '}}'
+test_pipeline_parsing 'Deep nesting in comment' 0 'op1 op2' '' '[[' 'op1' '[[#' '[[' '{{' '[[' '}}' ']]' ']]' ']]' 'op2' ']]'
+test_pipeline_parsing 'Pipeline ops and brackets in comment' 0 'op1 op2' '' '[[' 'op1' '[[#' '//' '[[' 'fake' ']]' '//' '{{' 'pipeline' '}}' ']]' 'op2' ']]'
+
+# Line comment syntax
+test_pipeline_parsing 'Line comment until //' 0 'op1 | op2' '' '[[' 'op1' '//#' 'this' 'is' 'ignored' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment until end' 0 'op1' '' '[[' 'op1' '//#' 'this' 'is' 'ignored' 'until' 'end' ']]'
+test_pipeline_parsing 'Line comment with brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[' 'brackets' ']]' 'and' '{{' 'stuff' '}}' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment in curly' 0 'op1' '' '{{' 'op1' '//#' 'comment' 'content' '}}'
+test_pipeline_parsing 'Line comment nested' 0 'op1 \[\[ op2 \]\] op3' '' '[[' 'op1' '[[' 'op2' '//#' 'nested' 'comment' ']]' 'op3' ']]'
+test_pipeline_parsing 'Multiple line comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment1' '//' 'op2' '//#' 'comment2' ']]'
+test_pipeline_parsing 'Mixed comment types' 0 'op1 | op2' '' '[[' 'op1' '[[#' 'block' 'comment' ']]' '//#' 'line' 'comment' '//' 'op2' ']]'
+test_pipeline_parsing 'Empty line comment' 0 'op1 | op2' '' '[[' 'op1' '//#' '//' 'op2' ']]'
+
+# Line comment with pipelines inside brackets
+test_pipeline_parsing 'Line comment with pipeline in square brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '[[' 'fake' '//' 'pipeline' ']]' 'inside' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with pipeline in curly brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '{{' 'fake' '//' 'pipeline' '}}' 'inside' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with nested pipelines' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[' 'op' '//' 'op' ']]' 'and' '{{' 'op' '//' 'op' '}}' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with deep nested pipeline' 0 'op1 | op2' '' '[[' 'op1' '//#' 'deep' '[[' 'nest' '{{' 'with' '//' 'pipeline' '}}' 'here' ']]' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment multiple nested pipelines' 0 'op1 | op2' '' '[[' 'op1' '//#' '[[' 'a' '//' 'b' ']]' '{{' 'c' '//' 'd' '}}' '[[' 'e' '//' 'f' ']]' '//' 'op2' ']]'
+
+# Line comment with bracketed comments inside
+test_pipeline_parsing 'Line comment with square bracket comment inside' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '[[#' 'nested' 'block' ']]' 'inside' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with curly bracket comment inside' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '{{#' 'nested' 'block' '}}' 'inside' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with mixed bracket comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[#' 'square' ']]' 'and' '{{#' 'curly' '}}' '//' 'op2' ']]'
+test_pipeline_parsing 'Line comment with nested bracket comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'outer' '[[#' 'has' '{{#' 'inner' '}}' 'block' ']]' '//' 'op2' ']]'
+
+# Comment error cases
+test_pipeline_parsing 'INVALID: Unclosed comment' 1 '' '' '[[' 'op1' '[[#' 'unclosed' 'comment' ']]'
+test_pipeline_parsing 'INVALID: Unclosed comment with brackets' 1 '' '' '[[' 'op1' '[[#' 'has' '[[' 'nested' ']]' 'but' 'no' 'close'

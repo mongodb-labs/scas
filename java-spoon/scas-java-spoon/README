@@ -1,0 +1,33 @@
+
+- build scas java enricher
+
+mvn package
+java -jar target/scas-java-spoon-1.0-SNAPSHOT.jar
+
+SCAS_COLL=test_test1 mvn compile exec:java -Dexec.mainClass='com.mongodb.mdbr.scas.App' -Dexec.args='../../tests/test1/input/source'
+
+
+
+
+- to run spoon's built-in vis thing:
+
+first build the scas java enricher as above
+
+mvn exec:java -Dexec.mainClass='spoon.Launcher' -Dexec.args='--gui -i ../../tests/test1/input/source'
+
+
+
+
+- to run spoon's "new" vis thing:
+
+(needs jdk21)
+
+git clone https://github.com/INRIA/spoon
+
+cd spoon/spoon-visualisation
+mvn package
+
+java -jar target/spoon-visualisation-all.jar ../../scas/tests/test1/input/source/test1.java
+(it doesn't seem to read the given arg file, but does allow a source file to be pasted into its gui text box)
+
+

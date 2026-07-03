@@ -1,0 +1,60 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='duplicate sub-tree rooted at each input node, outputting the id of each corresponding newly-created node'
+input_format='ids'
+output_format='ids'
+cmdline_args=''
+args_desc=()
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -ne 0 ]; then
+    echo -e "ERROR: expected 0, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+# FIXME: don't store the entire input in memory
+input_ids="$(cat)"
+
+# FIXME: preserve the input layout (in terms of lines, etc)
+for input_id in $input_ids; do
+    input_nodes="${; scas {{ _echo "$input_id" // _BFSChildren // _DumpNodes }} ;}"
+
+    # FIXME: need a better way of generating a temp coll
+    orig_SCAS_COLL="$SCAS_COLL"
+    SCAS_COLL="tmp_$RANDOM"
+
+    scas {{ _echo "$input_nodes" // _ImportNodes // _consume }}
+    scas {{ _NewIds }}
+    output_id="${ scas {{ _GetRoots }} ;}"  # this is the corresponding duplicate id of $input_id
+    output_nodes="${; scas {{ _GetAllNodes // _UnsetLocs // _DumpNodes }} ;}"
+
+    # FIXME
+    # in the cloned nodes (output_nodes), there may be nodes that have references/declarations that point outside
+    # the sub-tree.  if so, we need to make sure that the inverse links (ie. from the outside-nodes) correctly have
+    # the newly-cloned node added to them.  rather than trying to look for "inside" vs "outside" refs/decls, it will
+    # probably be best to just fix the reverse refs/decls are all correct.
+
+    SCAS_COLL="$orig_SCAS_COLL"
+    scas {{ _echo "$output_nodes" // _ImportNodes // _consume }}
+
+    # FIXME: preserve the input layout (in terms of lines, etc)
+    echo "$output_id"
+done
+

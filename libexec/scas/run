@@ -1,0 +1,79 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='run a complete operation, including saving the op in the history, regenerating source files, etc'
+input_format='locs'
+output_format='none'
+cmdline_args='<operation_spec>'
+args_desc=('<operation_spec>: either an operation with arguments, or a <pipeline>'
+           'See `scas help` for info on how to specify pipelines.'
+           )
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -lt 1 ]; then
+    echo -e "ERROR: expected 1 or more args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+# grab the input into memory, since we will need to save it in the history file
+#input="$(cat)"  # strips trailing newlines
+#input="$(cat; ret=$?; echo . && exit "$ret")"
+#input="${input%.}"
+input="${;cat;}"
+if [ -z "$input" ]; then
+    echo -e "ERROR: expected some input, but stdin was empty\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+# FIXME: start the txn
+
+# run the op
+# FIXME: instead of always targetting the deepest node (ie. _FindNode | _FirstNode), allow the user to target a specific node
+if output="${;scas {{ _echo "$input" // _AdjustLocs -1 -1 // _FindNode // _FirstNode }} ++ "$@";}"; then
+    # success
+
+    # some ops might not correctly output all the nodes which were changed.
+    # rather than trying to fix them all and make sure they're always correct,
+    # it's probably easier/better to augment the output with any nodes that have had their locs cleared.
+    output="${ scas {{ _tee {{ _echo "$output" }} {{ _GetAllUnsetLocNodes }} // _gather // _dedupe }} ;}"
+
+    # regenerate the source
+    # FIXME: don't assume we're running from the base repo dir
+    # FIXME: this is pretty slow.  profile and optimise it.
+    scas {{ _echo "$output" // regenerate --partial --locs --files . }}
+
+    # for the ids which were changed, output the new loc ranges (so those sections of the files can be highlighted)
+    scas {{ _echo "$output" // _GetLocs // _AdjustLocs 1 1 // _unwind }}
+
+    # FIXME: commit the txn
+
+    # FIXME: write the op to the history file
+
+else
+    rc=$?
+    # failure
+
+    # FIXME: abort the txn
+
+    exit "$rc"
+fi
+
+
+

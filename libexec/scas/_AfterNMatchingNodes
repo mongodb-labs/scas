@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+@automain(__name__)
+class _AfterNMatchingNodes(Invertable, WithParents, OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'start outputing node ids once the specified number of matching nodes have been seen (including the matching node itself)'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<num>',
+            '<field>',
+            '<value1>',
+            '[<value2> ...]',
+            ]
+        self.args_desc += [
+            '<num>: the number of matching nodes to require',
+            '<field>: the name of the node field to check',
+            '<valueX>: an acceptable value for <field> to have',
+            ]
+        self.requires_db = True
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.num = int(args.popNext('missing <num> arg'))
+        self.field_name = args.popNext('missing <field> arg')
+        self.acceptable_values = args.popRemainingAtLeastOne('missing <value> arg(s)')
+
+    def process_line(self, line):
+        outputs = []
+        num_seen = 0
+        for doc in self.aggregate([
+                    *self.pipeline_lookup_ids(line.split()),
+                    *self.pipeline_lookup_parents(),
+                    {'$project': {'out': '$'+self.field_name} },
+                ]):
+            #print(doc, file=sys.stderr)
+            # FIXME: instead of doing this client-side, it should be possible to do it in the aggregation.
+            # But, it will be difficult and non-obvious how (eg. probably requires $setWindowFields).
+            if ((self.invert and doc['out'] not in self.acceptable_values) or
+                (not self.invert and doc['out'] in self.acceptable_values)):
+                num_seen += 1
+            if num_seen >= self.num:
+                outputs.append(doc['_id'])
+
+        print(' '.join(outputs))
+

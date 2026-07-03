@@ -1,0 +1,28 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='returns any input nodes which contain a pair of empty brackets as child nodes'
+input_format='ids'
+output_format='ids'
+cmdline_args='[<brackets1> [<brackets2> ...]]'
+args_desc=('<bracketsN>: an acceptable pair of brackets'
+           'see _HasBracketedChildren for default brackets')
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+scas _HasBracketedChildren "$@" | scas _MatchNodes '{ "children": { "$size": 2 } }'
+

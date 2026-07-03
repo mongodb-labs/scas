@@ -1,0 +1,83 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='parse an expected child node of the specified node type'
+input_format='none'
+output_format='json'
+cmdline_args='<lang> <parent_node_type> <source_code_fragment_to_parse>'
+args_desc=('<lang>: the language to parse'
+           '<parent_node_type>: the type of the enclosing (parent) node of the source fragment being parsed'
+           '<source_code_fragment_to_parse>: the source code that should be parsed within the parent_node_type')
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -ne 3 ]; then
+    echo -e "ERROR: expected 3 args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+function __parse_lang_java_type_formal_parameters {
+    local tmpdir="$(mktemp -d)"
+    # FIXME: trap rm tmpdir
+    echo "public void fn($1) {}" > "$tmpdir/foo.java"
+
+    # FIXME: need a better way of generating a temp coll
+    orig_SCAS_COLL="$SCAS_COLL"
+    SCAS_COLL="tmp_$RANDOM"
+
+    scas import <(scas parse "$tmpdir")
+    scas _NewIds
+    scas _GetAllNodes | scas _FirstMatchingNode type formal_parameter | scas _SetField 'parent' 'null' | scas _BFSChildren | scas _SetField 'loc.file' '""' | scas _UnsetLocs | scas _DumpNodes
+
+    # FIXME: drop the temp coll
+
+    SCAS_COLL="$orig_SCAS_COLL"
+}
+
+function __parse_lang_java_type_argument_list {
+    local tmpdir="$(mktemp -d)"
+    # FIXME: trap rm tmpdir
+    echo "public void fn(...) { fn($1); }" > "$tmpdir/foo.java"
+
+    # FIXME: need a better way of generating a temp coll
+    orig_SCAS_COLL="$SCAS_COLL"
+    SCAS_COLL="tmp_$RANDOM"
+
+    scas import <(scas parse "$tmpdir")
+    scas _NewIds
+    scas _GetAllNodes | scas _FirstMatchingNode type argument_list | scas _Resolve children | scas _OmitFirstAndLastNodes | scas _SetField 'parent' 'null' | scas _BFSChildren | scas _SetField 'loc.file' '""' | scas _UnsetLocs | scas _DumpNodes
+
+    # FIXME: drop the temp coll
+
+    SCAS_COLL="$orig_SCAS_COLL"
+}
+
+target_fn="__parse_lang_$1_type_$2"
+
+# https://stackoverflow.com/questions/85880/determine-if-a-function-exists-in-bash/85932#85932
+function fn_exists {
+    declare -F "$1" > /dev/null
+}
+
+if ! fn_exists "$target_fn"; then
+    echo -e "ERROR: Unable to parse lang $1 type $2\n" 1>&2
+    exit 1
+fi
+
+"$target_fn" "$3"
+

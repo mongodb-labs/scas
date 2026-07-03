@@ -1,0 +1,8 @@
+scas _FirstNode <<EOF
+a b c d
+e
+f g
+
+h
+i j
+EOF

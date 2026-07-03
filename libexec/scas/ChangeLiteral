@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+@automain(__name__)
+class ChangeLiteral(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'change the value of a literal'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<new_literal_value>',
+            ]
+        self.args_desc += [
+            '<new_literal_value>: the new literal value to use instead of the existing one',
+            ]
+        self.requires_db = True
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.new_literal_value_str = args.popNext('missing <new_literal_value> arg')
+
+    def process_line(self, line):
+        for _id in line.split():
+            node = self.collection.find_one({"_id": _id})
+            if not node:
+                print(f"Warning: id not found {_id}", file=sys.stderr)
+                continue
+
+            if node['type'] == 'decimal_floating_point_literal':
+                # check that new_literal_value_str has the right format
+                # FIXME: this needs to be based on the target language's notion of a valid literal, not python's
+                if not is_float(self.new_literal_value_str):
+                    # FIXME: better to do this the other way around - figure out what type of literal
+                    # has been given by the user, and then match only nodes which are of a compatible type
+                    print(f"Warning: id {_id} of type {node['type']} requires a float literal", file=sys.stderr)
+                    continue
+
+            elif node['type'] == 'decimal_integer_literal':
+                # check that new_literal_value_str has the right format
+                # FIXME: this needs to be based on the target language's notion of a valid literal, not python's
+                if not is_int(self.new_literal_value_str):
+                    # FIXME: better to do this the other way around - figure out what type of literal
+                    # has been given by the user, and then match only nodes which are of a compatible type
+                    print(f"Warning: id {_id} of type {node['type']} requires an int literal", file=sys.stderr)
+                    continue
+
+            elif node['type'] == 'true' or node['type'] == 'false':
+                # check that new_literal_value_str has the right format
+                if not is_literal_bool(self.new_literal_value_str):
+                    # FIXME: better to do this the other way around - figure out what type of literal
+                    # has been given by the user, and then match only nodes which are of a compatible type
+                    print(f"Warning: id {_id} of type {node['type']} requires a bool literal", file=sys.stderr)
+                    continue
+
+                node['type'] = self.new_literal_value_str
+
+            else:
+                # FIXME: handle all the other kinds of literals
+                print(f"Warning: id {_id} is unknown (non-literal) type {node['type']}", file=sys.stderr)
+                continue
+
+            # FIXME: use _ChangeText
+
+            # the db updating is always the same, and just uses the given string as the node's text field
+            # FIXME: check for error
+            self.collection.update_one({"_id": _id}, { "$set": { "type": node['type'], "text": self.new_literal_value_str }, "$unset": { "loc.start_byte": 1, "loc.end_byte": 1, "loc.start": 1, "loc.end": 1, } } )
+
+            # FIXME: breaking like this is likely wrong.  if we just want to change the first encountered literal (output from _FindNode), then we should run `_FirstMatchingNode decimal_floating_point_literal decimal_integer_literal` (or `FilterNodes`) before this
+            # once we have handled one, don't bother trying any further up the chain
+            break
+
+        # FIXME: output the ids that have been updated
+

@@ -1,0 +1,2 @@
+scas _FindNode <<<'test1.java:0:7' \
+| scas _FirstMatchingNode type scoped_identifier

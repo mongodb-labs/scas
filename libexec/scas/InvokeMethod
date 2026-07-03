@@ -1,0 +1,77 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='change the input expression so that a method is invoked on it, outputting the new method_invocation node'
+input_format='ids'
+output_format='ids'
+cmdline_args='<method_name> [<args>]'
+args_desc=(
+    '<method_name>: the name of the method to invoke'
+    '[<args>]: the args to pass to the method, if any (not yet implemented)'
+    )
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -lt 1 ]; then
+    echo -e "ERROR: expected 1 or more args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+method_name="$1"; shift
+args="$@"
+
+# FIXME: don't store the entire input in memory
+input_ids="$(cat)"
+
+# FIXME: preserve the input layout (in terms of lines, etc)
+for input_id in $input_ids; do
+    # FIXME: validate that the input node is an expression
+
+    scas {{ _echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
+    scas {{ _GetChildIndex "$input_id" "$parent_id" }} | read childIndex
+
+    argument_list_id="${ scas {{ _NewNonleafNode argument_list "$lang" "$filename" }} ;}"
+    scas \
+        {{ _echo \
+        // _tee \
+            {{ _NewLeafNode '(' '(' }} \
+            {{# FIXME: parse and add the args here }} \
+            {{ _NewLeafNode ')' ')' }} \
+        // _Reparent "$argument_list_id" \
+        // _consume \
+        }}
+
+    method_invocation_id="${ scas {{ _NewNonleafNode method_invocation "$lang" "$filename" }} ;}"
+    scas \
+        {{ _echo \
+        // _tee \
+            {{ _echo "$input_id" }} \
+            {{ _NewLeafNode . . }} \
+            {{ _NewLeafNode identifier "$method_name" }} \
+            {{ _echo "$argument_list_id" }} \
+        // _Reparent "$method_invocation_id" \
+        // _consume \
+        }}
+
+    # FIXME
+    # find the decl for this method_invocation, and then update the refs/decls (of this node and the decl) accordingly
+
+    # FIXME: preserve the input layout (in terms of lines, etc)
+    scas {{ _echo "$method_invocation_id" // _Reparent "$parent_id" "$childIndex" }}
+done
+

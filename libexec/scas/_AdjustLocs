@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+@automain(__name__)
+class _AdjustLocs(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'adjust the given locs by adding line/col adjustment factors'
+        self.input_format = 'locs'
+        self.output_format = 'locs'
+        self.cmdline_args += [
+            '<line_adjust>',
+            '<col_adjust>',
+            ]
+        self.args_desc += [
+            '<line_adjust>: Integer adjustment for line numbers (can be negative)',
+            '<col_adjust>: Integer adjustment for column numbers (can be negative)',
+            ]
+        self.requires_db = False
+
+        self.line_adjust = 0
+        self.col_adjust = 0
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.line_adjust = int(args.popNext('missing <line_adjust> arg'))
+        self.col_adjust = int(args.popNext('missing <col_adjust> arg'))
+
+    def process_line(self, line):
+        items = []
+        for loc in line.split():
+
+            # Check if loc is actually an ID
+            if is_id(loc):
+                items.append(loc)
+            else:
+                # Parse the input line
+                try:
+                    filename, range_part = loc.split(':', 1)
+                    range_parts = range_part.split('-')
+                    if len(range_parts) > 2:
+                        raise ValueError
+                    start_line_num, start_col_num = loc_parse(range_parts[0])
+                    end_line_num, end_col_num = None, None
+                    if len(range_parts) == 2:
+                        end_line_num, end_col_num = loc_parse(range_parts[-1])
+
+                    start_line_num += self.line_adjust
+                    start_col_num += self.col_adjust
+                    if start_line_num < 0:
+                        start_line_num = 0
+                    if start_col_num < 0:
+                        start_col_num = 0
+                    if end_line_num:
+                        end_line_num += self.line_adjust
+                        end_col_num += self.col_adjust
+                        if end_line_num < 0:
+                            end_line_num = 0
+                        if end_col_num < 0:
+                            end_col_num = 0
+
+                    s = f'{filename}:{start_line_num}:{start_col_num}'
+                    if end_line_num:
+                        s += f'-{end_line_num}:{end_col_num}'
+                    items.append(s)
+
+                except ValueError:
+                    self.error("Invalid input format, expected 'filename:line:col'", show_help=False)
+
+        print(" ".join(items))
+

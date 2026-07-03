@@ -1,0 +1,10 @@
+echo '' | scas _gather ; echo ---
+echo $'a' | scas _gather ; echo ---
+echo $'a b' | scas _gather ; echo ---
+echo $'a   b' | scas _gather ; echo ---
+echo $'  a   b' | scas _gather ; echo ---
+echo $'  a   b  ' | scas _gather ; echo ---
+echo $'a b c d e f g h i' | scas _gather ; echo ---
+echo $'a b c\nd e f\ng h i' | scas _gather ; echo ---
+echo $'a\nb\nc\nd\ne\nf\ng\nh\ni' | scas _gather ; echo ---
+

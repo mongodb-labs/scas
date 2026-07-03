@@ -1,0 +1,206 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# ensure the shell has the features we need, if not, try re-running in "bash-scas"
+if ! eval 'echo ${;echo;}' > /dev/null 2>&1; then
+    if [ "${BASH##*/}" != bash-scas ]; then
+        exec bash-scas "$0" "$@"
+    else
+        echo "scas: ERROR: bash-scas doesn't support "'${;cmd;}'" command substitution, aborting" 1>&2
+        exit 1
+    fi
+fi
+
+function __scaslib_resolve_scaslib {
+    if [[ $SCAS_SCASLIB_BASH ]]; then
+        printf %s "$SCAS_SCASLIB_BASH"
+        REPLY="$SCAS_SCASLIB_BASH"
+        return
+    fi
+
+    old_IFS="$IFS"
+    IFS=:
+    local scas_path=($SCAS_PATH)
+    IFS="$old_IFS"
+    unset -v old_IFS
+
+    local path
+    for path in "${scas_path[@]}"; do
+        if [ -r "$path/scaslib.bash" ]; then
+            export SCAS_SCASLIB_BASH="$path"/scaslib.bash
+            printf %s "$SCAS_SCASLIB_BASH"
+            REPLY="$SCAS_SCASLIB_BASH"
+            return
+        fi
+    done
+    echo "scas: ERROR: unable to locate scaslib.bash" 1>&2
+    exit 1
+}
+
+if [ "$1" = "--lib" ]; then
+    # consume the --lib arg
+    shift
+
+    function exec {
+        unset -f exec
+        unset -v __scaslib_script
+        scaslib_init
+    }
+    __scaslib_script="$1"
+    shift
+    . "${ __scaslib_resolve_scaslib;}"
+    . "$__scaslib_script" "$@"
+    exit $?
+fi
+
+cmdname="$0"
+
+function set_default_scas_path {
+    # The defaults are to add to the front of the $PATH (in this order):
+    default_scas_path=()
+
+    # 1. The "repo" locations:
+
+    #    a. $(git rev-parse --show-toplevel)/.scas/libexec, if the git command returns successfully
+    git_toplevel="$(git rev-parse --show-toplevel 2>/dev/null)"
+    if [ $? -eq 0 ]; then
+        default_scas_path+=("$git_toplevel/.scas/libexec")
+    fi
+    #    (Although it might be useful to have ./.scas/libexec, to be able to have special ops when working in different sections of a repo, having a relative directory as a default place to find scripts that get run, would be a terrible security hole.  If people want this, they need to set $SCAS_PATH accordingly themselves.)
+
+    # 2. The user's "home" locations:
+
+    #    a. ${XDG_CONFIG_HOME:-$HOME/.config}/scas/libexec
+    default_scas_path+=("${XDG_CONFIG_HOME:-$HOME/.config}/scas/libexec")
+    #    b. $HOME/.scas/libexec
+    default_scas_path+=("$HOME/.scas/libexec")
+
+    # 3. The "system" locations:
+
+    #    a. $i/scas/libexec for each colon-separated entry $i in ${XDG_CONFIG_DIRS:-/etc/xdg}
+    old_IFS="$IFS"
+    IFS=:
+    xdg_config_dirs=(${XDG_CONFIG_DIRS:-/etc/xdg})
+    for i in "${xdg_config_dirs[@]}"; do
+        default_scas_path+=("$i/scas/libexec")
+    done
+    IFS="$old_IFS"
+
+    #    b. $i/libexec/scas and $i/../libexec/scas for $i the location where this `scas` frontend has been run from.
+    # https://stackoverflow.com/questions/59895/how-do-i-get-the-directory-where-a-bash-script-is-located-from-within-the-script/246128#246128
+    # (plus liberal extra additions)
+    unset CDPATH
+    SOURCE="${BASH_SOURCE[0]}"
+    while [ -L "$SOURCE" ]; do # resolve $SOURCE until the file is no longer a symlink
+        DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+        DIR="${DIR%$'\n'x}"
+        SOURCE="$(readlink "$SOURCE")"
+        [[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE # if $SOURCE was a relative symlink, we need to resolve it relative to the path where the symlink file was located
+    done
+    DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+    DIR="${DIR%$'\n'x}"
+    default_scas_path+=("$DIR/libexec/scas")
+    default_scas_path+=("$DIR/../libexec/scas")
+
+    #    c. /usr/libexec/scas
+    default_scas_path+=("/usr/libexec/scas")
+
+    #declare -p default_scas_path 1>&2
+}
+
+# If the user has set a (non-empty) $SCAS_PATH, then it will just be used, no questions asked.
+# Otherwise, use reasonable defaults.
+case "$SCAS_PATH" in
+    ''|:)
+        # empty/unset $SCAS_PATH -> use the default
+        set_default_scas_path
+        old_IFS="$IFS"
+        IFS=:
+        SCAS_PATH="${default_scas_path[*]}"
+        IFS="$old_IFS"
+        ;;
+
+    :*)
+        # starts with : -> prepend the default
+        set_default_scas_path
+        old_IFS="$IFS"
+        IFS=:
+        SCAS_PATH="${default_scas_path[*]}$SCAS_PATH"
+        IFS="$old_IFS"
+        ;;
+
+    *:)
+        # ends with : -> append the default
+        set_default_scas_path
+        old_IFS="$IFS"
+        IFS=:
+        SCAS_PATH="$SCAS_PATH${default_scas_path[*]}"
+        IFS="$old_IFS"
+
+esac
+#declare -p SCAS_PATH 1>&2
+export SCAS_PATH
+
+while :; do
+    if [ "$1" = "-c" -o "$1" = "--coll" -o "$1" = "--collection" -o "$1" = "--codebase" ]; then
+        if [ $# -lt 2 ]; then
+            echo "$cmdname: Error: $1 requires an arg" 1>&2
+            scas help 1>&2
+            exit 1
+        fi
+        export SCAS_COLL="$2"
+        shift 2
+
+    elif [ "$1" = "-d" -o "$1" = "--db" -o "$1" = "--database" ]; then
+        if [ $# -lt 2 ]; then
+            echo "$cmdname: Error: $1 requires an arg" 1>&2
+            scas help 1>&2
+            exit 1
+        fi
+        export SCAS_DB="$2"
+        shift 2
+
+    elif [ "$1" = "-h" -o "$1" = "--help" ]; then
+        scas help
+        exit 0
+
+    else
+        break
+    fi
+done
+
+if [ $# -lt 1 ]; then
+    scas help 1>&2
+    exit 1
+fi
+
+# check/set $SCAS_DB, $SCAS_COLL, etc
+export SCAS_DB="${SCAS_DB:-mongodb://localhost/scas}"
+
+. "${ __scaslib_resolve_scaslib;}"
+
+if scaslib_parse_pipeline pipeline remaining_args "$@"; then
+    : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
+else
+    exit $?
+fi
+if [ ${#remaining_args[@]} -gt 0 ]; then
+    echo "scas: ERROR: extraneous arguments: ${remaining_args[*]}" 1>&2
+    exit 1
+fi
+#debug declare -p pipeline
+eval "$pipeline"
+

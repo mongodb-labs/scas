@@ -1,0 +1,100 @@
+#!/bin/bash
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# https://stackoverflow.com/questions/59895/how-do-i-get-the-directory-where-a-bash-script-is-located-from-within-the-script/246128#246128
+# (plus liberal extra additions)
+unset CDPATH
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do # resolve $SOURCE until the file is no longer a symlink
+    DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+    DIR="${DIR%$'\n'x}"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE # if $SOURCE was a relative symlink, we need to resolve it relative to the path where the symlink file was located
+done
+DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+DIR="${DIR%$'\n'x}"
+
+PATH="$DIR/bin:$PATH"
+source <(scas _shellinit bash)
+
+
+bold=$'\e[1m'
+good=$'\e[1;32;40m'
+bad=$'\e[1;37;41m'
+reset=$'\e[0m'
+
+
+time {
+
+if [ $# -eq 0 ]; then
+    tests=(unittests/*)
+else
+    tests=("${@/#/unittests/}")
+fi
+#declare -p tests
+
+failures=0
+
+for dir in "${tests[@]}"; do
+	t="${dir#unittests/}"
+
+	if [ ! -d "$dir" ]; then
+        echo "Skipping non-existent unittest $t" 1>&2
+		continue
+	fi
+
+	input_unittest="$dir/run"
+	if [ ! -x "$input_unittest" ]; then
+        echo "Skipping non-existent unittest $t" 1>&2
+		continue
+	fi
+    output_dir="$dir/output"
+	stdout="$output_dir/stdout"
+	stderr="$output_dir/stderr"
+
+    expected_output_dir="$dir/expected-output"
+	expected_stdout="$expected_output_dir/stdout"
+	expected_stderr="$expected_output_dir/stderr"
+
+	(
+		echo "${bold}TEST: $t${reset}"
+
+		rm -rf "$output_dir"
+        mkdir -p "$output_dir"
+
+        set -e
+        "$input_unittest" >"$stdout" 2>"$stderr"
+		git --no-pager diff --no-index "$expected_output_dir" "$output_dir"
+	)
+	if [ $? -ne 0 ]; then
+		echo "${bad}TEST: $t FAILED${reset}"
+		let failures++
+	else
+		echo "${good}TEST: $t SUCCESS${reset}"
+	fi
+done
+
+echo
+if [ $failures -eq 0 ]; then
+    rescolor="$good"
+else
+    rescolor="$bad"
+fi
+echo "${rescolor}RESULT: $failures FAILURES${reset}"
+echo
+
+}
+

@@ -1,0 +1,87 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='resolve the corresponding references for parameter-related nodes'
+input_format='ids'
+output_format='ids'
+cmdline_args=''
+args_desc=()
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+while readline line; do printline "${
+
+    #echo "$line" | while readitem item; do printitem "${
+    for item in $line; do printitem "${
+
+        #echo "(process_item) $item"
+
+        #local parent parent_type
+        #read parent parent_type < <(scas _GetFields --withParents=1 --text parent._id parent.type <<<"$item")
+        echo "$item" | scas _GetFields --withParents=1 --text type parent._id parent.type | read type parent parent_type
+
+        case "$parent_type" in
+            (method_invocation)
+                if [ "$type" = "argument_list" ]; then
+                    # argument_list are reference nodes
+                    echo "$item"
+                fi
+                ;;
+
+            (method_declaration)
+                if [ "$type" = "formal_parameters" ]; then
+                    # the references for an formal_parameters are the argument_lists
+                    scas {{ _echo "$parent" \
+                        // _Resolve references \
+                        // _BFSChildren  //# FIXME: does this bit assume a single declaration? does the remainder of the pipeline require being inside some kind of foreach? \
+                        // _FirstMatchingNode type argument_list \
+                        }}
+                fi
+                ;;
+
+            (argument_list)
+                # nodes under argument_lists are reference nodes
+                echo "$item"
+                ;;
+
+            (formal_parameters)
+                # get the index of the arg within the formal_parameters
+                #local position="$(echo "$parent" | scas _GetBracketedChildren | scas _GetGroupPosition "$item" ',')"
+                #position="$(echo "$parent" | scas _GetBracketedChildren | scas _GetGroupPosition "$item" ',')"
+                echo "$parent" | scas _GetBracketedChildren | scas _GetGroupPosition "$item" ',' | read position
+                #declare -p position 1>&2
+
+                # this is because formal_parameters can have refs to where they are used within the function.
+                # and because an invocation argument which is a variable reference, will have a decl link to where that variable is declared.
+
+                # get the corresponding child(ren) under the argument_list
+                echo "$item" \
+                    | scas _GetPathToRoot \
+                    | scas _FirstMatchingNode type method_declaration \
+                    | scas _Resolve references | {
+                        # FIXME: does this bit assume a single reference? does the remainder of the pipeline require being inside some kind of foreach?
+                        scas _BFSChildren
+                    } | scas _FirstMatchingNode type argument_list \
+                    | scas _GetBracketedChildren \
+                    | scas _GetGroup "$position" ',' \
+                    | scas _FirstMatchingNode --not type whitespace
+                ;;
+        esac
+
+    }"; done
+
+}"; done

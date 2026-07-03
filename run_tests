@@ -1,0 +1,245 @@
+#!/bin/bash
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# https://stackoverflow.com/questions/59895/how-do-i-get-the-directory-where-a-bash-script-is-located-from-within-the-script/246128#246128
+# (plus liberal extra additions)
+unset CDPATH
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do # resolve $SOURCE until the file is no longer a symlink
+    DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+    DIR="${DIR%$'\n'x}"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE # if $SOURCE was a relative symlink, we need to resolve it relative to the path where the symlink file was located
+done
+DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+DIR="${DIR%$'\n'x}"
+
+PATH="$DIR/bin:$PATH"
+source <(scas _shellinit bash)
+
+export SCAS_DB="${SCAS_DB:-mongodb://localhost/scas}"
+
+
+bold=$'\e[1m'
+good=$'\e[1;32;40m'
+bad=$'\e[1;37;41m'
+stdout=$'\e[33;40m'
+stderr=$'\e[1;33;40m'
+time=$'\e[1;36;40m'
+reset=$'\e[0m'
+
+TIMEFORMAT="${time}time %3lR${reset}"
+
+#MAX_JOBS=1
+#MAX_JOBS=3
+MAX_JOBS=6
+
+
+function prefix {
+    awk -v prefix="$*" '{printf("%s %s\n", prefix, $0)}'
+}
+
+function prefix_stdout {
+    prefix "$stdout$*$reset"
+}
+
+function prefix_stderr {
+    prefix "$stderr$*$reset" 1>&2
+}
+
+function run_job {
+    local dir="$1"; shift
+
+    local t="${dir#tests/}"
+
+    exec > >(prefix_stdout "$t") 2> >(prefix_stderr "$t")
+
+    local input_source_dir="$dir/input/source"
+    local input_operations_dir="$dir/input/operations"
+    local expected_source_dir="$dir/expected-output/source"
+    local expected_operations_dir="$dir/expected-output/operations"
+
+    local output_dir="$dir/output"
+    local output_source_dir="$output_dir/source"
+    local output_operations_dir="$output_dir/operations"
+
+    local coll="test_$t"
+
+    time (
+		set -e
+
+		echo "${bold}START${reset}"
+
+		rm -rf "$output_dir"
+		mkdir -p "$output_dir" "$output_source_dir" "$output_operations_dir"
+
+		echo + scas --coll "$coll"
+		scas --coll "$coll"
+
+		# Make import be able to read from stdin, so we can just pipe parse into import.
+		# Except that being able to inspect the parsed json could be useful for debugging.
+		# Also we can use process redirection <(...) anyway.
+		# So just do both approaches here, and make sure they both work.
+		echo '+ scas import <(scas parse '"$input_source_dir"')'
+		scas import <(scas parse "$input_source_dir")
+		echo + scas enrich "$input_source_dir"
+		scas enrich "$input_source_dir"
+		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
+		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
+
+		echo + scas parse "$input_source_dir" "$output_dir/parsed.json"
+		scas parse "$input_source_dir" "$output_dir/parsed.json"
+		echo + scas import "$output_dir/parsed.json"
+		scas import "$output_dir/parsed.json"
+		echo + scas enrich "$input_source_dir"
+		scas enrich "$input_source_dir"
+		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
+		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
+
+		echo + git --no-pager diff --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
+		git --no-pager diff --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
+
+		# make sure that enriching again is idempotent
+		echo + scas enrich "$input_source_dir"
+		scas enrich "$input_source_dir"
+		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
+		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
+		echo + git --no-pager diff --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
+		git --no-pager diff --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
+
+
+		# FIXME: foreach node N, foreach node R in N.refs, check that N._id is present in R.decls
+		# FIXME: foreach node N, foreach node D in N.decls, check that N._id is present in D.refs
+		# do these with aggregation and $lookup
+
+
+		local current_expected_source_dir="$input_source_dir"
+
+		echo + scas regenerate --locs --files "$output_dir/roundtrip"
+		scas regenerate --locs --files "$output_dir/roundtrip"
+		echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+
+		# confirm that re-running regenerate, is idempotent
+		echo + scas regenerate --locs --files "$output_dir/roundtrip"
+		scas regenerate --locs --files "$output_dir/roundtrip"
+		echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+
+		if [ -d "$input_operations_dir" -a -d "$expected_operations_dir" ]; then
+			shopt -s nullglob
+			for op_file in "$input_operations_dir"/*; do
+				local op_name="${op_file#$input_operations_dir}"
+				local op_expected_source_dir="$expected_source_dir/$op_name"
+				local op_output_file="$output_operations_dir/$op_name"
+				local op_expected_output_file="$expected_operations_dir/$op_name"
+
+				# run the operation and check its output
+				local op_failed=n
+				echo + bash "$op_file" '>' "$op_output_file"
+				if bash "$op_file" > "$op_output_file"; then
+					: # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
+				else
+					echo "ERROR: op file $op_file failed ($?)" 1>&2
+					local op_failed=y
+				fi
+				if [ ! -e "$op_expected_output_file" ]; then
+					# check that the op had no output
+					if [ -s "$op_output_file" ]; then
+						# fail
+						echo "ERROR: op file $op_file has no expected output, but the operation produced non-empty output:" 1>&2
+						cat "$op_output_file" 1>&2
+						exit 1
+					fi
+				else
+					echo + git --no-pager diff --no-index "$op_expected_output_file" "$op_output_file"
+					git --no-pager diff --no-index "$op_expected_output_file" "$op_output_file"
+				fi
+				if [ "$op_failed" = y ]; then
+					exit 1
+				fi
+
+				# regenerate the source files and compare
+				echo + scas regenerate --locs --files "$output_source_dir/$op_name"
+				scas regenerate --locs --files "$output_source_dir/$op_name"
+				if [ -d "$op_expected_source_dir" ]; then
+					local current_expected_source_dir="$op_expected_source_dir"
+				fi
+				echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
+				git --no-pager diff --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
+			done
+		fi
+    )
+    local rc=$?
+    if [ $rc -ne 0 ]; then
+        echo "${bad}*** FAILED ***${reset}"
+    else
+        echo "${good}SUCCESS${reset}"
+    fi
+    return $rc
+}
+
+time {
+
+if [ $# -eq 0 ]; then
+    set -- tests/*
+else
+    set -- "${@/#/tests/}"
+fi
+
+tests=()
+for dir; do
+	t="${dir#tests/}"
+
+	if [ ! -d "$dir" ]; then
+        echo "Skipping non-existent test $t" 1>&2
+		continue
+	fi
+
+	input_source_dir="$dir/input/source"
+	if [ ! -d "$input_source_dir" ]; then
+		continue
+	fi
+
+    tests+=("$dir")
+done
+#declare -p tests
+
+failures=0
+while [ "$(jobs -p)" -o "${#tests[@]}" -gt 0 ]; do
+    while [ "$(jobs -p | wc -l)" -lt $MAX_JOBS -a "${#tests[@]}" -gt 0 ]; do
+        run_job "${tests[0]}" &
+        tests=("${tests[@]:1}")
+    done
+    if [ "$(jobs -p)" ]; then
+        wait -n
+        if [ $? -ne 0 ]; then
+            let failures++
+        fi
+    fi
+done
+
+if [ $failures -eq 0 ]; then
+    rescolor="$good"
+else
+    rescolor="$bad"
+fi
+echo
+echo "${rescolor}RESULT: $failures FAILURES${reset}"
+echo
+
+}
+

@@ -1,0 +1,67 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='provide the input to each given sub-pipeline, and output a line from each in turn'
+input_format='any'
+output_format='any'
+cmdline_args='[--merge] [<pipeline> ...]'
+args_desc=(
+           '--merge: Output the lines from all sub-pipelines space-separated on a single line.'
+           '         Without this, the lines from all sub-pipelines are output on separate lines.'
+           '<pipeline>: a pipeline to run with the given input.'
+           'See `scas help` for info on how to specify pipelines.'
+           )
+requires_db=0  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+pipelines=()
+
+merge=n
+if [ "$1" == --merge ]; then
+    merge=y
+    shift
+fi
+
+args=("$@")
+
+while [ ${#args[@]} -gt 0 ]; do
+    if scaslib_parse_pipeline pipeline remaining_args "${args[@]}"; then
+        : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
+    else
+        exit $?
+    fi
+    pipelines+=("$pipeline")
+    args=("${remaining_args[@]}")
+done
+
+input="${;cat;}"
+paste_args=()
+if [ "$merge" = y ]; then
+    paste_args+=(-d "' '")
+else
+    paste_args+=(-d "\$'\n'")
+fi
+i=0
+while [ $i -lt "${#pipelines[@]}" ]; do
+    paste_args+=( '<(echo "$input" | eval "${pipelines['"$i"']}")' )
+    i="$(($i + 1))"
+done
+#debug declare -p pipelines
+#debug declare -p paste_args
+
+eval "paste ${paste_args[*]}"
+

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='show help for scas or scas operations'
+input_format='none'
+output_format='none'
+cmdline_args='[<operation> [<operation> ...]]'
+args_desc=('<operation>: the name of the operation to show help for')
+requires_db=0  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -lt 1 ]; then
+cat <<'EOF'
+Usage:
+    scas [options] <operation_spec>
+
+Options:
+
+    -c|--coll|--collection|--codebase <name>
+        Specify the collection/codebase (defaults to $SCAS_COLL).
+        If no <operation>, then will set $SCAS_COLL to <name>,
+        or print $SCAS_COLL if <name> is omitted.
+
+    -d|--db|--database <uri>
+        Specify the database connection string (including db name)
+        (defaults to $SCAS_DB, or mongodb://localhost/scas if unset).
+        If no <operation>, then will set $SCAS_DB to <uri>,
+        or print $SCAS_DB if <uri> is omitted.
+
+Operation specification:
+    An <operation_spec> is comprised of either a single plain operation
+    with its arguments (considered legacy usage, because it doesn't
+    allow subsequent args or nested pipelines):
+
+        <operation> [operation_args ...]
+
+    or an <operation_pipeline> (the generally preferred form), which
+    takes the form:
+
+        [[ <op1> [op1_args ...] // <op2> [op2_args ...] // ... ]]
+
+    Note that the `[[` (start), `//` (next), `]]` (end) markers are
+    literal, and must be space-separated from earlier/later args
+    (ie. must be their own individual command-line args).
+
+    The operations are chained by using the output of op1 as input for
+    op2.
+
+    Pipelines can be composed by using `++` to concat them, ie:
+
+        <operation_pipeline> ++ <operation_pipeline>
+
+    Again, the `++` (join) marker is literal and must be its own space-
+    separated cmdline arg.
+
+Operations:
+    Use `scas listops` to see the list of available operations.
+    Use `scas help <operation>` to see the help for an operation.
+    Use `scas run <operation> [args]` to run an operation with
+        filename:line:col input.
+
+EOF
+else
+    for op; do
+        SCAS_RUNMODE=full_help scas "$op"
+    done
+fi
+

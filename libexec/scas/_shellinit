@@ -1,0 +1,184 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='output shell initialization code for eval/source'
+input_format='none'
+output_format='shell'
+cmdline_args='[<shelltype>]'
+args_desc=('<shelltype>: the name/type of the shell to initialize, currently only "bash" (the default) is supported')
+requires_db=0  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+case "$1" in
+    bash|'')
+        declare -p scaslib_pipeline_start
+        declare -p scaslib_pipeline_next
+        declare -fp scaslib_pipeline_is_start
+        cat <<'EOF'
+function scas {
+    if [ \( "$1" = "-c" -o "$1" = "--coll" -o "$1" = "--collection" -o "$1" = "--codebase" \) -a \( $# -eq 1 -o $# -eq 2 \) ]; then
+        if [ $# -eq 2 ]; then
+            old_value="$SCAS_COLL"
+            export SCAS_COLL="$2"
+            if [ "$old_value" ]; then
+                old_value=" (was $old_value)"
+            fi
+            echo "${FUNCNAME[0]}: set coll name to $SCAS_COLL$old_value" 1>&2
+        else
+            echo "$SCAS_COLL"
+        fi
+    elif [ \( "$1" = "-d" -o "$1" = "--db" -o "$1" = "--database" \) -a \( $# -eq 1 -o $# -eq 2 \) ]; then
+        if [ $# -eq 2 ]; then
+            old_value="$SCAS_DB"
+            export SCAS_DB="$2"
+            if [ "$old_value" ]; then
+                old_value=" (was $old_value)"
+            fi
+            echo "${FUNCNAME[0]}: set db uri to $SCAS_DB$old_value" 1>&2
+        else
+            echo "$SCAS_DB"
+        fi
+    else
+        command scas "$@"
+    fi
+}
+export -f scas
+
+function _scas_completion_op_names {
+    COMPREPLY=()
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    case "$cur" in
+        _*) COMPREPLY=( $(compgen -W "$(scas listops --names-only --plumbing 2>/dev/null)" -- "$cur") ) ;;
+        *) COMPREPLY=( $(compgen -W "$(scas listops --names-only 2>/dev/null)" -- "$cur") ) ;;
+    esac
+}
+
+function _scas_completion_toplevel {
+    COMPREPLY=()
+    local toplevel_options=(-c --coll --collection --codebase -d --db --database "${scaslib_pipeline_start[@]}")
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    case "$cur" in
+        _*) COMPREPLY=( $(compgen -W "$(scas listops --names-only --plumbing 2>/dev/null)" -- "$cur") ) ;;
+        -*) COMPREPLY=( $(compgen -W "${toplevel_options[*]}" -- "$cur") ) ;;
+        *) COMPREPLY=( $(compgen -W "${toplevel_options[*]} $(scas listops --names-only 2>/dev/null)" -- "$cur") ) ;;
+    esac
+}
+
+function _scas_completion_option_param {
+    COMPREPLY=()
+    case "${COMP_WORDS[COMP_CWORD-1]}" in
+        -c|--coll|--collection|--codebase)
+            # no completion possible for this option's param
+            return
+            ;;
+        -d|--db|--database)
+            # no completion possible for this option's param
+            return
+            ;;
+    esac
+}
+
+function _scas_completion_op_args {
+    COMPREPLY=()
+
+    local op
+    local i=1
+    while [ "$i" -lt "${#COMP_WORDS[@]}" ]; do
+        if scaslib_pipeline_is_start "${COMP_WORDS[$i]}"; then
+            # this isn't the op, but needs to be skipped
+            :
+        else case "${COMP_WORDS[$i]}" in
+            -c|--coll|--collection|--codebase)
+                # skip the specified param to -c
+                i="$(($i + 1))"
+                ;;
+            -d|--db|--database)
+                # skip the specified param to -d
+                i="$(($i + 1))"
+                ;;
+            "$scaslib_pipeline_next")
+                # this isn't the op, but needs to be skipped
+                ;;
+            *)
+                # this is the op
+                op="${COMP_WORDS[$i]}"
+                break
+                ;;
+        esac; fi
+        i="$(($i + 1))"
+    done
+
+    if [ "${op+set}" = set ]; then
+        # FIXME: the actual operation should be able to specify its completions somehow
+        local cur="${COMP_WORDS[COMP_CWORD]}"
+        case "$op" in
+            help)
+                COMPREPLY=( $(compgen -W "$(scas listops --names-only --porcelain --plumbing 2>/dev/null)" -- "$cur") )
+                ;;
+        esac
+    fi
+}
+
+function _scas_completion {
+    if [[ $COMP_CWORD -eq 1 ]]; then
+        _scas_completion_toplevel
+        return
+    fi
+
+    if scaslib_pipeline_is_start "${COMP_WORDS[COMP_CWORD-1]}"; then
+        _scas_completion_op_names
+        return
+    else case "${COMP_WORDS[COMP_CWORD-1]}" in
+        -c|--coll|--collection|--codebase)
+            _scas_completion_option_param
+            return
+            ;;
+        -d|--db|--database)
+            _scas_completion_option_param
+            return
+            ;;
+        "$scaslib_pipeline_next")
+            _scas_completion_op_names
+            return
+            ;;
+    esac; fi
+
+    case "${COMP_WORDS[COMP_CWORD-2]}" in
+        -c|--coll|--collection|--codebase)
+            _scas_completion_toplevel
+            return
+            ;;
+        -d|--db|--database)
+            _scas_completion_toplevel
+            return
+            ;;
+    esac
+
+    # if we get this far, then we are completing an op's params
+    _scas_completion_op_args
+}
+complete -F _scas_completion scas
+EOF
+        ;;
+    # FIXME: support other types of shell
+    *)
+        echo "$name: Error: unknown shell type $1" 1>&2
+        scas help "$name" 1>&2
+        exit 1
+        ;;
+esac
+

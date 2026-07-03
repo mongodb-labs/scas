@@ -1,0 +1,73 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='adjusts the order of child nodes'
+input_format='ids'
+output_format='ids'
+cmdline_args='<index> <motion> [<separator>] [<separator> ...]'
+args_desc=(
+           '<index>: integer indicating the index of the item that should be moved'
+           '<motion>: a non-zero integer indicating the new position in the list of items, relative to the existing position'
+           '<separator>: the type field of the nodes that separate items in the list (defaults to "," and "whitespace")'
+          )
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -lt 2 ]; then
+    echo -e "ERROR: expected 2 or more args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+target_index="$1"; shift
+motion="$1"; shift
+# FIXME: actually the default separators should be language-specific
+separators=("$@")
+if [ ${#separators[@]} -eq 0 ]; then
+    separators=(, whitespace)
+fi
+
+while readline line; do printline "${;
+
+    for item in $line; do printitem "${;
+
+        #debug declare -p item
+
+        bracketed_children="${;scas {{ _echo "$item" // _GetBracketedChildren }};}"
+        #debug declare -p bracketed_children
+        start_bracket="${;scas {{ _echo "$item" // _Resolve children // _FirstNode }};}"
+        end_bracket="${;scas {{ _echo "$item" // _Resolve children // _LastNode }};}"
+
+        node_groups="${;scas {{ _echo "$bracketed_children" // _GroupNodes --not type "${separators[@]}" }};}"
+        #debug declare -p node_groups
+        node_separators="${;scas {{ _echo "$bracketed_children" // _GroupNodes type "${separators[@]}" }};}"
+        #debug declare -p node_separators
+
+        reordered_groups="${;scas {{ _echo "$node_groups" // _reorderLines "$target_index" "$motion" }};}"
+        #debug declare -p reordered_groups
+
+        new_children=($start_bracket ${;scas {{ _echo // _interleave {{ _echo "$reordered_groups" }} {{ _echo "$node_separators" }} // _gather }};} $end_bracket)
+        #debug declare -p new_children
+        new_children=(${ printf '"%s" ' "${new_children[@]}";})
+        new_children_json="[$(IFS=,; echo "${new_children[*]}")]"
+        #debug declare -p new_children_json
+        scas {{ _echo "$item" // _SetField children "$new_children_json" }}
+
+    }"; done
+
+}"; done
+

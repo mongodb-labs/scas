@@ -1,0 +1,146 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='list all available operations'
+input_format='none'
+output_format='none'
+cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [<pattern>]'
+args_desc=('--names-only: only output operation names (default is to include operation args and brief description)'
+           '--plumbing: include plumbing operations in output (default n if neither --plumbing nor --porcelain)'
+           '--porcelain: include porcelain operations in output (default y if neither --plumbing nor --porcelain)'
+           '--usercode: include usercode operations in output (default y if neither --usercode nor --system)'
+           '--system: include system operations in output (default y if neither --usercode nor --system)'
+           '--all: include all operations in output, ie. same as --plumbing --porcelain --usercode --system'
+           '<pattern>: prefix pattern of operation names to include in output (defaults to all operations)'
+           )
+requires_db=0  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+pattern=
+names_only=
+plumbing=
+porcelain=
+usercode=
+system=
+
+for i; do
+    case "$i" in
+        --names-only)
+            names_only=y
+            ;;
+        --plumbing)
+            plumbing=y
+            ;;
+        --porcelain)
+            porcelain=y
+            ;;
+        --usercode)
+            usercode=y
+            ;;
+        --system)
+            system=y
+            ;;
+        --all)
+            plumbing=y
+            porcelain=y
+            usercode=y
+            system=y
+            ;;
+        -*)
+            echo "$name: Error: unknown arg $i" 1>&2
+            scas help "$name" 1>&2
+            exit 1
+            ;;
+        *)
+            pattern="$i"
+            ;;
+    esac
+done
+
+# defaults for when no args
+if [ ! "$names_only" ]; then
+    names_only=n
+fi
+if [ ! "$plumbing" -a ! "$porcelain" ]; then
+    plumbing=n
+    porcelain=y
+elif [ ! "$plumbing" ]; then
+    plumbing=n
+elif [ ! "$porcelain" ]; then
+    porcelain=n
+fi
+if [ ! "$usercode" -a ! "$system" ]; then
+    usercode=y
+    system=y
+elif [ ! "$usercode" ]; then
+    usercode=n
+elif [ ! "$system" ]; then
+    system=n
+fi
+
+old_IFS="$IFS"
+IFS=:
+scas_path=($SCAS_PATH)
+IFS="$old_IFS"
+
+{ for i in "${scas_path[@]}"; do
+    for j in "$i"/*; do
+        if [ -x "$j" -a \! -d "$j" ]; then
+            echo "${j##*/}"
+        fi
+    done
+done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
+    case "$op" in
+        _*) this_type=plumbing ;;
+        *)  this_type=porcelain ;;
+    esac
+    case "$op" in
+        _[A-Z]*|[A-Z]*) this_target=usercode ;;
+        *)  this_target=system ;;
+    esac
+    if [ "$this_type" = plumbing -a $plumbing = n ]; then
+        continue
+    fi
+    if [ "$this_type" = porcelain -a $porcelain = n ]; then
+        continue
+    fi
+    if [ "$this_target" = usercode -a $usercode = n ]; then
+        continue
+    fi
+    if [ "$this_target" = system -a $system = n ]; then
+        continue
+    fi
+    if [ "$pattern" ]; then
+        case "$op" in
+            "$pattern"*)
+                # great
+                ;;
+            *)
+                # not a match
+                continue
+                ;;
+        esac
+    fi
+
+    if [ "$names_only" = y ]; then
+        # so much faster
+        echo "$op"
+    else
+        SCAS_RUNMODE=listop_line scas "$op"
+    fi
+done
+

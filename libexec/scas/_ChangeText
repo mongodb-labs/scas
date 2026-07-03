@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+@automain(__name__)
+class _ChangeText(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'change the text of a leaf node'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<new_text>',
+            ]
+        self.args_desc += [
+            '<new_text>: replacement text for each leaf node',
+            ]
+        self.requires_db = True
+
+        self.new_text = ''
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.new_text = args.popNext('missing <new_text> arg')
+
+    def process_item(self, _id):
+        node = self.collection.find_one({"_id": _id})
+        if not node:
+            print(f"Warning: id not found {_id}", file=sys.stderr)
+            return
+
+        # only leaf nodes should have text, so can only update the text of leaf nodes
+        if not node["is_leaf"]:
+            print(f"Warning: id {_id} is not a leaf node, not updating", file=sys.stderr)
+            return
+
+        # FIXME: only $unset the loc stuff if len(new_text) != len(old_text)
+        # FIXME: check for error
+        # FIXME: use _SetField
+        self.collection.update_one({"_id": _id}, { "$set": { "text": self.new_text }, "$unset": { "loc.start_byte": 1, "loc.end_byte": 1, "loc.start": 1, "loc.end": 1, } } )
+
+        # FIXME: output the ids that have been updated
+        # FIXME: check if the value was actually changed or not
+        return _id
+

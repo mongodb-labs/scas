@@ -1,0 +1,8 @@
+scas [[ _echo input // _if [[ _true ]] then [[ _echo true ]] fi ]]
+scas [[ _echo input // _if [[ _false ]] --then [[ _echo true ]] --fi ]]
+scas [[ _echo input // _if [[ _true ]] [[ _echo true ]] ]]
+scas [[ _echo input // _if [[ _false ]] [[ _echo true ]] ]]
+scas [[ _echo input // _if [[ _true ]] then [[ _echo true ]] --else [[ _echo false ]] ]]
+scas [[ _echo input // _if [[ _true ]] _then [[ _echo true ]] [[ _echo false ]] _fi ]]
+scas [[ _echo input // _if [[ _false ]] then [[ _echo true ]] _else [[ _echo false ]] ]]
+scas [[ _echo input // _if [[ _false ]] _then [[ _echo true ]] [[ _echo false ]] _fi ]]

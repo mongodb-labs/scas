@@ -1,0 +1,76 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='change the name of an identifier, including updating everywhere it gets referenced or declared'
+input_format='ids'
+output_format='ids'
+cmdline_args='<new_name>'
+args_desc=('<new_name>: the new name to use instead of the existing one')
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -ne 1 ]; then
+    echo -e "ERROR: expected 1 arg, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+# this should all be much more bash idiomatic
+#
+#scaslib_grab input
+##scaslib_ensure_nonempty_fatal input
+#
+#scaslib_grab decls < <(scaslib_spit input | scas _GetPathToRoot | scas _MatchNodesWithRefsOrDecls | scas _FirstNode | scas _Resolve declarations)
+#scaslib_grab refs < <(scaslib_spit decls | scas _Resolve references)
+#scaslib_spit decls refs | scas ChangeIdentifier "$@"
+
+# this is better, but still not great
+#
+#scas _GetPathToRoot | scas _MatchNodesWithRefsOrDecls | scas _FirstNode | scas _Resolve declarations | readall decls
+#echo "$decls" | scas _Resolve references | readall refs
+#echo "$decls$refs" | scas ChangeIdentifier "$@"
+
+# this is idiomatic
+#
+#decls="${;scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations ]];}"
+##refs="${;echo "$decls" | scas _Resolve references;}"
+#refs="${;scas [[ _echo "$decls" // _Resolve references ]];}"
+#echo "$decls$refs" | scas ChangeIdentifier "$@"
+
+# even better would be this:
+#scas _GetPathToRoot | scas _MatchNodesWithRefsOrDecls | scas _FirstNode | scas _Resolve declarations | tee >(scas _Resolve references) | scas ChangeIdentifier "$@"
+# HOWEVER: be careful - using tee like this doesn't guarantee the order of the output, or even that the outputs won't interfere with each other mid-line.
+# so it's not actually any good.
+
+# so instead write a _tee op which is like _if, but guarantees serial ordering.
+# then this will instead look like:
+#scas _GetPathToRoot | scas _MatchNodesWithRefsOrDecls | scas _FirstNode | scas _Resolve declarations | scas _tee [[ _cat ]] [[ _Resolve references ]] | scas ChangeIdentifier "$@"
+# or even better:
+#scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee [[ _cat ]] [[ _Resolve references ]] // ChangeIdentifier "$@" ]]
+#scas {{ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee {{ _cat }} {{ _Resolve references }} // ChangeIdentifier "$@" }}
+# BAH, the pipelines given to _tee are ambiguous here - is it a single pipeline of "_cat + _Resolve"? or 2 singleton pipelines?
+# i could change the pipeline parsing rules to _require_ the [[ ... // ... ]] format.
+# this would also allow _if to make its --then and --else keywords be optional.
+# but it make life difficult for the common case of wanting to prepend/append some stuff onto a pipeline, or concatting 2 pipelines,
+# since the current rules allow doing just `$somePipeline [[ extra stuff ]]` and similar, which is nice and easy.
+# maybe the way to go would be to add support for `pipeline + pipeline` (in addition to making [[ ... // ... ]] the mandatory format).
+# this would still allow easily doing `$somePipeline + [[ extra stuff ]]` or `$pipeline1 + $pipeline2`.
+# and it could be implemented straightforwardly (hopefully) by looking ahead to the next word after the closing ]], to see if it's '+'.
+
+#scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee [[ _cat ]] [[ _Resolve references ]] // ChangeIdentifier "$@" ]]
+scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee [[ _unwind // _Resolve children // _FirstMatchingNode type identifier ]] [[ _Resolve references // _unwind // _Resolve children // _ReverseNodes // _FirstMatchingNode type identifier ]] // ChangeIdentifier "$@" ]]
+

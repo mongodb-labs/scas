@@ -1,0 +1,65 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='import parsed source trees'
+input_format='none'
+output_format='none'
+cmdline_args='<file.json> [file2.json ...]'
+args_desc=('<file.json>: the file contained the parsed source tree in json format')
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -lt 1 ]; then
+    echo -e "ERROR: expected 1 or more args, found $#\n" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+
+# NOTE: if the collection already exists, it will be dropped
+
+# create indexes
+# anonymous function inhibits the final result being output
+mongosh --quiet "$SCAS_DB" --eval '
+(function () {
+var coll = db.getCollection("'"$SCAS_COLL"'");
+coll.drop();
+coll.createIndexes( [
+	{ parent: 1 },
+	{ children: 1 },
+	{ is_leaf: 1 },
+	{ references: 1 },
+	{ loc: 1 },    // FIXME: probably unnecessary
+	{ "loc.file": 1, "loc.start": 1, "loc.end": 1, },
+	{ type: 1 },
+	{ lang: 1, type: 1 },
+] );
+})()
+'
+
+# import data
+
+# --help suggests mongoimport can only do one file at a time
+for i; do
+    args=()
+    if [ "$i" != - ]; then
+        args+=("$i")
+    fi
+    mongoimport --quiet --collection "$SCAS_COLL" "$SCAS_DB" "${args[@]}"
+done
+
+

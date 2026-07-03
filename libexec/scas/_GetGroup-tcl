@@ -1,0 +1,39 @@
+#!/bin/sh
+# the next line restarts using tclsh \
+exec tclsh "$0" ${1+"$@"}
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+proc run body {
+    puts [uplevel 1 [list eval exec -ignorestderr [join [split [string trim $body ] \n] { } ]]]
+}
+
+if {[info exists env(SCAS_RUNMODE)] && $env(SCAS_RUNMODE) ne "normal"} {
+    exit 0
+}
+
+#puts stderr "_GetGroup"
+
+set num [lindex $argv 0]
+set separators [lrange $argv 1 end]
+
+run {
+        scas _AfterNMatchingNodes $num type {*}$separators
+        | scas _if [list scas _FirstNode | scas _FilterNodes type {*}$separators | scas _nonEmpty] --then
+            scas _OmitFirstNode
+        | scas _UntilMatchingNode type {*}$separators
+        | scas _FilterNodes --not type {*}$separators
+}
+
