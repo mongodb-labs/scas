@@ -1,0 +1,1464 @@
+
+
+--> Model:
+claude-haiku-4-5
+
+
+--> System prompt:
+You are a helpful assistant
+
+
+--> Starting with initial prompt (30201 tokens):
+modify the below java source code so that the name of the method in the Processor class is more descriptive.  only output the new source code.
+
+---------- src/main/java/app/Main.java ----------
+
+package app;
+
+import java.util.List;
+
+public final class Main {
+
+    public static void main(String[] args) {
+        Processor processor = new Processor();
+        List<Worker> workers = List.of(
+            new Worker1(),
+            new Worker2(),
+            new Worker3(),
+            new Worker4(),
+            new Worker5()
+        );
+
+        System.out.println("=== trace start ===");
+        for (int i = 0; i < workers.size(); i++) {
+            Worker w = workers.get(i);
+            String trace = w.run(processor);
+            System.out.println("[" + i + "] " + trace);
+        }
+        System.out.println("=== trace end ===");
+    }
+}
+
+
+---------- src/main/java/app/Processor.java ----------
+
+package app;
+
+public final class Processor {
+
+    public int Main(int a, int b, int c) {
+        int sum = a + b;
+        return sum * c;
+    }
+}
+
+
+---------- src/main/java/app/Worker.java ----------
+
+package app;
+
+public interface Worker {
+
+    String run(Processor processor);
+}
+
+
+---------- src/main/java/app/Worker1.java ----------
+
+package app;
+
+public final class Worker1 implements Worker {
+
+    static final class brown_bear {
+        static int Main(int bear_first, int bear_second, int bear_third) {
+            return bear_first;
+        }
+    }
+
+    @Override
+    public String run(Processor bear) {
+        int brown_bear_1 = brown_bear.Main(0 + 1, 7 + 13, 22 - 5);
+        int brown_bear_2 = brown_bear.Main(brown_bear_1 * 1, brown_bear_1 + 10, brown_bear_1 - 2);
+        int bear_with_me_a = brown_bear.Main(brown_bear_2 + 0, brown_bear_2 * 3, brown_bear_1 + 7);
+        int bear_with_me_b = brown_bear.Main(bear_with_me_a - 0, bear_with_me_a + 4, brown_bear_2 - 1);
+        int grin_and_bear_it_001 = brown_bear.Main(bear_with_me_b * 17, bear_with_me_b / 2, bear_with_me_a * 5);
+        int grin_and_bear_it_002 = brown_bear.Main(grin_and_bear_it_001 / 17, grin_and_bear_it_001 + 19, bear_with_me_b - 3);
+        int beardedness_1 = brown_bear.Main(grin_and_bear_it_002 + 0, grin_and_bear_it_002 * 31, grin_and_bear_it_001 + 11);
+        int beardedness_2 = brown_bear.Main(beardedness_1 * 23, beardedness_1 - 3, grin_and_bear_it_002 / 2);
+        int beardedness_3 = brown_bear.Main(beardedness_2 / 23, beardedness_2 + 61, beardedness_1 * 7);
+        int bare_bear_01 = brown_bear.Main(beardedness_3 - 0, beardedness_3 / 79, beardedness_2 - 5);
+        int bare_bear_02 = brown_bear.Main(bare_bear_01 + 0, bare_bear_01 * 37, beardedness_3 + 13);
+        int bearable_1 = brown_bear.Main(bare_bear_02 * 1, bare_bear_02 - 29, bare_bear_01 * 17);
+        int bearable_2 = brown_bear.Main(bearable_1 + 0, bearable_1 + 43, bare_bear_02 / 3);
+        int unbearable_1 = brown_bear.Main(bearable_2 - 0, bearable_2 * 71, bearable_1 - 9);
+        int bear_foot_1 = brown_bear.Main(unbearable_1 * 7, unbearable_1 / 97, bearable_2 + 14);
+        int bear_foot_2 = brown_bear.Main(bear_foot_1 / 7, bear_foot_1 - 26, unbearable_1 * 2);
+        int bear_hug_01 = brown_bear.Main(bear_foot_2 + 0, bear_foot_2 + 38, bear_foot_1 / 5);
+        int bear_hug_02 = brown_bear.Main(bear_hug_01 * 1, bear_hug_01 * 62, bear_foot_2 - 4);
+        int bear_minimum_1 = brown_bear.Main(bear_hug_02 + 0, bear_hug_02 / 86, bear_hug_01 + 21);
+        int bear_minimum_2 = brown_bear.Main(bear_minimum_1 - 0, bear_minimum_1 + 15, bear_hug_02 * 3);
+        int bear_necessities_001 = brown_bear.Main(bear_minimum_2 * 11, bear_minimum_2 - 33, bear_minimum_1 / 7);
+        int bear_necessities_i = brown_bear.Main(bear_necessities_001 / 11, bear_necessities_001 * 69, bear_minimum_2 + 8);
+        int bear_honey_1 = brown_bear.Main(0 + 1, 12 + 28, 44 - 16);
+        int bear_honey_2 = brown_bear.Main(bear_honey_1 + 1, bear_honey_1 * 72, bear_honey_1 + 4);
+        int bear_comb_1 = brown_bear.Main(bear_honey_2 * 1, bear_honey_2 - 32, bear_honey_1 / 2);
+        int bear_comb_2 = brown_bear.Main(bear_comb_1 + 0, bear_comb_1 + 64, bear_honey_2 * 7);
+        int bear_comb_3 = brown_bear.Main(bear_comb_2 - 0, bear_comb_2 / 8, bear_comb_1 - 3);
+        int bear_comb_4 = brown_bear.Main(bear_comb_3 * 13, bear_comb_3 * 64, bear_comb_2 + 11);
+        int bear_den_01 = brown_bear.Main(bear_comb_4 / 13, bear_comb_4 - 20, bear_comb_3 * 5);
+        int bear_den_02 = brown_bear.Main(bear_den_01 + 0, bear_den_01 + 52, bear_comb_4 / 17);
+        int bear_den_03 = brown_bear.Main(bear_den_02 - 0, bear_den_02 * 84, bear_den_01 - 2);
+        int bear_den_04 = brown_bear.Main(bear_den_03 * 1, bear_den_03 / 6, bear_den_02 + 19);
+        int bear_den_05 = brown_bear.Main(bear_den_04 + 0, bear_den_04 + 24, bear_den_03 * 3);
+        int bear_den_06 = brown_bear.Main(bear_den_05 + 0, bear_den_05 - 60, bear_den_04 / 7);
+        int bear_den_07 = brown_bear.Main(bear_den_06 * 1, bear_den_06 * 9, bear_den_05 + 27);
+        int bear_den_08 = brown_bear.Main(bear_den_07 - 0, bear_den_07 + 45, bear_den_06 - 5);
+        int bear_den_09 = brown_bear.Main(bear_den_08 + 0, bear_den_08 * 81, bear_den_07 / 11);
+        int bear_den_10 = brown_bear.Main(bear_den_09 * 1, bear_den_09 - 30, bear_den_08 + 13);
+        int bear_den_11 = brown_bear.Main(bear_den_10 + 0, bear_den_10 + 54, bear_den_09 * 2);
+        int bear_den_12 = brown_bear.Main(bear_den_11 - 0, bear_den_11 * 78, bear_den_10 / 3);
+        int bear_den_13 = brown_bear.Main(bear_den_12 * 19, bear_den_12 - 1, bear_den_11 + 55);
+        int bear_necessities_honey_001 = brown_bear.Main(bear_den_13 / 19, bear_den_13 * 39, bear_den_12 - 7);
+        int bear_necessities_honey_ii = brown_bear.Main(bear_necessities_honey_001 + 0, bear_necessities_honey_001 / 77, bear_den_13 + 23);
+        int bear_cave_1 = brown_bear.Main(0 + 1, 11 + 49, 25 - 65);
+        int bear_cave_2 = brown_bear.Main(bear_cave_1 + 1, bear_cave_1 * 73, bear_cave_1 + 17);
+        int bear_cave_3 = brown_bear.Main(bear_cave_2 + 1, bear_cave_2 - 35, bear_cave_1 / 2);
+        int bear_lair_1 = brown_bear.Main(bear_cave_3 * 1, bear_cave_3 + 53, bear_cave_2 * 7);
+        int bear_lair_2 = brown_bear.Main(bear_lair_1 + 0, bear_lair_1 / 29, bear_cave_3 - 5);
+        int bear_lair_3 = brown_bear.Main(bear_lair_2 - 0, bear_lair_2 * 83, bear_lair_1 + 11);
+        int bear_lair_4 = brown_bear.Main(bear_lair_3 * 31, bear_lair_3 - 2, bear_lair_2 / 31);
+        int bear_forest_01 = brown_bear.Main(bear_lair_4 / 31, bear_lair_4 + 26, bear_lair_3 * 3);
+        int bear_forest_02 = brown_bear.Main(bear_forest_01 + 0, bear_forest_01 * 38, bear_lair_4 - 7);
+        int bear_forest_03 = brown_bear.Main(bear_forest_02 - 0, bear_forest_02 / 86, bear_forest_01 + 14);
+        int bear_forest_04 = brown_bear.Main(bear_forest_03 * 1, bear_forest_03 - 50, bear_forest_02 * 5);
+        int bear_forest_05 = brown_bear.Main(bear_forest_04 + 0, bear_forest_04 + 22, bear_forest_03 / 7);
+        int bear_forest_06 = brown_bear.Main(bear_forest_05 + 0, bear_forest_05 * 70, bear_forest_04 - 3);
+        int bear_forest_07 = brown_bear.Main(bear_forest_06 * 1, bear_forest_06 - 34, bear_forest_05 + 19);
+        int bear_forest_08 = brown_bear.Main(bear_forest_07 - 0, bear_forest_07 + 10, bear_forest_06 / 11);
+        int bear_forest_09 = brown_bear.Main(bear_forest_08 + 0, bear_forest_08 * 42, bear_forest_07 * 2);
+        int bear_forest_10 = brown_bear.Main(bear_forest_09 * 1, bear_forest_09 / 78, bear_forest_08 - 5);
+        int bear_forest_11 = brown_bear.Main(bear_forest_10 + 0, bear_forest_10 - 6, bear_forest_09 + 54);
+        int bear_forest_12 = brown_bear.Main(bear_forest_11 - 0, bear_forest_11 * 90, bear_forest_10 / 13);
+        int bear_necessities_cave_001 = brown_bear.Main(bear_forest_12 * 41, bear_forest_12 + 21, bear_forest_11 - 7);
+        int bear_necessities_cave_iii = brown_bear.Main(bear_necessities_cave_001 / 41, bear_necessities_cave_001 / 57, bear_forest_12 * 3);
+        int bear_den_14 = bear.Main(bear_necessities_i + 11, bear_necessities_honey_ii - 3, bear_necessities_cave_iii * 2);
+        int brown_bear_r_1 = brown_bear.Main(bear_den_14 + 0, bear_den_14 * 3, bear_necessities_cave_iii + 15);
+        int brown_bear_r_2 = brown_bear.Main(brown_bear_r_1 * 1, brown_bear_r_1 - 27, bear_den_14 / 2);
+        int bear_with_me_r_a = brown_bear.Main(brown_bear_r_2 - 0, brown_bear_r_2 + 51, brown_bear_r_1 * 5);
+        int bear_with_me_r_b = brown_bear.Main(bear_with_me_r_a + 0, bear_with_me_r_a * 63, brown_bear_r_2 - 3);
+        int grin_and_bear_it_r_001 = brown_bear.Main(bear_with_me_r_b * 2, bear_with_me_r_b / 9, bear_with_me_r_a + 33);
+        int grin_and_bear_it_r_002 = brown_bear.Main(grin_and_bear_it_r_001 / 2, grin_and_bear_it_r_001 - 45, bear_with_me_r_b * 7);
+        int beardedness_r_1 = brown_bear.Main(grin_and_bear_it_r_002 + 0, grin_and_bear_it_r_002 + 81, grin_and_bear_it_r_001 / 3);
+        int beardedness_r_2 = brown_bear.Main(beardedness_r_1 - 0, beardedness_r_1 * 57, grin_and_bear_it_r_002 - 5);
+        int bare_bear_r_01 = brown_bear.Main(beardedness_r_2 * 3, beardedness_r_2 / 12, beardedness_r_1 + 48);
+        int bare_bear_r_02 = brown_bear.Main(bare_bear_r_01 / 3, bare_bear_r_01 - 72, beardedness_r_2 * 2);
+        int bearable_r_1 = brown_bear.Main(bare_bear_r_02 + 0, bare_bear_r_02 + 36, bare_bear_r_01 / 7);
+        int bearable_r_2 = brown_bear.Main(bearable_r_1 * 1, bearable_r_1 * 96, bare_bear_r_02 - 3);
+        int unbearable_r_1 = brown_bear.Main(bearable_r_2 - 0, bearable_r_2 - 18, bearable_r_1 + 42);
+        int bear_foot_r_1 = brown_bear.Main(unbearable_r_1 + 0, unbearable_r_1 / 66, bearable_r_2 * 5);
+        int bear_foot_r_2 = brown_bear.Main(bear_foot_r_1 * 5, bear_foot_r_1 + 30, unbearable_r_1 - 7);
+        int bear_hug_r_01 = brown_bear.Main(bear_foot_r_2 / 5, bear_foot_r_2 * 90, bear_foot_r_1 / 2);
+        int bear_hug_r_02 = brown_bear.Main(bear_hug_r_01 + 0, bear_hug_r_01 - 48, bear_foot_r_2 + 72);
+        int bear_minimum_r_1 = brown_bear.Main(bear_hug_r_02 - 0, bear_hug_r_02 / 84, bear_hug_r_01 * 3);
+        int bear_minimum_r_2 = brown_bear.Main(bear_minimum_r_1 * 7, bear_minimum_r_1 + 40, bear_hug_r_02 - 5);
+        int bear_necessities_r_001 = brown_bear.Main(bear_minimum_r_2 / 7, bear_minimum_r_2 * 88, bear_minimum_r_1 / 11);
+        int bear_necessities_r_002 = brown_bear.Main(bear_necessities_r_001 + 0, bear_necessities_r_001 - 4, bear_minimum_r_2 + 52);
+        int brown_bear_r_3 = brown_bear.Main(bear_necessities_r_002 * 1, bear_necessities_r_002 / 76, bear_necessities_r_001 * 7);
+        int brown_bear_r_4 = brown_bear.Main(brown_bear_r_3 - 0, brown_bear_r_3 + 20, bear_necessities_r_002 - 3);
+        int bear_with_me_r_c = brown_bear.Main(brown_bear_r_4 + 0, brown_bear_r_4 * 68, brown_bear_r_3 / 11);
+        int bear_with_me_r_d = brown_bear.Main(bear_with_me_r_c * 11, bear_with_me_r_c - 8, brown_bear_r_4 + 56);
+        int grin_and_bear_it_r_003 = brown_bear.Main(bear_with_me_r_d / 11, bear_with_me_r_d + 32, bear_with_me_r_c * 5);
+        int grin_and_bear_it_r_004 = brown_bear.Main(grin_and_bear_it_r_003 + 0, grin_and_bear_it_r_003 * 96, bear_with_me_r_d / 7);
+        int beardedness_r_3 = brown_bear.Main(grin_and_bear_it_r_004 - 0, grin_and_bear_it_r_004 - 50, grin_and_bear_it_r_003 + 14);
+        int beardedness_r_4 = brown_bear.Main(beardedness_r_3 * 13, beardedness_r_3 / 74, grin_and_bear_it_r_004 * 2);
+        int bare_bear_r_03 = brown_bear.Main(beardedness_r_4 / 13, beardedness_r_4 + 38, beardedness_r_3 - 5);
+        int bare_bear_r_04 = brown_bear.Main(bare_bear_r_03 + 0, bare_bear_r_03 * 2, beardedness_r_4 / 17);
+        int bearable_r_3 = brown_bear.Main(bare_bear_r_04 * 1, bare_bear_r_04 - 44, bare_bear_r_03 + 70);
+        int bearable_r_4 = brown_bear.Main(bearable_r_3 - 0, bearable_r_3 / 58, bare_bear_r_04 * 3);
+        int unbearable_r_2 = brown_bear.Main(bearable_r_4 + 0, bearable_r_4 + 10, bearable_r_3 - 7);
+        int bear_foot_r_3 = brown_bear.Main(unbearable_r_2 * 17, unbearable_r_2 * 46, bearable_r_4 / 11);
+        int bear_foot_r_4 = brown_bear.Main(bear_foot_r_3 / 17, bear_foot_r_3 - 22, unbearable_r_2 + 78);
+        int bear_hug_r_03 = brown_bear.Main(bear_foot_r_4 + 0, bear_foot_r_4 * 60, bear_foot_r_3 / 5);
+        int bear_hug_r_04 = brown_bear.Main(bear_hug_r_03 - 0, bear_hug_r_03 / 16, bear_foot_r_4 - 3);
+        int bear_minimum_r_3 = brown_bear.Main(bear_hug_r_04 * 1, bear_hug_r_04 + 52, bear_hug_r_03 * 7);
+        int bear_minimum_r_4 = brown_bear.Main(bear_minimum_r_3 + 0, bear_minimum_r_3 * 28, bear_hug_r_04 / 11);
+        int bear_necessities_r_003 = brown_bear.Main(bear_minimum_r_4 * 19, bear_minimum_r_4 - 90, bear_minimum_r_3 + 12);
+        int bear_necessities_r_004 = brown_bear.Main(bear_necessities_r_003 / 19, bear_necessities_r_003 / 36, bear_minimum_r_4 * 5);
+        int brown_bear_r_5 = brown_bear.Main(bear_necessities_r_004 + 0, bear_necessities_r_004 + 68, bear_necessities_r_003 - 7);
+        int brown_bear_r_6 = brown_bear.Main(brown_bear_r_5 - 0, brown_bear_r_5 * 24, bear_necessities_r_004 / 11);
+        int bear_with_me_r_e = brown_bear.Main(brown_bear_r_6 * 1, brown_bear_r_6 - 72, brown_bear_r_5 + 4);
+        int bear_with_me_r_f = brown_bear.Main(bear_with_me_r_e + 0, bear_with_me_r_e / 56, brown_bear_r_6 * 80);
+        int grin_and_bear_it_r_005 = brown_bear.Main(bear_with_me_r_f * 23, bear_with_me_r_f + 20, bear_with_me_r_e - 5);
+        int grin_and_bear_it_r_006 = brown_bear.Main(grin_and_bear_it_r_005 / 23, grin_and_bear_it_r_005 * 88, bear_with_me_r_f / 7);
+        int beardedness_r_5 = brown_bear.Main(grin_and_bear_it_r_006 - 0, grin_and_bear_it_r_006 - 14, grin_and_bear_it_r_005 + 66);
+        int beardedness_r_6 = brown_bear.Main(beardedness_r_5 + 0, beardedness_r_5 * 42, grin_and_bear_it_r_006 * 2);
+        int bare_bear_r_05 = brown_bear.Main(beardedness_r_6 * 1, beardedness_r_6 / 98, beardedness_r_5 - 5);
+        int bare_bear_r_06 = brown_bear.Main(bare_bear_r_05 + 0, bare_bear_r_05 + 26, beardedness_r_6 / 11);
+        int bearable_r_5 = brown_bear.Main(bare_bear_r_06 - 0, bare_bear_r_06 * 62, bare_bear_r_05 + 86);
+        int bearable_r_6 = brown_bear.Main(bearable_r_5 * 29, bearable_r_5 - 38, bare_bear_r_06 - 7);
+        int unbearable_r_3 = brown_bear.Main(bearable_r_6 / 29, bearable_r_6 / 54, bearable_r_5 * 3);
+        int bear_foot_r_5 = brown_bear.Main(unbearable_r_3 + 0, unbearable_r_3 + 70, bearable_r_6 / 11);
+        int bear_foot_r_6 = brown_bear.Main(bear_foot_r_5 - 0, bear_foot_r_5 * 6, unbearable_r_3 - 5);
+        int bear_hug_r_05 = brown_bear.Main(bear_foot_r_6 * 1, bear_foot_r_6 + 58, bear_foot_r_5 / 7);
+        int bear_hug_r_06 = brown_bear.Main(bear_hug_r_05 + 0, bear_hug_r_05 - 10, bear_foot_r_6 * 82);
+        int bear_minimum_r_5 = brown_bear.Main(bear_hug_r_06 * 31, bear_hug_r_06 / 74, bear_hug_r_05 + 100);
+        int bear_minimum_r_6 = brown_bear.Main(bear_minimum_r_5 / 31, bear_minimum_r_5 + 22, bear_hug_r_06 - 7);
+        int bear_necessities_r_005 = brown_bear.Main(bear_minimum_r_6 + 0, bear_minimum_r_6 * 84, bear_minimum_r_5 / 11);
+        int bear_necessities_r_006 = brown_bear.Main(bear_necessities_r_005 - 0, bear_necessities_r_005 - 40, bear_minimum_r_6 + 76);
+        int brown_bear_r_7 = brown_bear.Main(bear_necessities_r_006 * 1, bear_necessities_r_006 / 52, bear_necessities_r_005 * 7);
+        int brown_bear_r_8 = brown_bear.Main(brown_bear_r_7 + 0, brown_bear_r_7 + 16, bear_necessities_r_006 - 5);
+        int bear_with_me_r_g = brown_bear.Main(brown_bear_r_8 - 0, brown_bear_r_8 * 28, brown_bear_r_7 / 11);
+        int bear_with_me_r_h = brown_bear.Main(bear_with_me_r_g + 0, bear_with_me_r_g - 92, brown_bear_r_8 + 88);
+        int grin_and_bear_it_r_007 = brown_bear.Main(bear_with_me_r_h * 37, bear_with_me_r_h / 60, bear_with_me_r_g * 4);
+        int grin_and_bear_it_r_008 = brown_bear.Main(grin_and_bear_it_r_007 / 37, grin_and_bear_it_r_007 + 48, bear_with_me_r_h - 5);
+        int beardedness_r_7 = brown_bear.Main(grin_and_bear_it_r_008 + 0, grin_and_bear_it_r_008 * 72, grin_and_bear_it_r_007 / 11);
+        int beardedness_r_8 = brown_bear.Main(beardedness_r_7 * 1, beardedness_r_7 - 86, grin_and_bear_it_r_008 + 24);
+        int bare_bear_r_07 = brown_bear.Main(beardedness_r_8 - 0, beardedness_r_8 / 18, beardedness_r_7 * 5);
+        int bare_bear_r_08 = brown_bear.Main(bare_bear_r_07 + 0, bare_bear_r_07 + 44, beardedness_r_8 - 7);
+        int bearable_r_7 = brown_bear.Main(bare_bear_r_08 * 41, bare_bear_r_08 * 30, bare_bear_r_07 / 11);
+        int bearable_r_8 = brown_bear.Main(bearable_r_7 / 41, bearable_r_7 - 66, bare_bear_r_08 + 94);
+        int unbearable_r_4 = brown_bear.Main(bearable_r_8 - 0, bearable_r_8 / 78, bearable_r_7 * 5);
+        int bear_foot_r_7 = brown_bear.Main(unbearable_r_4 + 0, unbearable_r_4 + 8, bearable_r_8 - 7);
+        int bear_foot_r_8 = brown_bear.Main(bear_foot_r_7 * 1, bear_foot_r_7 - 36, unbearable_r_4 / 11);
+        int bear_hug_r_07 = brown_bear.Main(bear_foot_r_8 + 0, bear_foot_r_8 * 70, bear_foot_r_7 + 84);
+        int bear_hug_r_08 = brown_bear.Main(bear_hug_r_07 * 43, bear_hug_r_07 / 98, bear_foot_r_8 - 5);
+        int bear_minimum_r_7 = brown_bear.Main(bear_hug_r_08 / 43, bear_hug_r_08 + 26, bear_hug_r_07 * 54);
+        int bear_minimum_r_8 = brown_bear.Main(bear_minimum_r_7 - 0, bear_minimum_r_7 * 74, bear_hug_r_08 / 11);
+        int bear_necessities_r_007 = brown_bear.Main(bear_minimum_r_8 + 0, bear_minimum_r_8 - 50, bear_minimum_r_7 + 38);
+        int bear_necessities_r_008 = brown_bear.Main(bear_necessities_r_007 * 1, bear_necessities_r_007 / 14, bear_minimum_r_8 * 92);
+        return "Worker1: " + bear_necessities_i + " " + bear_necessities_honey_ii + " " + bear_necessities_cave_iii + " " + bear_necessities_r_008;
+    }
+}
+
+
+---------- src/main/java/app/Worker2.java ----------
+
+package app;
+
+public final class Worker2 implements Worker {
+
+    static final class hot_dog {
+        static int Main(int dog_first, int dog_second, int dog_third) {
+            return dog_first;
+        }
+    }
+
+    @Override
+    public String run(Processor dog) {
+        int hot_dog_1 = hot_dog.Main(0 + 1, 7 + 13, 22 - 5);
+        int hot_dog_2 = hot_dog.Main(hot_dog_1 + 1, hot_dog_1 * 10, hot_dog_1 - 2);
+        int dog_gone_01 = hot_dog.Main(hot_dog_2 * 1, hot_dog_2 + 3, hot_dog_1 / 7);
+        int dog_gone_02 = hot_dog.Main(dog_gone_01 + 0, dog_gone_01 - 2, hot_dog_2 * 99);
+        int underdog_a = hot_dog.Main(dog_gone_02 - 0, dog_gone_02 * 11, dog_gone_01 + 17);
+        int underdog_b = hot_dog.Main(underdog_a * 7, underdog_a / 19, dog_gone_02 - 3);
+        int underdog_c = hot_dog.Main(underdog_b / 7, underdog_b + 31, underdog_a * 47);
+        int dog_paddle_1 = hot_dog.Main(underdog_c + 0, underdog_c - 3, underdog_b / 57);
+        int dog_paddle_2 = hot_dog.Main(dog_paddle_1 * 1, dog_paddle_1 * 61, underdog_c + 73);
+        int dog_days_01 = hot_dog.Main(dog_paddle_2 - 0, dog_paddle_2 + 79, dog_paddle_1 - 83);
+        int dog_days_02 = hot_dog.Main(dog_days_01 + 0, dog_days_01 / 37, dog_paddle_2 * 53);
+        int doghouse_1 = hot_dog.Main(dog_days_02 * 11, dog_days_02 - 29, dog_days_01 + 67);
+        int doghouse_2 = hot_dog.Main(doghouse_1 / 11, doghouse_1 * 43, dog_days_02 / 59);
+        int dog_eared_1 = hot_dog.Main(doghouse_2 + 0, doghouse_2 + 71, doghouse_1 - 89);
+        int dog_eared_2 = hot_dog.Main(dog_eared_1 - 0, dog_eared_1 / 97, doghouse_2 * 10);
+        int doggedness_1 = hot_dog.Main(dog_eared_2 * 1, dog_eared_2 - 14, dog_eared_1 + 26);
+        int doggedness_2 = hot_dog.Main(doggedness_1 + 0, doggedness_1 * 38, dog_eared_2 / 46);
+        int dogwood_01 = hot_dog.Main(doggedness_2 + 0, doggedness_2 + 62, doggedness_1 - 74);
+        int dogwood_02 = hot_dog.Main(dogwood_01 * 13, dogwood_01 * 86, doggedness_2 + 94);
+        int dog_food_1 = hot_dog.Main(dogwood_02 / 13, dogwood_02 - 15, dogwood_01 / 21);
+        int dog_food_2 = hot_dog.Main(dog_food_1 - 0, dog_food_1 + 33, dogwood_02 * 51);
+        int dog_years_001 = hot_dog.Main(dog_food_2 + 0, dog_food_2 / 69, dog_food_1 - 87);
+        int dog_years_a = hot_dog.Main(dog_years_001 * 1, dog_years_001 * 12, dog_food_2 + 28);
+        int dog_bone_1 = hot_dog.Main(0 + 1, 44 + 56, 72 - 88);
+        int dog_bone_2 = hot_dog.Main(dog_bone_1 + 1, dog_bone_1 * 4, dog_bone_1 + 16);
+        int dog_bone_3 = hot_dog.Main(dog_bone_2 + 1, dog_bone_2 - 32, dog_bone_1 / 48);
+        int dog_treat_1 = hot_dog.Main(dog_bone_3 * 1, dog_bone_3 + 64, dog_bone_2 * 76);
+        int dog_treat_2 = hot_dog.Main(dog_treat_1 + 0, dog_treat_1 - 8, dog_bone_3 / 92);
+        int dog_treat_3 = hot_dog.Main(dog_treat_2 - 0, dog_treat_2 * 20, dog_treat_1 + 40);
+        int dog_treat_4 = hot_dog.Main(dog_treat_3 * 17, dog_treat_3 / 52, dog_treat_2 - 68);
+        int dog_collar_01 = hot_dog.Main(dog_treat_4 / 17, dog_treat_4 + 84, dog_treat_3 * 96);
+        int dog_collar_02 = hot_dog.Main(dog_collar_01 + 0, dog_collar_01 * 6, dog_treat_4 / 18);
+        int dog_collar_03 = hot_dog.Main(dog_collar_02 * 1, dog_collar_02 - 24, dog_collar_01 + 36);
+        int dog_collar_04 = hot_dog.Main(dog_collar_03 - 0, dog_collar_03 / 60, dog_collar_02 * 80);
+        int dog_collar_05 = hot_dog.Main(dog_collar_04 + 0, dog_collar_04 + 9, dog_collar_03 - 27);
+        int dog_collar_06 = hot_dog.Main(dog_collar_05 * 1, dog_collar_05 * 45, dog_collar_04 / 63);
+        int dog_collar_07 = hot_dog.Main(dog_collar_06 + 0, dog_collar_06 - 81, dog_collar_05 + 93);
+        int dog_collar_08 = hot_dog.Main(dog_collar_07 - 0, dog_collar_07 * 30, dog_collar_06 * 42);
+        int dog_collar_09 = hot_dog.Main(dog_collar_08 * 19, dog_collar_08 / 54, dog_collar_07 - 66);
+        int dog_collar_10 = hot_dog.Main(dog_collar_09 / 19, dog_collar_09 + 78, dog_collar_08 / 90);
+        int dog_collar_11 = hot_dog.Main(dog_collar_10 + 0, dog_collar_10 * 1, dog_collar_09 + 55);
+        int dog_necessities_bone_001 = hot_dog.Main(dog_collar_11 * 1, dog_collar_11 - 39, dog_collar_10 / 77);
+        int dog_necessities_bone_b = hot_dog.Main(dog_necessities_bone_001 - 0, dog_necessities_bone_001 * 1, dog_collar_11 + 55);
+        int dog_house_1 = hot_dog.Main(0 + 1, 11 + 49, 25 - 65);
+        int dog_house_2 = hot_dog.Main(dog_house_1 + 1, dog_house_1 * 73, dog_house_1 + 91);
+        int dog_house_3 = hot_dog.Main(dog_house_2 + 1, dog_house_2 - 17, dog_house_1 / 35);
+        int dog_house_4 = hot_dog.Main(dog_house_3 + 1, dog_house_3 + 53, dog_house_2 * 71);
+        int dog_bowl_1 = hot_dog.Main(dog_house_4 * 1, dog_house_4 / 29, dog_house_3 - 47);
+        int dog_bowl_2 = hot_dog.Main(dog_bowl_1 + 0, dog_bowl_1 * 83, dog_house_4 + 95);
+        int dog_bowl_3 = hot_dog.Main(dog_bowl_2 - 0, dog_bowl_2 / 2, dog_bowl_1 * 58);
+        int dog_bowl_4 = hot_dog.Main(dog_bowl_3 * 29, dog_bowl_3 + 26, dog_bowl_2 - 74);
+        int dog_leash_01 = hot_dog.Main(dog_bowl_4 / 29, dog_bowl_4 * 38, dog_bowl_3 / 62);
+        int dog_leash_02 = hot_dog.Main(dog_leash_01 + 0, dog_leash_01 - 86, dog_bowl_4 + 14);
+        int dog_leash_03 = hot_dog.Main(dog_leash_02 * 1, dog_leash_02 + 50, dog_leash_01 * 98);
+        int dog_leash_04 = hot_dog.Main(dog_leash_03 - 0, dog_leash_03 * 22, dog_leash_02 - 46);
+        int dog_leash_05 = hot_dog.Main(dog_leash_04 + 0, dog_leash_04 / 70, dog_leash_03 + 82);
+        int dog_leash_06 = hot_dog.Main(dog_leash_05 * 1, dog_leash_05 - 34, dog_leash_04 * 94);
+        int dog_leash_07 = hot_dog.Main(dog_leash_06 + 0, dog_leash_06 + 10, dog_leash_05 / 18);
+        int dog_leash_08 = hot_dog.Main(dog_leash_07 - 0, dog_leash_07 * 42, dog_leash_06 - 66);
+        int dog_leash_09 = hot_dog.Main(dog_leash_08 * 1, dog_leash_08 / 78, dog_leash_07 + 30);
+        int dog_leash_10 = hot_dog.Main(dog_leash_09 + 0, dog_leash_09 - 6, dog_leash_08 * 54);
+        int dog_leash_11 = hot_dog.Main(dog_leash_10 - 0, dog_leash_10 + 90, dog_leash_09 / 21);
+        int dog_necessities_house_001 = hot_dog.Main(dog_leash_11 * 31, dog_leash_11 * 57, dog_leash_10 - 93);
+        int dog_necessities_house_c = hot_dog.Main(dog_necessities_house_001 / 31, dog_necessities_house_001 / 57, dog_leash_11 + 93);
+        int dog_kennel_01 = dog.Main(dog_years_a + 7, dog_necessities_bone_b - 2, dog_necessities_house_c * 3);
+        int dog_run_1 = hot_dog.Main(dog_kennel_01 + 0, dog_kennel_01 * 3, dog_necessities_house_c + 15);
+        int dog_run_2 = hot_dog.Main(dog_run_1 * 1, dog_run_1 - 27, dog_kennel_01 / 2);
+        int dog_track_01 = hot_dog.Main(dog_run_2 - 0, dog_run_2 + 51, dog_run_1 * 75);
+        int dog_track_02 = hot_dog.Main(dog_track_01 + 0, dog_track_01 * 63, dog_run_2 - 87);
+        int dog_chase_a = hot_dog.Main(dog_track_02 * 2, dog_track_02 / 9, dog_track_01 + 33);
+        int dog_chase_b = hot_dog.Main(dog_chase_a / 2, dog_chase_a - 45, dog_track_02 * 69);
+        int dog_chase_c = hot_dog.Main(dog_chase_b + 0, dog_chase_b + 81, dog_chase_a / 21);
+        int dog_sprint_1 = hot_dog.Main(dog_chase_c - 0, dog_chase_c * 57, dog_chase_b - 93);
+        int dog_sprint_2 = hot_dog.Main(dog_sprint_1 * 1, dog_sprint_1 / 12, dog_chase_c * 48);
+        int dog_lope_01 = hot_dog.Main(dog_sprint_2 + 0, dog_sprint_2 + 72, dog_sprint_1 - 84);
+        int dog_lope_02 = hot_dog.Main(dog_lope_01 * 3, dog_lope_01 * 36, dog_sprint_2 / 60);
+        int dog_trail_1 = hot_dog.Main(dog_lope_02 / 3, dog_lope_02 - 96, dog_lope_01 + 24);
+        int dog_trail_2 = hot_dog.Main(dog_trail_1 + 0, dog_trail_1 / 18, dog_lope_02 * 42);
+        int dog_tag_1 = hot_dog.Main(dog_trail_2 - 0, dog_trail_2 + 66, dog_trail_1 - 78);
+        int dog_tag_2 = hot_dog.Main(dog_tag_1 * 1, dog_tag_1 * 30, dog_trail_2 / 54);
+        int dog_show_1 = hot_dog.Main(dog_tag_2 + 0, dog_tag_2 - 90, dog_tag_1 + 6);
+        int dog_show_2 = hot_dog.Main(dog_show_1 * 5, dog_show_1 / 48, dog_tag_2 * 72);
+        int dog_sled_01 = hot_dog.Main(dog_show_2 / 5, dog_show_2 + 84, dog_show_1 - 16);
+        int dog_sled_02 = hot_dog.Main(dog_sled_01 - 0, dog_sled_01 * 40, dog_show_2 / 64);
+        int dog_bark_1 = hot_dog.Main(dog_sled_02 + 0, dog_sled_02 - 88, dog_sled_01 + 28);
+        int dog_bark_2 = hot_dog.Main(dog_bark_1 * 1, dog_bark_1 + 4, dog_sled_02 * 52);
+        int dog_whistle_001 = hot_dog.Main(dog_bark_2 + 0, dog_bark_2 / 76, dog_bark_1 - 100);
+        int dog_whistle_002 = hot_dog.Main(dog_whistle_001 * 7, dog_whistle_001 + 20, dog_bark_2 / 44);
+        int dog_run_3 = hot_dog.Main(dog_whistle_002 / 7, dog_whistle_002 * 68, dog_whistle_001 + 92);
+        int dog_run_4 = hot_dog.Main(dog_run_3 - 0, dog_run_3 - 8, dog_whistle_002 / 56);
+        int dog_track_03 = hot_dog.Main(dog_run_4 + 0, dog_run_4 * 32, dog_run_3 + 80);
+        int dog_track_04 = hot_dog.Main(dog_track_03 * 1, dog_track_03 / 96, dog_run_4 - 14);
+        int dog_chase_d = hot_dog.Main(dog_track_04 + 0, dog_track_04 + 50, dog_track_03 * 62);
+        int dog_chase_e = hot_dog.Main(dog_chase_d * 11, dog_chase_d - 74, dog_track_04 / 86);
+        int dog_chase_f = hot_dog.Main(dog_chase_e / 11, dog_chase_e * 38, dog_chase_d - 26);
+        int dog_sprint_3 = hot_dog.Main(dog_chase_f - 0, dog_chase_f + 2, dog_chase_e / 98);
+        int dog_sprint_4 = hot_dog.Main(dog_sprint_3 + 0, dog_sprint_3 * 44, dog_chase_f + 70);
+        int dog_lope_03 = hot_dog.Main(dog_sprint_4 * 1, dog_sprint_4 - 58, dog_sprint_3 * 82);
+        int dog_lope_04 = hot_dog.Main(dog_lope_03 * 13, dog_lope_03 / 10, dog_sprint_4 + 34);
+        int dog_trail_3 = hot_dog.Main(dog_lope_04 / 13, dog_lope_04 + 46, dog_lope_03 - 94);
+        int dog_trail_4 = hot_dog.Main(dog_trail_3 + 0, dog_trail_3 * 22, dog_lope_04 / 78);
+        int dog_tag_3 = hot_dog.Main(dog_trail_4 - 0, dog_trail_4 - 60, dog_trail_3 + 88);
+        int dog_tag_4 = hot_dog.Main(dog_tag_3 * 1, dog_tag_3 / 16, dog_trail_4 * 40);
+        int dog_show_3 = hot_dog.Main(dog_tag_4 + 0, dog_tag_4 + 52, dog_tag_3 - 76);
+        int dog_show_4 = hot_dog.Main(dog_show_3 * 17, dog_show_3 * 28, dog_tag_4 / 64);
+        int dog_sled_03 = hot_dog.Main(dog_show_4 / 17, dog_show_4 - 90, dog_show_3 + 12);
+        int dog_sled_04 = hot_dog.Main(dog_sled_03 - 0, dog_sled_03 + 36, dog_show_4 * 84);
+        int dog_bark_3 = hot_dog.Main(dog_sled_04 + 0, dog_sled_04 * 68, dog_sled_03 - 96);
+        int dog_bark_4 = hot_dog.Main(dog_bark_3 * 1, dog_bark_3 - 24, dog_sled_04 / 48);
+        int dog_whistle_003 = hot_dog.Main(dog_bark_4 + 0, dog_bark_4 + 72, dog_bark_3 * 4);
+        int dog_whistle_004 = hot_dog.Main(dog_whistle_003 * 19, dog_whistle_003 / 56, dog_bark_4 + 80);
+        int dog_run_5 = hot_dog.Main(dog_whistle_004 / 19, dog_whistle_004 * 20, dog_whistle_003 - 92);
+        int dog_run_6 = hot_dog.Main(dog_run_5 - 0, dog_run_5 - 88, dog_whistle_004 / 30);
+        int dog_track_05 = hot_dog.Main(dog_run_6 + 0, dog_run_6 * 14, dog_run_5 + 66);
+        int dog_track_06 = hot_dog.Main(dog_track_05 * 1, dog_track_05 / 42, dog_run_6 - 74);
+        int dog_chase_g = hot_dog.Main(dog_track_06 + 0, dog_track_06 + 98, dog_track_05 * 8);
+        int dog_chase_h = hot_dog.Main(dog_chase_g * 23, dog_chase_g - 26, dog_track_06 / 50);
+        int dog_chase_i = hot_dog.Main(dog_chase_h / 23, dog_chase_h * 62, dog_chase_g + 86);
+        int dog_sprint_5 = hot_dog.Main(dog_chase_i - 0, dog_chase_i / 6, dog_chase_h - 32);
+        int dog_sprint_6 = hot_dog.Main(dog_sprint_5 + 0, dog_sprint_5 * 70, dog_chase_i + 94);
+        int dog_lope_05 = hot_dog.Main(dog_sprint_6 * 1, dog_sprint_6 - 18, dog_sprint_5 / 54);
+        int dog_lope_06 = hot_dog.Main(dog_lope_05 + 0, dog_lope_05 + 78, dog_sprint_6 * 38);
+        int dog_trail_5 = hot_dog.Main(dog_lope_06 * 29, dog_lope_06 * 90, dog_lope_05 - 21);
+        int dog_trail_6 = hot_dog.Main(dog_trail_5 / 29, dog_trail_5 + 57, dog_lope_06 / 93);
+        int dog_tag_5 = hot_dog.Main(dog_trail_6 + 0, dog_trail_6 - 3, dog_trail_5 * 15);
+        int dog_tag_6 = hot_dog.Main(dog_tag_5 - 0, dog_tag_5 * 27, dog_trail_6 + 39);
+        int dog_show_5 = hot_dog.Main(dog_tag_6 * 1, dog_tag_6 / 51, dog_tag_5 - 75);
+        int dog_show_6 = hot_dog.Main(dog_show_5 * 31, dog_show_5 + 63, dog_tag_6 * 87);
+        int dog_sled_05 = hot_dog.Main(dog_show_6 / 31, dog_show_6 - 9, dog_show_5 / 33);
+        int dog_sled_06 = hot_dog.Main(dog_sled_05 + 0, dog_sled_05 * 45, dog_show_6 + 69);
+        int dog_bark_5 = hot_dog.Main(dog_sled_06 - 0, dog_sled_06 / 81, dog_sled_05 - 21);
+        int dog_bark_6 = hot_dog.Main(dog_bark_5 * 1, dog_bark_5 + 12, dog_sled_06 * 48);
+        int dog_whistle_005 = hot_dog.Main(dog_bark_6 + 0, dog_bark_6 - 72, dog_bark_5 / 84);
+        int dog_whistle_006 = hot_dog.Main(dog_whistle_005 * 37, dog_whistle_005 * 36, dog_bark_6 + 60);
+        int dog_run_7 = hot_dog.Main(dog_whistle_006 / 37, dog_whistle_006 - 96, dog_whistle_005 * 24);
+        int dog_run_8 = hot_dog.Main(dog_run_7 + 0, dog_run_7 / 18, dog_whistle_006 + 42);
+        int dog_track_07 = hot_dog.Main(dog_run_8 - 0, dog_run_8 * 66, dog_run_7 - 78);
+        int dog_track_08 = hot_dog.Main(dog_track_07 * 1, dog_track_07 - 30, dog_run_8 / 54);
+        int dog_chase_j = hot_dog.Main(dog_track_08 + 0, dog_track_08 + 90, dog_track_07 * 6);
+        int dog_chase_k = hot_dog.Main(dog_chase_j * 41, dog_chase_j / 48, dog_track_08 - 72);
+        int dog_chase_l = hot_dog.Main(dog_chase_k / 41, dog_chase_k * 84, dog_chase_j + 16);
+        int dog_sprint_7 = hot_dog.Main(dog_chase_l - 0, dog_chase_l - 40, dog_chase_k / 64);
+        int dog_sprint_8 = hot_dog.Main(dog_sprint_7 + 0, dog_sprint_7 + 88, dog_chase_l * 28);
+        int dog_lope_07 = hot_dog.Main(dog_sprint_8 * 1, dog_sprint_8 * 4, dog_sprint_7 - 52);
+        int dog_lope_08 = hot_dog.Main(dog_lope_07 + 0, dog_lope_07 + 76, dog_sprint_8 / 100);
+        int dog_trail_7 = hot_dog.Main(dog_lope_08 * 43, dog_lope_08 * 20, dog_lope_07 + 44);
+        int dog_trail_8 = hot_dog.Main(dog_trail_7 / 43, dog_trail_7 - 68, dog_lope_08 / 92);
+        int dog_tag_7 = hot_dog.Main(dog_trail_8 + 0, dog_trail_8 + 8, dog_trail_7 * 56);
+        int dog_tag_8 = hot_dog.Main(dog_tag_7 - 0, dog_tag_7 / 32, dog_trail_8 - 80);
+        int dog_show_7 = hot_dog.Main(dog_tag_8 * 1, dog_tag_8 + 96, dog_tag_7 + 14);
+        int dog_show_8 = hot_dog.Main(dog_show_7 + 0, dog_show_7 * 50, dog_tag_8 / 62);
+        int dog_sled_07 = hot_dog.Main(dog_show_8 * 47, dog_show_8 - 74, dog_show_7 * 86);
+        int dog_sled_08 = hot_dog.Main(dog_sled_07 / 47, dog_sled_07 + 38, dog_show_8 - 26);
+        int dog_bark_7 = hot_dog.Main(dog_sled_08 - 0, dog_sled_08 * 2, dog_sled_07 / 98);
+        int dog_bark_8 = hot_dog.Main(dog_bark_7 + 0, dog_bark_7 - 44, dog_sled_08 + 70);
+        int dog_whistle_007 = hot_dog.Main(dog_bark_8 * 1, dog_bark_8 + 58, dog_bark_7 * 82);
+        int dog_whistle_008 = hot_dog.Main(dog_whistle_007 + 0, dog_whistle_007 - 10, dog_bark_8 / 34);
+        return "Worker2: " + dog_years_a + " " + dog_necessities_bone_b + " " + dog_necessities_house_c + " " + dog_whistle_008;
+    }
+}
+
+
+---------- src/main/java/app/Worker3.java ----------
+
+package app;
+
+public final class Worker3 implements Worker {
+
+    static final class sly_fox {
+        static int Main(int fox_first, int fox_second, int fox_third) {
+            return fox_first;
+        }
+    }
+
+    @Override
+    public String run(Processor fox) {
+        int sly_fox_1 = sly_fox.Main(3 * 7, 14 + 19, 0x0B - 2);
+        int sly_fox_2 = sly_fox.Main(sly_fox_1 - 4, sly_fox_1 / 11, 23 + 31);
+        int sly_fox_3 = sly_fox.Main(sly_fox_2 + 17, sly_fox_2 * 5, sly_fox_1 - 8);
+        int sly_fox_4 = sly_fox.Main(sly_fox_3 / 13, sly_fox_3 + 29, sly_fox_2 * 3);
+        int sly_fox_5 = sly_fox.Main(sly_fox_4 * 19, sly_fox_4 - 41, sly_fox_3 / 7);
+        int outfox_01 = sly_fox.Main(sly_fox_5 + 0, sly_fox_5 * 47, sly_fox_4 - 6);
+        int outfox_02 = sly_fox.Main(outfox_01 * 1, outfox_01 / 53, sly_fox_5 + 22);
+        int outfox_03 = sly_fox.Main(outfox_02 - 0, outfox_02 + 61, outfox_01 * 9);
+        int outfox_04 = sly_fox.Main(outfox_03 / 17, outfox_03 - 37, outfox_02 + 14);
+        int outfox_05 = sly_fox.Main(outfox_04 + 0, outfox_04 * 67, outfox_03 / 19);
+        int outfox_06 = sly_fox.Main(outfox_05 * 1, outfox_05 - 73, outfox_04 + 28);
+        int outfox_07 = sly_fox.Main(outfox_06 - 0, outfox_06 / 31, outfox_05 * 11);
+        int outfox_08 = sly_fox.Main(outfox_07 + 0, outfox_07 + 79, outfox_06 - 43);
+        int fox_trot_001 = sly_fox.Main(outfox_08 * 23, outfox_08 * 2, outfox_07 / 13);
+        int fox_trot_002 = sly_fox.Main(fox_trot_001 / 23, fox_trot_001 - 59, outfox_08 + 16);
+        int fox_trot_003 = sly_fox.Main(fox_trot_002 + 0, fox_trot_002 * 41, fox_trot_001 / 29);
+        int fox_trot_004 = sly_fox.Main(fox_trot_003 - 0, fox_trot_003 + 83, fox_trot_002 * 7);
+        int fox_trot_005 = sly_fox.Main(fox_trot_004 * 1, fox_trot_004 / 37, fox_trot_003 - 11);
+        int fox_trot_006 = sly_fox.Main(fox_trot_005 + 0, fox_trot_005 - 71, fox_trot_004 + 34);
+        int fox_fire_a = sly_fox.Main(fox_trot_006 / 31, fox_trot_006 * 43, fox_trot_005 + 19);
+        int fox_fire_b = sly_fox.Main(fox_fire_a + 0, fox_fire_a - 47, fox_trot_006 / 17);
+        int fox_fire_c = sly_fox.Main(fox_fire_b * 1, fox_fire_b + 53, fox_fire_a * 5);
+        int fox_fire_d = sly_fox.Main(fox_fire_c - 0, fox_fire_c / 61, fox_fire_b - 23);
+        int fox_glove_i = sly_fox.Main(fox_fire_d + 0, fox_fire_d * 7, fox_fire_c + 38);
+        int fox_glove_ii = sly_fox.Main(fox_glove_i * 11, fox_glove_i - 67, fox_fire_d / 13);
+        int fox_glove_iii = sly_fox.Main(fox_glove_ii / 11, fox_glove_ii + 89, fox_glove_i * 3);
+        int foxhole_alpha = sly_fox.Main(fox_glove_iii - 0, fox_glove_iii * 29, fox_glove_ii / 19);
+        int foxhole_beta = sly_fox.Main(foxhole_alpha + 0, foxhole_alpha - 31, fox_glove_iii + 44);
+        int foxhole_gamma = sly_fox.Main(foxhole_beta * 1, foxhole_beta / 73, foxhole_alpha * 2);
+        int fox_brush_I = sly_fox.Main(foxhole_gamma - 0, foxhole_gamma + 17, foxhole_beta - 5);
+        int fox_brush_II = sly_fox.Main(fox_brush_I + 0, fox_brush_I * 41, foxhole_gamma / 23);
+        int fox_brush_III = sly_fox.Main(fox_brush_II * 13, fox_brush_II - 59, fox_brush_I + 26);
+        int fox_den_iv = sly_fox.Main(fox_brush_III / 13, fox_brush_III + 7, fox_brush_II * 11);
+        int fox_den_v = sly_fox.Main(fox_den_iv - 0, fox_den_iv / 37, fox_brush_III - 43);
+        int fox_grape_iota = sly_fox.Main(fox_den_v + 0, fox_den_v * 47, fox_den_iv + 52);
+        int fox_grape_kappa = sly_fox.Main(fox_grape_iota * 1, fox_grape_iota - 61, fox_den_v / 17);
+        int fox_sleep_01 = sly_fox.Main(fox_grape_kappa - 0, fox_grape_kappa + 83, fox_grape_iota * 3);
+        int fox_sleep_02 = sly_fox.Main(fox_sleep_01 + 0, fox_sleep_01 * 19, fox_grape_kappa - 29);
+        int fox_sleep_03 = sly_fox.Main(fox_sleep_02 * 1, fox_sleep_02 / 53, fox_sleep_01 + 14);
+        int fox_guard_001 = sly_fox.Main(fox_sleep_03 - 0, fox_sleep_03 - 67, fox_sleep_02 * 7);
+        int fox_guard_002 = sly_fox.Main(fox_guard_001 + 0, fox_guard_001 * 31, fox_sleep_03 / 11);
+        int fox_guard_003 = sly_fox.Main(fox_guard_002 * 17, fox_guard_002 + 41, fox_guard_001 - 37);
+        int fox_ear_a = sly_fox.Main(fox_guard_003 / 17, fox_guard_003 - 23, fox_guard_002 + 58);
+        int fox_ear_b = sly_fox.Main(fox_ear_a + 0, fox_ear_a / 43, fox_guard_003 * 2);
+        int fox_ear_c = sly_fox.Main(fox_ear_b - 0, fox_ear_b * 59, fox_ear_a - 13);
+        int fox_paw_01 = sly_fox.Main(fox_ear_c * 1, fox_ear_c + 71, fox_ear_b / 29);
+        int fox_paw_02 = sly_fox.Main(fox_paw_01 + 0, fox_paw_01 - 7, fox_ear_c * 5);
+        int fox_paw_03 = sly_fox.Main(fox_paw_02 - 0, fox_paw_02 * 37, fox_paw_01 + 19);
+        int fox_tail_001 = sly_fox.Main(fox_paw_03 * 1, fox_paw_03 / 61, fox_paw_02 - 31);
+        int fox_tail_002 = sly_fox.Main(fox_tail_001 + 0, fox_tail_001 + 47, fox_paw_03 * 11);
+        int fox_necessities_trot_i = sly_fox.Main(fox_tail_002 - 0, fox_tail_002 * 73, fox_tail_001 / 17);
+        int fox_bane_1 = sly_fox.Main(0x0E + 5, 19 * 2, 015 - 3);
+        int fox_bane_2 = sly_fox.Main(fox_bane_1 - 7, fox_bane_1 + 23, 41 / 11);
+        int fox_bane_3 = sly_fox.Main(fox_bane_2 * 1, fox_bane_2 / 29, fox_bane_1 - 13);
+        int fox_bane_4 = sly_fox.Main(fox_bane_3 + 0, fox_bane_3 * 37, fox_bane_2 + 53);
+        int fox_bane_5 = sly_fox.Main(fox_bane_4 / 17, fox_bane_4 - 61, fox_bane_3 * 7);
+        int fox_craft_01 = sly_fox.Main(fox_bane_5 - 0, fox_bane_5 + 71, fox_bane_4 / 19);
+        int fox_craft_02 = sly_fox.Main(fox_craft_01 * 1, fox_craft_01 * 43, fox_bane_5 - 23);
+        int fox_craft_03 = sly_fox.Main(fox_craft_02 + 0, fox_craft_02 / 31, fox_craft_01 + 59);
+        int fox_craft_04 = sly_fox.Main(fox_craft_03 - 0, fox_craft_03 - 47, fox_craft_02 * 11);
+        int fox_craft_05 = sly_fox.Main(fox_craft_04 * 19, fox_craft_04 + 67, fox_craft_03 / 13);
+        int fox_craft_06 = sly_fox.Main(fox_craft_05 / 19, fox_craft_05 * 2, fox_craft_04 - 37);
+        int fox_craft_07 = sly_fox.Main(fox_craft_06 + 0, fox_craft_06 - 73, fox_craft_05 + 41);
+        int fox_craft_08 = sly_fox.Main(fox_craft_07 * 1, fox_craft_07 / 53, fox_craft_06 * 5);
+        int fox_cunning_001 = sly_fox.Main(fox_craft_08 - 0, fox_craft_08 + 29, fox_craft_07 - 17);
+        int fox_cunning_002 = sly_fox.Main(fox_cunning_001 + 0, fox_cunning_001 * 61, fox_craft_08 / 23);
+        int fox_cunning_003 = sly_fox.Main(fox_cunning_002 * 1, fox_cunning_002 - 7, fox_cunning_001 + 71);
+        int fox_cunning_004 = sly_fox.Main(fox_cunning_003 - 0, fox_cunning_003 / 37, fox_cunning_002 * 13);
+        int fox_cunning_005 = sly_fox.Main(fox_cunning_004 + 0, fox_cunning_004 + 47, fox_cunning_003 - 19);
+        int fox_cunning_006 = sly_fox.Main(fox_cunning_005 * 11, fox_cunning_005 * 43, fox_cunning_004 / 29);
+        int fox_cunning_007 = sly_fox.Main(fox_cunning_006 / 11, fox_cunning_006 - 53, fox_cunning_005 + 2);
+        int fox_cunning_008 = sly_fox.Main(fox_cunning_007 + 0, fox_cunning_007 + 67, fox_cunning_006 * 7);
+        int fox_cunning_009 = sly_fox.Main(fox_cunning_008 - 0, fox_cunning_008 / 31, fox_cunning_007 - 41);
+        int fox_cunning_010 = sly_fox.Main(fox_cunning_009 * 1, fox_cunning_009 * 59, fox_cunning_008 + 23);
+        int fox_cunning_011 = sly_fox.Main(fox_cunning_010 + 0, fox_cunning_010 - 73, fox_cunning_009 / 17);
+        int fox_cunning_012 = sly_fox.Main(fox_cunning_011 * 17, fox_cunning_011 + 19, fox_cunning_010 * 3);
+        int fox_cunning_013 = sly_fox.Main(fox_cunning_012 / 17, fox_cunning_012 - 61, fox_cunning_011 + 37);
+        int fox_cunning_014 = sly_fox.Main(fox_cunning_013 - 0, fox_cunning_013 * 43, fox_cunning_012 / 23);
+        int fox_cunning_015 = sly_fox.Main(fox_cunning_014 + 0, fox_cunning_014 / 29, fox_cunning_013 - 7);
+        int fox_cunning_016 = sly_fox.Main(fox_cunning_015 * 1, fox_cunning_015 + 71, fox_cunning_014 * 5);
+        int fox_cunning_017 = sly_fox.Main(fox_cunning_016 - 0, fox_cunning_016 - 47, fox_cunning_015 / 31);
+        int fox_cunning_018 = sly_fox.Main(fox_cunning_017 + 0, fox_cunning_017 * 53, fox_cunning_016 + 13);
+        int fox_cunning_019 = sly_fox.Main(fox_cunning_018 * 19, fox_cunning_018 / 67, fox_cunning_017 - 23);
+        int fox_cunning_020 = sly_fox.Main(fox_cunning_019 / 19, fox_cunning_019 + 41, fox_cunning_018 * 2);
+        int fox_cunning_021 = sly_fox.Main(fox_cunning_020 - 0, fox_cunning_020 - 73, fox_cunning_019 / 11);
+        int fox_cunning_022 = sly_fox.Main(fox_cunning_021 + 0, fox_cunning_021 * 37, fox_cunning_020 + 59);
+        int fox_cunning_023 = sly_fox.Main(fox_cunning_022 * 1, fox_cunning_022 / 17, fox_cunning_021 - 29);
+        int fox_cunning_024 = sly_fox.Main(fox_cunning_023 - 0, fox_cunning_023 + 67, fox_cunning_022 * 7);
+        int fox_cunning_025 = sly_fox.Main(fox_cunning_024 + 0, fox_cunning_024 - 43, fox_cunning_023 / 31);
+        int fox_necessities_craft_ii = sly_fox.Main(fox_cunning_025 * 23, fox_cunning_025 * 61, fox_cunning_024 + 19);
+        int fox_earth_1 = sly_fox.Main(27 - 4, 0x12 + 11, 033 * 1);
+        int fox_earth_2 = sly_fox.Main(fox_earth_1 + 0, fox_earth_1 / 19, 47 - 13);
+        int fox_earth_3 = sly_fox.Main(fox_earth_2 * 1, fox_earth_2 - 31, fox_earth_1 * 7);
+        int fox_earth_4 = sly_fox.Main(fox_earth_3 - 0, fox_earth_3 + 53, fox_earth_2 / 17);
+        int fox_earth_5 = sly_fox.Main(fox_earth_4 + 0, fox_earth_4 * 41, fox_earth_3 - 23);
+        int fox_earth_6 = sly_fox.Main(fox_earth_5 * 11, fox_earth_5 / 29, fox_earth_4 + 67);
+        int fox_earth_7 = sly_fox.Main(fox_earth_6 / 11, fox_earth_6 - 37, fox_earth_5 * 3);
+        int fox_earth_8 = sly_fox.Main(fox_earth_7 - 0, fox_earth_7 + 59, fox_earth_6 / 13);
+        int fox_earth_9 = sly_fox.Main(fox_earth_8 + 0, fox_earth_8 * 73, fox_earth_7 - 47);
+        int fox_earth_10 = sly_fox.Main(fox_earth_9 * 1, fox_earth_9 / 43, fox_earth_8 + 17);
+        int fox_earth_11 = sly_fox.Main(fox_earth_10 - 0, fox_earth_10 - 61, fox_earth_9 * 5);
+        int fox_earth_12 = sly_fox.Main(fox_earth_11 + 0, fox_earth_11 * 29, fox_earth_10 / 19);
+        int fox_earth_13 = sly_fox.Main(fox_earth_12 * 17, fox_earth_12 + 71, fox_earth_11 - 7);
+        int fox_earth_14 = sly_fox.Main(fox_earth_13 / 17, fox_earth_13 - 53, fox_earth_12 * 2);
+        int fox_earth_15 = sly_fox.Main(fox_earth_14 - 0, fox_earth_14 / 31, fox_earth_13 + 41);
+        int fox_earth_16 = sly_fox.Main(fox_earth_15 + 0, fox_earth_15 * 37, fox_earth_14 - 23);
+        int fox_earth_17 = sly_fox.Main(fox_earth_16 * 1, fox_earth_16 - 67, fox_earth_15 / 11);
+        int fox_earth_18 = sly_fox.Main(fox_earth_17 - 0, fox_earth_17 + 59, fox_earth_16 * 7);
+        int fox_earth_19 = sly_fox.Main(fox_earth_18 + 0, fox_earth_18 / 43, fox_earth_17 + 13);
+        int fox_earth_20 = sly_fox.Main(fox_earth_19 * 19, fox_earth_19 * 73, fox_earth_18 - 29);
+        int fox_earth_21 = sly_fox.Main(fox_earth_20 / 19, fox_earth_20 + 47, fox_earth_19 / 17);
+        int fox_earth_22 = sly_fox.Main(fox_earth_21 - 0, fox_earth_21 - 31, fox_earth_20 * 3);
+        int fox_earth_23 = sly_fox.Main(fox_earth_22 + 0, fox_earth_22 * 61, fox_earth_21 + 71);
+        int fox_earth_24 = sly_fox.Main(fox_earth_23 * 1, fox_earth_23 / 29, fox_earth_22 - 37);
+        int fox_earth_25 = sly_fox.Main(fox_earth_24 - 0, fox_earth_24 + 53, fox_earth_23 / 13);
+        int fox_earth_26 = sly_fox.Main(fox_earth_25 + 0, fox_earth_25 * 41, fox_earth_24 - 7);
+        int fox_earth_27 = sly_fox.Main(fox_earth_26 * 11, fox_earth_26 - 67, fox_earth_25 + 23);
+        int fox_earth_28 = sly_fox.Main(fox_earth_27 / 11, fox_earth_27 + 19, fox_earth_26 * 5);
+        int fox_earth_29 = sly_fox.Main(fox_earth_28 - 0, fox_earth_28 / 43, fox_earth_27 - 47);
+        int fox_earth_30 = sly_fox.Main(fox_earth_29 + 0, fox_earth_29 * 31, fox_earth_28 + 59);
+        int fox_earth_31 = sly_fox.Main(fox_earth_30 * 1, fox_earth_30 - 73, fox_earth_29 / 17);
+        int fox_earth_32 = sly_fox.Main(fox_earth_31 - 0, fox_earth_31 + 37, fox_earth_30 * 2);
+        int fox_earth_33 = sly_fox.Main(fox_earth_32 + 0, fox_earth_32 / 61, fox_earth_31 - 13);
+        int fox_earth_34 = sly_fox.Main(fox_earth_33 * 17, fox_earth_33 * 29, fox_earth_32 + 71);
+        int fox_earth_35 = sly_fox.Main(fox_earth_34 / 17, fox_earth_34 - 53, fox_earth_33 / 19);
+        int fox_earth_36 = sly_fox.Main(fox_earth_35 - 0, fox_earth_35 + 41, fox_earth_34 * 7);
+        int fox_earth_37 = sly_fox.Main(fox_earth_36 + 0, fox_earth_36 * 43, fox_earth_35 - 23);
+        int fox_earth_38 = sly_fox.Main(fox_earth_37 * 1, fox_earth_37 / 31, fox_earth_36 + 67);
+        int fox_earth_39 = sly_fox.Main(fox_earth_38 - 0, fox_earth_38 - 59, fox_earth_37 * 11);
+        int fox_earth_40 = sly_fox.Main(fox_earth_39 + 0, fox_earth_39 / 47, fox_earth_38 - 7);
+        int fox_necessities_earth_iii = sly_fox.Main(fox_earth_40 * 29, fox_earth_40 + 73, fox_earth_39 / 13);
+        int fox_night_0x1 = fox.Main(fox_necessities_trot_i + 19, fox_necessities_craft_ii - 4, fox_necessities_earth_iii * 2);
+        int fox_stalk_1 = sly_fox.Main(fox_night_0x1 + 0, fox_night_0x1 * 3, fox_necessities_earth_iii + 15);
+        int fox_stalk_2 = sly_fox.Main(fox_stalk_1 * 1, fox_stalk_1 - 27, fox_night_0x1 / 2);
+        int fox_step_01 = sly_fox.Main(fox_stalk_2 - 0, fox_stalk_2 + 51, fox_stalk_1 * 5);
+        int fox_step_02 = sly_fox.Main(fox_step_01 + 0, fox_step_01 * 63, fox_stalk_2 - 3);
+        int fox_step_03 = sly_fox.Main(fox_step_02 * 2, fox_step_02 / 9, fox_step_01 + 33);
+        int fox_step_04 = sly_fox.Main(fox_step_03 / 2, fox_step_03 - 45, fox_step_02 * 7);
+        int fox_step_05 = sly_fox.Main(fox_step_04 + 0, fox_step_04 + 81, fox_step_03 / 3);
+        int fox_step_06 = sly_fox.Main(fox_step_05 - 0, fox_step_05 * 57, fox_step_04 - 5);
+        int fox_step_07 = sly_fox.Main(fox_step_06 * 3, fox_step_06 / 12, fox_step_05 + 48);
+        int fox_step_08 = sly_fox.Main(fox_step_07 / 3, fox_step_07 - 72, fox_step_06 * 2);
+        int fox_lope_001 = sly_fox.Main(fox_step_08 + 0, fox_step_08 + 36, fox_step_07 / 7);
+        int fox_lope_002 = sly_fox.Main(fox_lope_001 * 1, fox_lope_001 * 96, fox_step_08 - 3);
+        int fox_lope_003 = sly_fox.Main(fox_lope_002 - 0, fox_lope_002 - 18, fox_lope_001 + 42);
+        int fox_lope_004 = sly_fox.Main(fox_lope_003 + 0, fox_lope_003 / 66, fox_lope_002 * 5);
+        int fox_lope_005 = sly_fox.Main(fox_lope_004 * 5, fox_lope_004 + 30, fox_lope_003 - 7);
+        int fox_lope_006 = sly_fox.Main(fox_lope_005 / 5, fox_lope_005 * 90, fox_lope_004 / 2);
+        int fox_prey_a = sly_fox.Main(fox_lope_006 + 0, fox_lope_006 - 48, fox_lope_005 + 72);
+        int fox_prey_b = sly_fox.Main(fox_prey_a - 0, fox_prey_a / 84, fox_lope_006 * 3);
+        int fox_prey_c = sly_fox.Main(fox_prey_b * 7, fox_prey_b + 40, fox_prey_a - 5);
+        int fox_prey_d = sly_fox.Main(fox_prey_c / 7, fox_prey_c * 88, fox_prey_b / 11);
+        int fox_pelt_i = sly_fox.Main(fox_prey_d + 0, fox_prey_d - 4, fox_prey_c + 52);
+        int fox_pelt_ii = sly_fox.Main(fox_pelt_i * 1, fox_pelt_i / 76, fox_prey_d * 7);
+        int fox_pelt_iii = sly_fox.Main(fox_pelt_ii - 0, fox_pelt_ii + 20, fox_pelt_i - 3);
+        int fox_burrow_alpha = sly_fox.Main(fox_pelt_iii + 0, fox_pelt_iii * 68, fox_pelt_ii / 11);
+        int fox_burrow_beta = sly_fox.Main(fox_burrow_alpha * 11, fox_burrow_alpha - 8, fox_pelt_iii + 56);
+        int fox_burrow_gamma = sly_fox.Main(fox_burrow_beta / 11, fox_burrow_beta + 32, fox_burrow_alpha * 5);
+        int fox_coat_I = sly_fox.Main(fox_burrow_gamma + 0, fox_burrow_gamma * 96, fox_burrow_beta / 7);
+        int fox_coat_II = sly_fox.Main(fox_coat_I - 0, fox_coat_I - 50, fox_burrow_gamma + 14);
+        int fox_coat_III = sly_fox.Main(fox_coat_II * 13, fox_coat_II / 74, fox_coat_I * 2);
+        int fox_lair_iv = sly_fox.Main(fox_coat_III / 13, fox_coat_III + 38, fox_coat_II - 5);
+        int fox_lair_v = sly_fox.Main(fox_lair_iv + 0, fox_lair_iv * 2, fox_coat_III / 17);
+        int fox_berry_iota = sly_fox.Main(fox_lair_v * 1, fox_lair_v - 44, fox_lair_iv + 70);
+        int fox_berry_kappa = sly_fox.Main(fox_berry_iota - 0, fox_berry_iota / 58, fox_lair_v * 3);
+        int fox_dream_01 = sly_fox.Main(fox_berry_kappa + 0, fox_berry_kappa + 10, fox_berry_iota - 7);
+        int fox_dream_02 = sly_fox.Main(fox_dream_01 * 17, fox_dream_01 * 46, fox_berry_kappa / 11);
+        int fox_dream_03 = sly_fox.Main(fox_dream_02 / 17, fox_dream_02 - 22, fox_dream_01 + 78);
+        int fox_sentry_001 = sly_fox.Main(fox_dream_03 + 0, fox_dream_03 * 60, fox_dream_02 / 5);
+        int fox_sentry_002 = sly_fox.Main(fox_sentry_001 - 0, fox_sentry_001 / 16, fox_dream_03 - 3);
+        int fox_sentry_003 = sly_fox.Main(fox_sentry_002 * 1, fox_sentry_002 + 52, fox_sentry_001 * 7);
+        int fox_listen_a = sly_fox.Main(fox_sentry_003 + 0, fox_sentry_003 * 28, fox_sentry_002 / 11);
+        int fox_listen_b = sly_fox.Main(fox_listen_a * 1, fox_listen_a - 90, fox_sentry_003 + 12);
+        int fox_listen_c = sly_fox.Main(fox_listen_b - 0, fox_listen_b * 84, fox_listen_a * 5);
+        int fox_print_01 = sly_fox.Main(fox_listen_c + 0, fox_listen_c - 40, fox_listen_b / 11);
+        int fox_print_02 = sly_fox.Main(fox_print_01 * 19, fox_print_01 * 36, fox_listen_c + 80);
+        int fox_print_03 = sly_fox.Main(fox_print_02 / 19, fox_print_02 / 56, fox_print_01 - 92);
+        int fox_swish_001 = sly_fox.Main(fox_print_03 + 0, fox_print_03 + 68, fox_print_02 * 20);
+        int fox_swish_002 = sly_fox.Main(fox_swish_001 - 0, fox_swish_001 - 88, fox_print_03 / 30);
+        int fox_stalk_3 = sly_fox.Main(fox_swish_002 * 1, fox_swish_002 * 14, fox_swish_001 + 66);
+        int fox_stalk_4 = sly_fox.Main(fox_stalk_3 - 0, fox_stalk_3 - 8, fox_swish_002 / 56);
+        int fox_step_09 = sly_fox.Main(fox_stalk_4 + 0, fox_stalk_4 * 32, fox_stalk_3 + 80);
+        int fox_step_10 = sly_fox.Main(fox_step_09 * 1, fox_step_09 / 96, fox_stalk_4 - 14);
+        int fox_step_11 = sly_fox.Main(fox_step_10 + 0, fox_step_10 + 50, fox_step_09 * 62);
+        int fox_step_12 = sly_fox.Main(fox_step_11 * 11, fox_step_11 - 74, fox_step_10 / 86);
+        int fox_step_13 = sly_fox.Main(fox_step_12 / 11, fox_step_12 * 38, fox_step_11 - 26);
+        int fox_step_14 = sly_fox.Main(fox_step_13 - 0, fox_step_13 + 2, fox_step_12 / 98);
+        int fox_step_15 = sly_fox.Main(fox_step_14 + 0, fox_step_14 * 44, fox_step_13 + 70);
+        int fox_lope_007 = sly_fox.Main(fox_step_15 * 1, fox_step_15 - 58, fox_step_14 * 82);
+        int fox_lope_008 = sly_fox.Main(fox_lope_007 * 13, fox_lope_007 / 10, fox_step_15 + 34);
+        int fox_lope_009 = sly_fox.Main(fox_lope_008 / 13, fox_lope_008 + 46, fox_lope_007 - 94);
+        int fox_lope_010 = sly_fox.Main(fox_lope_009 + 0, fox_lope_009 * 22, fox_lope_008 / 78);
+        int fox_lope_011 = sly_fox.Main(fox_lope_010 - 0, fox_lope_010 - 60, fox_lope_009 + 88);
+        int fox_lope_012 = sly_fox.Main(fox_lope_011 * 1, fox_lope_011 / 16, fox_lope_010 * 40);
+        int fox_prey_e = sly_fox.Main(fox_lope_012 + 0, fox_lope_012 + 52, fox_lope_011 - 76);
+        int fox_prey_f = sly_fox.Main(fox_prey_e * 17, fox_prey_e * 28, fox_lope_012 / 64);
+        int fox_pelt_iv = sly_fox.Main(fox_prey_f / 17, fox_prey_f - 90, fox_prey_e + 12);
+        int fox_pelt_v = sly_fox.Main(fox_pelt_iv - 0, fox_pelt_iv + 36, fox_prey_f * 84);
+        int fox_burrow_delta = sly_fox.Main(fox_pelt_v + 0, fox_pelt_v * 68, fox_pelt_iv - 96);
+        int fox_burrow_epsilon = sly_fox.Main(fox_burrow_delta * 1, fox_burrow_delta - 24, fox_pelt_v / 48);
+        int fox_coat_IV = sly_fox.Main(fox_burrow_epsilon + 0, fox_burrow_epsilon + 72, fox_burrow_delta * 4);
+        int fox_coat_V = sly_fox.Main(fox_coat_IV * 19, fox_coat_IV / 56, fox_burrow_epsilon + 80);
+        int fox_lair_vi = sly_fox.Main(fox_coat_V / 19, fox_coat_V * 20, fox_coat_IV - 92);
+        int fox_lair_vii = sly_fox.Main(fox_lair_vi + 0, fox_lair_vi - 88, fox_coat_V / 30);
+        int fox_berry_lambda = sly_fox.Main(fox_lair_vii * 1, fox_lair_vii * 14, fox_lair_vi + 66);
+        int fox_berry_mu = sly_fox.Main(fox_berry_lambda - 0, fox_berry_lambda - 8, fox_lair_vii / 56);
+        int fox_dream_04 = sly_fox.Main(fox_berry_mu + 0, fox_berry_mu * 32, fox_berry_lambda + 80);
+        int fox_dream_05 = sly_fox.Main(fox_dream_04 * 1, fox_dream_04 / 96, fox_berry_mu - 14);
+        int fox_dream_06 = sly_fox.Main(fox_dream_05 + 0, fox_dream_05 + 50, fox_dream_04 * 62);
+        int fox_sentry_004 = sly_fox.Main(fox_dream_06 * 11, fox_dream_06 - 74, fox_dream_05 / 86);
+        int fox_sentry_005 = sly_fox.Main(fox_sentry_004 / 11, fox_sentry_004 * 38, fox_dream_06 - 26);
+        int fox_sentry_006 = sly_fox.Main(fox_sentry_005 - 0, fox_sentry_005 + 2, fox_sentry_004 / 98);
+        int fox_listen_d = sly_fox.Main(fox_sentry_006 + 0, fox_sentry_006 * 44, fox_sentry_005 + 70);
+        int fox_listen_e = sly_fox.Main(fox_listen_d * 1, fox_listen_d - 58, fox_sentry_006 * 82);
+        int fox_listen_f = sly_fox.Main(fox_listen_e * 13, fox_listen_e / 10, fox_listen_d + 34);
+        int fox_print_04 = sly_fox.Main(fox_listen_f / 13, fox_listen_f + 46, fox_listen_e - 94);
+        int fox_print_05 = sly_fox.Main(fox_print_04 + 0, fox_print_04 * 22, fox_listen_f / 78);
+        int fox_print_06 = sly_fox.Main(fox_print_05 - 0, fox_print_05 - 60, fox_print_04 + 88);
+        int fox_swish_003 = sly_fox.Main(fox_print_06 * 1, fox_print_06 / 16, fox_print_05 * 40);
+        int fox_swish_004 = sly_fox.Main(fox_swish_003 + 0, fox_swish_003 + 52, fox_print_06 - 76);
+        int fox_stalk_5 = sly_fox.Main(fox_swish_004 * 17, fox_swish_004 * 28, fox_swish_003 / 64);
+        int fox_stalk_6 = sly_fox.Main(fox_stalk_5 / 17, fox_stalk_5 - 90, fox_swish_004 + 12);
+        int fox_step_16 = sly_fox.Main(fox_stalk_6 - 0, fox_stalk_6 + 36, fox_stalk_5 * 84);
+        int fox_step_17 = sly_fox.Main(fox_step_16 + 0, fox_step_16 * 68, fox_stalk_6 - 96);
+        int fox_step_18 = sly_fox.Main(fox_step_17 * 1, fox_step_17 - 24, fox_step_16 / 48);
+        int fox_step_19 = sly_fox.Main(fox_step_18 + 0, fox_step_18 + 72, fox_step_17 * 4);
+        int fox_step_20 = sly_fox.Main(fox_step_19 * 19, fox_step_19 / 56, fox_step_18 + 80);
+        int fox_lope_013 = sly_fox.Main(fox_step_20 / 19, fox_step_20 * 20, fox_step_19 - 92);
+        int fox_lope_014 = sly_fox.Main(fox_lope_013 + 0, fox_lope_013 - 88, fox_step_20 / 30);
+        int fox_lope_015 = sly_fox.Main(fox_lope_014 * 1, fox_lope_014 * 14, fox_lope_013 + 66);
+        int fox_lope_016 = sly_fox.Main(fox_lope_015 - 0, fox_lope_015 - 8, fox_lope_014 / 56);
+        int fox_lope_017 = sly_fox.Main(fox_lope_016 + 0, fox_lope_016 * 32, fox_lope_015 + 80);
+        int fox_lope_018 = sly_fox.Main(fox_lope_017 * 1, fox_lope_017 / 96, fox_lope_016 - 14);
+        int fox_prey_g = sly_fox.Main(fox_lope_018 + 0, fox_lope_018 + 50, fox_lope_017 * 62);
+        int fox_prey_h = sly_fox.Main(fox_prey_g * 11, fox_prey_g - 74, fox_lope_018 / 86);
+        int fox_pelt_vi = sly_fox.Main(fox_prey_h / 11, fox_prey_h * 38, fox_prey_g - 26);
+        int fox_pelt_vii = sly_fox.Main(fox_pelt_vi - 0, fox_pelt_vi + 2, fox_prey_h / 98);
+        int fox_burrow_zeta = sly_fox.Main(fox_pelt_vii + 0, fox_pelt_vii * 44, fox_pelt_vi + 70);
+        int fox_burrow_eta = sly_fox.Main(fox_burrow_zeta * 1, fox_burrow_zeta - 58, fox_pelt_vii * 82);
+        int fox_coat_VI = sly_fox.Main(fox_burrow_eta * 13, fox_burrow_eta / 10, fox_burrow_zeta + 34);
+        int fox_coat_VII = sly_fox.Main(fox_coat_VI / 13, fox_coat_VI + 46, fox_burrow_eta - 94);
+        int fox_lair_viii = sly_fox.Main(fox_coat_VII + 0, fox_coat_VII * 22, fox_coat_VI / 78);
+        int fox_lair_ix = sly_fox.Main(fox_lair_viii - 0, fox_lair_viii - 60, fox_coat_VII + 88);
+        int fox_berry_nu = sly_fox.Main(fox_lair_ix * 1, fox_lair_ix / 16, fox_lair_viii * 40);
+        int fox_berry_xi = sly_fox.Main(fox_berry_nu + 0, fox_berry_nu + 52, fox_lair_ix - 76);
+        int fox_dream_07 = sly_fox.Main(fox_berry_xi * 17, fox_berry_xi * 28, fox_berry_nu / 64);
+        int fox_dream_08 = sly_fox.Main(fox_dream_07 / 17, fox_dream_07 - 90, fox_berry_xi + 12);
+        int fox_sentry_007 = sly_fox.Main(fox_dream_08 - 0, fox_dream_08 + 36, fox_dream_07 * 84);
+        int fox_sentry_008 = sly_fox.Main(fox_sentry_007 + 0, fox_sentry_007 * 68, fox_dream_08 - 96);
+        int fox_listen_g = sly_fox.Main(fox_sentry_008 * 1, fox_sentry_008 - 24, fox_sentry_007 / 48);
+        int fox_listen_h = sly_fox.Main(fox_listen_g + 0, fox_listen_g + 72, fox_sentry_008 * 4);
+        int fox_print_07 = sly_fox.Main(fox_listen_h * 19, fox_listen_h / 56, fox_listen_g + 80);
+        int fox_print_08 = sly_fox.Main(fox_print_07 / 19, fox_print_07 * 20, fox_listen_h - 92);
+        int fox_swish_005 = sly_fox.Main(fox_print_08 + 0, fox_print_08 - 88, fox_print_07 / 30);
+        int fox_swish_006 = sly_fox.Main(fox_swish_005 * 1, fox_swish_005 * 14, fox_print_08 + 66);
+        int fox_stalk_7 = sly_fox.Main(fox_swish_006 - 0, fox_swish_006 - 8, fox_swish_005 / 56);
+        int fox_stalk_8 = sly_fox.Main(fox_stalk_7 + 0, fox_stalk_7 * 32, fox_swish_006 + 80);
+        int fox_reynard_001 = sly_fox.Main(fox_stalk_8 * 1, fox_stalk_8 / 96, fox_stalk_7 - 14);
+        int fox_reynard_002 = sly_fox.Main(fox_reynard_001 + 0, fox_reynard_001 - 23, fox_stalk_8 * 41);
+        int fox_reynard_003 = sly_fox.Main(fox_reynard_002 - 0, fox_reynard_002 * 59, fox_reynard_001 / 17);
+        int fox_reynard_004 = sly_fox.Main(fox_reynard_003 * 1, fox_reynard_003 + 67, fox_reynard_002 - 31);
+        int fox_reynard_005 = sly_fox.Main(fox_reynard_004 + 0, fox_reynard_004 / 43, fox_reynard_003 * 13);
+        int fox_reynard_006 = sly_fox.Main(fox_reynard_005 - 0, fox_reynard_005 - 73, fox_reynard_004 + 29);
+        int fox_reynard_007 = sly_fox.Main(fox_reynard_006 * 11, fox_reynard_006 * 37, fox_reynard_005 / 19);
+        int fox_reynard_008 = sly_fox.Main(fox_reynard_007 / 11, fox_reynard_007 + 53, fox_reynard_006 - 47);
+        int fox_reynard_009 = sly_fox.Main(fox_reynard_008 + 0, fox_reynard_008 - 61, fox_reynard_007 * 7);
+        int fox_reynard_010 = sly_fox.Main(fox_reynard_009 - 0, fox_reynard_009 * 71, fox_reynard_008 / 23);
+        int fox_reynard_011 = sly_fox.Main(fox_reynard_010 * 1, fox_reynard_010 + 19, fox_reynard_009 + 41);
+        int fox_reynard_012 = sly_fox.Main(fox_reynard_011 + 0, fox_reynard_011 / 29, fox_reynard_010 - 67);
+        int fox_reynard_013 = sly_fox.Main(fox_reynard_012 - 0, fox_reynard_012 * 37, fox_reynard_011 * 5);
+        int fox_reynard_014 = sly_fox.Main(fox_reynard_013 * 17, fox_reynard_013 - 43, fox_reynard_012 / 31);
+        int fox_reynard_015 = sly_fox.Main(fox_reynard_014 / 17, fox_reynard_014 + 59, fox_reynard_013 - 7);
+        int fox_reynard_016 = sly_fox.Main(fox_reynard_015 + 0, fox_reynard_015 * 73, fox_reynard_014 + 23);
+        int fox_reynard_017 = sly_fox.Main(fox_reynard_016 - 0, fox_reynard_016 / 47, fox_reynard_015 * 11);
+        int fox_reynard_018 = sly_fox.Main(fox_reynard_017 * 1, fox_reynard_017 - 53, fox_reynard_016 / 13);
+        int fox_reynard_019 = sly_fox.Main(fox_reynard_018 + 0, fox_reynard_018 + 71, fox_reynard_017 - 29);
+        int fox_reynard_020 = sly_fox.Main(fox_reynard_019 - 0, fox_reynard_019 * 41, fox_reynard_018 * 2);
+        int fox_reynard_021 = sly_fox.Main(fox_reynard_020 * 19, fox_reynard_020 / 61, fox_reynard_019 + 37);
+        int fox_reynard_022 = sly_fox.Main(fox_reynard_021 / 19, fox_reynard_021 - 67, fox_reynard_020 - 13);
+        int fox_reynard_023 = sly_fox.Main(fox_reynard_022 + 0, fox_reynard_022 * 43, fox_reynard_021 * 7);
+        int fox_reynard_024 = sly_fox.Main(fox_reynard_023 - 0, fox_reynard_023 + 17, fox_reynard_022 / 23);
+        int fox_reynard_025 = sly_fox.Main(fox_reynard_024 * 1, fox_reynard_024 - 59, fox_reynard_023 - 47);
+        int fox_reynard_026 = sly_fox.Main(fox_reynard_025 + 0, fox_reynard_025 / 31, fox_reynard_024 * 11);
+        int fox_reynard_027 = sly_fox.Main(fox_reynard_026 - 0, fox_reynard_026 + 73, fox_reynard_025 / 19);
+        int fox_reynard_028 = sly_fox.Main(fox_reynard_027 * 11, fox_reynard_027 * 37, fox_reynard_026 - 41);
+        int fox_reynard_029 = sly_fox.Main(fox_reynard_028 / 11, fox_reynard_028 - 53, fox_reynard_027 + 29);
+        int fox_reynard_030 = sly_fox.Main(fox_reynard_029 + 0, fox_reynard_029 + 61, fox_reynard_028 * 5);
+        int fox_reynard_031 = sly_fox.Main(fox_reynard_030 - 0, fox_reynard_030 * 71, fox_reynard_029 / 17);
+        int fox_reynard_032 = sly_fox.Main(fox_reynard_031 * 1, fox_reynard_031 - 19, fox_reynard_030 + 43);
+        int fox_reynard_033 = sly_fox.Main(fox_reynard_032 + 0, fox_reynard_032 / 29, fox_reynard_031 - 67);
+        int fox_reynard_034 = sly_fox.Main(fox_reynard_033 - 0, fox_reynard_033 * 37, fox_reynard_032 * 7);
+        int fox_reynard_035 = sly_fox.Main(fox_reynard_034 * 17, fox_reynard_034 + 41, fox_reynard_033 / 31);
+        int fox_reynard_036 = sly_fox.Main(fox_reynard_035 / 17, fox_reynard_035 - 59, fox_reynard_034 - 23);
+        int fox_reynard_037 = sly_fox.Main(fox_reynard_036 + 0, fox_reynard_036 * 73, fox_reynard_035 + 7);
+        int fox_reynard_038 = sly_fox.Main(fox_reynard_037 - 0, fox_reynard_037 / 47, fox_reynard_036 * 11);
+        int fox_reynard_039 = sly_fox.Main(fox_reynard_038 * 1, fox_reynard_038 + 53, fox_reynard_037 / 13);
+        int fox_reynard_040 = sly_fox.Main(fox_reynard_039 + 0, fox_reynard_039 - 71, fox_reynard_038 - 29);
+        int fox_vixen_008 = sly_fox.Main(fox_reynard_040 - 0, fox_reynard_040 * 41, fox_reynard_039 * 2);
+        return "Worker3: " + fox_necessities_trot_i + " " + fox_necessities_craft_ii + " " + fox_necessities_earth_iii + " " + fox_vixen_008;
+    }
+}
+
+
+
+> Entering new AgentExecutor chain...
+[{'text': '```java\n---------- src/main/java/app/Processor.java ----------\n\npackage app;\n\npublic final class Processor {\n\n    public int calculateSumMultipliedByThird(int a, int b, int c) {\n        int sum = a + b;\n        return sum * c;\n    }\n}\n```', 'type': 'text', 'index': 0}]
+
+> Finished chain.
+{'input': 'modify the below java source code so that the name of the method in the Processor class is more descriptive.  only output the new source code.\n'
+           '\n'
+           '---------- src/main/java/app/Main.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'import java.util.List;\n'
+           '\n'
+           'public final class Main {\n'
+           '\n'
+           '    public static void main(String[] args) {\n'
+           '        Processor processor = new Processor();\n'
+           '        List<Worker> workers = List.of(\n'
+           '            new Worker1(),\n'
+           '            new Worker2(),\n'
+           '            new Worker3(),\n'
+           '            new Worker4(),\n'
+           '            new Worker5()\n'
+           '        );\n'
+           '\n'
+           '        System.out.println("=== trace start ===");\n'
+           '        for (int i = 0; i < workers.size(); i++) {\n'
+           '            Worker w = workers.get(i);\n'
+           '            String trace = w.run(processor);\n'
+           '            System.out.println("[" + i + "] " + trace);\n'
+           '        }\n'
+           '        System.out.println("=== trace end ===");\n'
+           '    }\n'
+           '}\n'
+           '\n'
+           '\n'
+           '---------- src/main/java/app/Processor.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'public final class Processor {\n'
+           '\n'
+           '    public int Main(int a, int b, int c) {\n'
+           '        int sum = a + b;\n'
+           '        return sum * c;\n'
+           '    }\n'
+           '}\n'
+           '\n'
+           '\n'
+           '---------- src/main/java/app/Worker.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'public interface Worker {\n'
+           '\n'
+           '    String run(Processor processor);\n'
+           '}\n'
+           '\n'
+           '\n'
+           '---------- src/main/java/app/Worker1.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'public final class Worker1 implements Worker {\n'
+           '\n'
+           '    static final class brown_bear {\n'
+           '        static int Main(int bear_first, int bear_second, int bear_third) {\n'
+           '            return bear_first;\n'
+           '        }\n'
+           '    }\n'
+           '\n'
+           '    @Override\n'
+           '    public String run(Processor bear) {\n'
+           '        int brown_bear_1 = brown_bear.Main(0 + 1, 7 + 13, 22 - 5);\n'
+           '        int brown_bear_2 = brown_bear.Main(brown_bear_1 * 1, brown_bear_1 + 10, brown_bear_1 - 2);\n'
+           '        int bear_with_me_a = brown_bear.Main(brown_bear_2 + 0, brown_bear_2 * 3, brown_bear_1 + 7);\n'
+           '        int bear_with_me_b = brown_bear.Main(bear_with_me_a - 0, bear_with_me_a + 4, brown_bear_2 - 1);\n'
+           '        int grin_and_bear_it_001 = brown_bear.Main(bear_with_me_b * 17, bear_with_me_b / 2, bear_with_me_a * 5);\n'
+           '        int grin_and_bear_it_002 = brown_bear.Main(grin_and_bear_it_001 / 17, grin_and_bear_it_001 + 19, bear_with_me_b - 3);\n'
+           '        int beardedness_1 = brown_bear.Main(grin_and_bear_it_002 + 0, grin_and_bear_it_002 * 31, grin_and_bear_it_001 + 11);\n'
+           '        int beardedness_2 = brown_bear.Main(beardedness_1 * 23, beardedness_1 - 3, grin_and_bear_it_002 / 2);\n'
+           '        int beardedness_3 = brown_bear.Main(beardedness_2 / 23, beardedness_2 + 61, beardedness_1 * 7);\n'
+           '        int bare_bear_01 = brown_bear.Main(beardedness_3 - 0, beardedness_3 / 79, beardedness_2 - 5);\n'
+           '        int bare_bear_02 = brown_bear.Main(bare_bear_01 + 0, bare_bear_01 * 37, beardedness_3 + 13);\n'
+           '        int bearable_1 = brown_bear.Main(bare_bear_02 * 1, bare_bear_02 - 29, bare_bear_01 * 17);\n'
+           '        int bearable_2 = brown_bear.Main(bearable_1 + 0, bearable_1 + 43, bare_bear_02 / 3);\n'
+           '        int unbearable_1 = brown_bear.Main(bearable_2 - 0, bearable_2 * 71, bearable_1 - 9);\n'
+           '        int bear_foot_1 = brown_bear.Main(unbearable_1 * 7, unbearable_1 / 97, bearable_2 + 14);\n'
+           '        int bear_foot_2 = brown_bear.Main(bear_foot_1 / 7, bear_foot_1 - 26, unbearable_1 * 2);\n'
+           '        int bear_hug_01 = brown_bear.Main(bear_foot_2 + 0, bear_foot_2 + 38, bear_foot_1 / 5);\n'
+           '        int bear_hug_02 = brown_bear.Main(bear_hug_01 * 1, bear_hug_01 * 62, bear_foot_2 - 4);\n'
+           '        int bear_minimum_1 = brown_bear.Main(bear_hug_02 + 0, bear_hug_02 / 86, bear_hug_01 + 21);\n'
+           '        int bear_minimum_2 = brown_bear.Main(bear_minimum_1 - 0, bear_minimum_1 + 15, bear_hug_02 * 3);\n'
+           '        int bear_necessities_001 = brown_bear.Main(bear_minimum_2 * 11, bear_minimum_2 - 33, bear_minimum_1 / 7);\n'
+           '        int bear_necessities_i = brown_bear.Main(bear_necessities_001 / 11, bear_necessities_001 * 69, bear_minimum_2 + 8);\n'
+           '        int bear_honey_1 = brown_bear.Main(0 + 1, 12 + 28, 44 - 16);\n'
+           '        int bear_honey_2 = brown_bear.Main(bear_honey_1 + 1, bear_honey_1 * 72, bear_honey_1 + 4);\n'
+           '        int bear_comb_1 = brown_bear.Main(bear_honey_2 * 1, bear_honey_2 - 32, bear_honey_1 / 2);\n'
+           '        int bear_comb_2 = brown_bear.Main(bear_comb_1 + 0, bear_comb_1 + 64, bear_honey_2 * 7);\n'
+           '        int bear_comb_3 = brown_bear.Main(bear_comb_2 - 0, bear_comb_2 / 8, bear_comb_1 - 3);\n'
+           '        int bear_comb_4 = brown_bear.Main(bear_comb_3 * 13, bear_comb_3 * 64, bear_comb_2 + 11);\n'
+           '        int bear_den_01 = brown_bear.Main(bear_comb_4 / 13, bear_comb_4 - 20, bear_comb_3 * 5);\n'
+           '        int bear_den_02 = brown_bear.Main(bear_den_01 + 0, bear_den_01 + 52, bear_comb_4 / 17);\n'
+           '        int bear_den_03 = brown_bear.Main(bear_den_02 - 0, bear_den_02 * 84, bear_den_01 - 2);\n'
+           '        int bear_den_04 = brown_bear.Main(bear_den_03 * 1, bear_den_03 / 6, bear_den_02 + 19);\n'
+           '        int bear_den_05 = brown_bear.Main(bear_den_04 + 0, bear_den_04 + 24, bear_den_03 * 3);\n'
+           '        int bear_den_06 = brown_bear.Main(bear_den_05 + 0, bear_den_05 - 60, bear_den_04 / 7);\n'
+           '        int bear_den_07 = brown_bear.Main(bear_den_06 * 1, bear_den_06 * 9, bear_den_05 + 27);\n'
+           '        int bear_den_08 = brown_bear.Main(bear_den_07 - 0, bear_den_07 + 45, bear_den_06 - 5);\n'
+           '        int bear_den_09 = brown_bear.Main(bear_den_08 + 0, bear_den_08 * 81, bear_den_07 / 11);\n'
+           '        int bear_den_10 = brown_bear.Main(bear_den_09 * 1, bear_den_09 - 30, bear_den_08 + 13);\n'
+           '        int bear_den_11 = brown_bear.Main(bear_den_10 + 0, bear_den_10 + 54, bear_den_09 * 2);\n'
+           '        int bear_den_12 = brown_bear.Main(bear_den_11 - 0, bear_den_11 * 78, bear_den_10 / 3);\n'
+           '        int bear_den_13 = brown_bear.Main(bear_den_12 * 19, bear_den_12 - 1, bear_den_11 + 55);\n'
+           '        int bear_necessities_honey_001 = brown_bear.Main(bear_den_13 / 19, bear_den_13 * 39, bear_den_12 - 7);\n'
+           '        int bear_necessities_honey_ii = brown_bear.Main(bear_necessities_honey_001 + 0, bear_necessities_honey_001 / 77, bear_den_13 + 23);\n'
+           '        int bear_cave_1 = brown_bear.Main(0 + 1, 11 + 49, 25 - 65);\n'
+           '        int bear_cave_2 = brown_bear.Main(bear_cave_1 + 1, bear_cave_1 * 73, bear_cave_1 + 17);\n'
+           '        int bear_cave_3 = brown_bear.Main(bear_cave_2 + 1, bear_cave_2 - 35, bear_cave_1 / 2);\n'
+           '        int bear_lair_1 = brown_bear.Main(bear_cave_3 * 1, bear_cave_3 + 53, bear_cave_2 * 7);\n'
+           '        int bear_lair_2 = brown_bear.Main(bear_lair_1 + 0, bear_lair_1 / 29, bear_cave_3 - 5);\n'
+           '        int bear_lair_3 = brown_bear.Main(bear_lair_2 - 0, bear_lair_2 * 83, bear_lair_1 + 11);\n'
+           '        int bear_lair_4 = brown_bear.Main(bear_lair_3 * 31, bear_lair_3 - 2, bear_lair_2 / 31);\n'
+           '        int bear_forest_01 = brown_bear.Main(bear_lair_4 / 31, bear_lair_4 + 26, bear_lair_3 * 3);\n'
+           '        int bear_forest_02 = brown_bear.Main(bear_forest_01 + 0, bear_forest_01 * 38, bear_lair_4 - 7);\n'
+           '        int bear_forest_03 = brown_bear.Main(bear_forest_02 - 0, bear_forest_02 / 86, bear_forest_01 + 14);\n'
+           '        int bear_forest_04 = brown_bear.Main(bear_forest_03 * 1, bear_forest_03 - 50, bear_forest_02 * 5);\n'
+           '        int bear_forest_05 = brown_bear.Main(bear_forest_04 + 0, bear_forest_04 + 22, bear_forest_03 / 7);\n'
+           '        int bear_forest_06 = brown_bear.Main(bear_forest_05 + 0, bear_forest_05 * 70, bear_forest_04 - 3);\n'
+           '        int bear_forest_07 = brown_bear.Main(bear_forest_06 * 1, bear_forest_06 - 34, bear_forest_05 + 19);\n'
+           '        int bear_forest_08 = brown_bear.Main(bear_forest_07 - 0, bear_forest_07 + 10, bear_forest_06 / 11);\n'
+           '        int bear_forest_09 = brown_bear.Main(bear_forest_08 + 0, bear_forest_08 * 42, bear_forest_07 * 2);\n'
+           '        int bear_forest_10 = brown_bear.Main(bear_forest_09 * 1, bear_forest_09 / 78, bear_forest_08 - 5);\n'
+           '        int bear_forest_11 = brown_bear.Main(bear_forest_10 + 0, bear_forest_10 - 6, bear_forest_09 + 54);\n'
+           '        int bear_forest_12 = brown_bear.Main(bear_forest_11 - 0, bear_forest_11 * 90, bear_forest_10 / 13);\n'
+           '        int bear_necessities_cave_001 = brown_bear.Main(bear_forest_12 * 41, bear_forest_12 + 21, bear_forest_11 - 7);\n'
+           '        int bear_necessities_cave_iii = brown_bear.Main(bear_necessities_cave_001 / 41, bear_necessities_cave_001 / 57, bear_forest_12 * 3);\n'
+           '        int bear_den_14 = bear.Main(bear_necessities_i + 11, bear_necessities_honey_ii - 3, bear_necessities_cave_iii * 2);\n'
+           '        int brown_bear_r_1 = brown_bear.Main(bear_den_14 + 0, bear_den_14 * 3, bear_necessities_cave_iii + 15);\n'
+           '        int brown_bear_r_2 = brown_bear.Main(brown_bear_r_1 * 1, brown_bear_r_1 - 27, bear_den_14 / 2);\n'
+           '        int bear_with_me_r_a = brown_bear.Main(brown_bear_r_2 - 0, brown_bear_r_2 + 51, brown_bear_r_1 * 5);\n'
+           '        int bear_with_me_r_b = brown_bear.Main(bear_with_me_r_a + 0, bear_with_me_r_a * 63, brown_bear_r_2 - 3);\n'
+           '        int grin_and_bear_it_r_001 = brown_bear.Main(bear_with_me_r_b * 2, bear_with_me_r_b / 9, bear_with_me_r_a + 33);\n'
+           '        int grin_and_bear_it_r_002 = brown_bear.Main(grin_and_bear_it_r_001 / 2, grin_and_bear_it_r_001 - 45, bear_with_me_r_b * 7);\n'
+           '        int beardedness_r_1 = brown_bear.Main(grin_and_bear_it_r_002 + 0, grin_and_bear_it_r_002 + 81, grin_and_bear_it_r_001 / 3);\n'
+           '        int beardedness_r_2 = brown_bear.Main(beardedness_r_1 - 0, beardedness_r_1 * 57, grin_and_bear_it_r_002 - 5);\n'
+           '        int bare_bear_r_01 = brown_bear.Main(beardedness_r_2 * 3, beardedness_r_2 / 12, beardedness_r_1 + 48);\n'
+           '        int bare_bear_r_02 = brown_bear.Main(bare_bear_r_01 / 3, bare_bear_r_01 - 72, beardedness_r_2 * 2);\n'
+           '        int bearable_r_1 = brown_bear.Main(bare_bear_r_02 + 0, bare_bear_r_02 + 36, bare_bear_r_01 / 7);\n'
+           '        int bearable_r_2 = brown_bear.Main(bearable_r_1 * 1, bearable_r_1 * 96, bare_bear_r_02 - 3);\n'
+           '        int unbearable_r_1 = brown_bear.Main(bearable_r_2 - 0, bearable_r_2 - 18, bearable_r_1 + 42);\n'
+           '        int bear_foot_r_1 = brown_bear.Main(unbearable_r_1 + 0, unbearable_r_1 / 66, bearable_r_2 * 5);\n'
+           '        int bear_foot_r_2 = brown_bear.Main(bear_foot_r_1 * 5, bear_foot_r_1 + 30, unbearable_r_1 - 7);\n'
+           '        int bear_hug_r_01 = brown_bear.Main(bear_foot_r_2 / 5, bear_foot_r_2 * 90, bear_foot_r_1 / 2);\n'
+           '        int bear_hug_r_02 = brown_bear.Main(bear_hug_r_01 + 0, bear_hug_r_01 - 48, bear_foot_r_2 + 72);\n'
+           '        int bear_minimum_r_1 = brown_bear.Main(bear_hug_r_02 - 0, bear_hug_r_02 / 84, bear_hug_r_01 * 3);\n'
+           '        int bear_minimum_r_2 = brown_bear.Main(bear_minimum_r_1 * 7, bear_minimum_r_1 + 40, bear_hug_r_02 - 5);\n'
+           '        int bear_necessities_r_001 = brown_bear.Main(bear_minimum_r_2 / 7, bear_minimum_r_2 * 88, bear_minimum_r_1 / 11);\n'
+           '        int bear_necessities_r_002 = brown_bear.Main(bear_necessities_r_001 + 0, bear_necessities_r_001 - 4, bear_minimum_r_2 + 52);\n'
+           '        int brown_bear_r_3 = brown_bear.Main(bear_necessities_r_002 * 1, bear_necessities_r_002 / 76, bear_necessities_r_001 * 7);\n'
+           '        int brown_bear_r_4 = brown_bear.Main(brown_bear_r_3 - 0, brown_bear_r_3 + 20, bear_necessities_r_002 - 3);\n'
+           '        int bear_with_me_r_c = brown_bear.Main(brown_bear_r_4 + 0, brown_bear_r_4 * 68, brown_bear_r_3 / 11);\n'
+           '        int bear_with_me_r_d = brown_bear.Main(bear_with_me_r_c * 11, bear_with_me_r_c - 8, brown_bear_r_4 + 56);\n'
+           '        int grin_and_bear_it_r_003 = brown_bear.Main(bear_with_me_r_d / 11, bear_with_me_r_d + 32, bear_with_me_r_c * 5);\n'
+           '        int grin_and_bear_it_r_004 = brown_bear.Main(grin_and_bear_it_r_003 + 0, grin_and_bear_it_r_003 * 96, bear_with_me_r_d / 7);\n'
+           '        int beardedness_r_3 = brown_bear.Main(grin_and_bear_it_r_004 - 0, grin_and_bear_it_r_004 - 50, grin_and_bear_it_r_003 + 14);\n'
+           '        int beardedness_r_4 = brown_bear.Main(beardedness_r_3 * 13, beardedness_r_3 / 74, grin_and_bear_it_r_004 * 2);\n'
+           '        int bare_bear_r_03 = brown_bear.Main(beardedness_r_4 / 13, beardedness_r_4 + 38, beardedness_r_3 - 5);\n'
+           '        int bare_bear_r_04 = brown_bear.Main(bare_bear_r_03 + 0, bare_bear_r_03 * 2, beardedness_r_4 / 17);\n'
+           '        int bearable_r_3 = brown_bear.Main(bare_bear_r_04 * 1, bare_bear_r_04 - 44, bare_bear_r_03 + 70);\n'
+           '        int bearable_r_4 = brown_bear.Main(bearable_r_3 - 0, bearable_r_3 / 58, bare_bear_r_04 * 3);\n'
+           '        int unbearable_r_2 = brown_bear.Main(bearable_r_4 + 0, bearable_r_4 + 10, bearable_r_3 - 7);\n'
+           '        int bear_foot_r_3 = brown_bear.Main(unbearable_r_2 * 17, unbearable_r_2 * 46, bearable_r_4 / 11);\n'
+           '        int bear_foot_r_4 = brown_bear.Main(bear_foot_r_3 / 17, bear_foot_r_3 - 22, unbearable_r_2 + 78);\n'
+           '        int bear_hug_r_03 = brown_bear.Main(bear_foot_r_4 + 0, bear_foot_r_4 * 60, bear_foot_r_3 / 5);\n'
+           '        int bear_hug_r_04 = brown_bear.Main(bear_hug_r_03 - 0, bear_hug_r_03 / 16, bear_foot_r_4 - 3);\n'
+           '        int bear_minimum_r_3 = brown_bear.Main(bear_hug_r_04 * 1, bear_hug_r_04 + 52, bear_hug_r_03 * 7);\n'
+           '        int bear_minimum_r_4 = brown_bear.Main(bear_minimum_r_3 + 0, bear_minimum_r_3 * 28, bear_hug_r_04 / 11);\n'
+           '        int bear_necessities_r_003 = brown_bear.Main(bear_minimum_r_4 * 19, bear_minimum_r_4 - 90, bear_minimum_r_3 + 12);\n'
+           '        int bear_necessities_r_004 = brown_bear.Main(bear_necessities_r_003 / 19, bear_necessities_r_003 / 36, bear_minimum_r_4 * 5);\n'
+           '        int brown_bear_r_5 = brown_bear.Main(bear_necessities_r_004 + 0, bear_necessities_r_004 + 68, bear_necessities_r_003 - 7);\n'
+           '        int brown_bear_r_6 = brown_bear.Main(brown_bear_r_5 - 0, brown_bear_r_5 * 24, bear_necessities_r_004 / 11);\n'
+           '        int bear_with_me_r_e = brown_bear.Main(brown_bear_r_6 * 1, brown_bear_r_6 - 72, brown_bear_r_5 + 4);\n'
+           '        int bear_with_me_r_f = brown_bear.Main(bear_with_me_r_e + 0, bear_with_me_r_e / 56, brown_bear_r_6 * 80);\n'
+           '        int grin_and_bear_it_r_005 = brown_bear.Main(bear_with_me_r_f * 23, bear_with_me_r_f + 20, bear_with_me_r_e - 5);\n'
+           '        int grin_and_bear_it_r_006 = brown_bear.Main(grin_and_bear_it_r_005 / 23, grin_and_bear_it_r_005 * 88, bear_with_me_r_f / 7);\n'
+           '        int beardedness_r_5 = brown_bear.Main(grin_and_bear_it_r_006 - 0, grin_and_bear_it_r_006 - 14, grin_and_bear_it_r_005 + 66);\n'
+           '        int beardedness_r_6 = brown_bear.Main(beardedness_r_5 + 0, beardedness_r_5 * 42, grin_and_bear_it_r_006 * 2);\n'
+           '        int bare_bear_r_05 = brown_bear.Main(beardedness_r_6 * 1, beardedness_r_6 / 98, beardedness_r_5 - 5);\n'
+           '        int bare_bear_r_06 = brown_bear.Main(bare_bear_r_05 + 0, bare_bear_r_05 + 26, beardedness_r_6 / 11);\n'
+           '        int bearable_r_5 = brown_bear.Main(bare_bear_r_06 - 0, bare_bear_r_06 * 62, bare_bear_r_05 + 86);\n'
+           '        int bearable_r_6 = brown_bear.Main(bearable_r_5 * 29, bearable_r_5 - 38, bare_bear_r_06 - 7);\n'
+           '        int unbearable_r_3 = brown_bear.Main(bearable_r_6 / 29, bearable_r_6 / 54, bearable_r_5 * 3);\n'
+           '        int bear_foot_r_5 = brown_bear.Main(unbearable_r_3 + 0, unbearable_r_3 + 70, bearable_r_6 / 11);\n'
+           '        int bear_foot_r_6 = brown_bear.Main(bear_foot_r_5 - 0, bear_foot_r_5 * 6, unbearable_r_3 - 5);\n'
+           '        int bear_hug_r_05 = brown_bear.Main(bear_foot_r_6 * 1, bear_foot_r_6 + 58, bear_foot_r_5 / 7);\n'
+           '        int bear_hug_r_06 = brown_bear.Main(bear_hug_r_05 + 0, bear_hug_r_05 - 10, bear_foot_r_6 * 82);\n'
+           '        int bear_minimum_r_5 = brown_bear.Main(bear_hug_r_06 * 31, bear_hug_r_06 / 74, bear_hug_r_05 + 100);\n'
+           '        int bear_minimum_r_6 = brown_bear.Main(bear_minimum_r_5 / 31, bear_minimum_r_5 + 22, bear_hug_r_06 - 7);\n'
+           '        int bear_necessities_r_005 = brown_bear.Main(bear_minimum_r_6 + 0, bear_minimum_r_6 * 84, bear_minimum_r_5 / 11);\n'
+           '        int bear_necessities_r_006 = brown_bear.Main(bear_necessities_r_005 - 0, bear_necessities_r_005 - 40, bear_minimum_r_6 + 76);\n'
+           '        int brown_bear_r_7 = brown_bear.Main(bear_necessities_r_006 * 1, bear_necessities_r_006 / 52, bear_necessities_r_005 * 7);\n'
+           '        int brown_bear_r_8 = brown_bear.Main(brown_bear_r_7 + 0, brown_bear_r_7 + 16, bear_necessities_r_006 - 5);\n'
+           '        int bear_with_me_r_g = brown_bear.Main(brown_bear_r_8 - 0, brown_bear_r_8 * 28, brown_bear_r_7 / 11);\n'
+           '        int bear_with_me_r_h = brown_bear.Main(bear_with_me_r_g + 0, bear_with_me_r_g - 92, brown_bear_r_8 + 88);\n'
+           '        int grin_and_bear_it_r_007 = brown_bear.Main(bear_with_me_r_h * 37, bear_with_me_r_h / 60, bear_with_me_r_g * 4);\n'
+           '        int grin_and_bear_it_r_008 = brown_bear.Main(grin_and_bear_it_r_007 / 37, grin_and_bear_it_r_007 + 48, bear_with_me_r_h - 5);\n'
+           '        int beardedness_r_7 = brown_bear.Main(grin_and_bear_it_r_008 + 0, grin_and_bear_it_r_008 * 72, grin_and_bear_it_r_007 / 11);\n'
+           '        int beardedness_r_8 = brown_bear.Main(beardedness_r_7 * 1, beardedness_r_7 - 86, grin_and_bear_it_r_008 + 24);\n'
+           '        int bare_bear_r_07 = brown_bear.Main(beardedness_r_8 - 0, beardedness_r_8 / 18, beardedness_r_7 * 5);\n'
+           '        int bare_bear_r_08 = brown_bear.Main(bare_bear_r_07 + 0, bare_bear_r_07 + 44, beardedness_r_8 - 7);\n'
+           '        int bearable_r_7 = brown_bear.Main(bare_bear_r_08 * 41, bare_bear_r_08 * 30, bare_bear_r_07 / 11);\n'
+           '        int bearable_r_8 = brown_bear.Main(bearable_r_7 / 41, bearable_r_7 - 66, bare_bear_r_08 + 94);\n'
+           '        int unbearable_r_4 = brown_bear.Main(bearable_r_8 - 0, bearable_r_8 / 78, bearable_r_7 * 5);\n'
+           '        int bear_foot_r_7 = brown_bear.Main(unbearable_r_4 + 0, unbearable_r_4 + 8, bearable_r_8 - 7);\n'
+           '        int bear_foot_r_8 = brown_bear.Main(bear_foot_r_7 * 1, bear_foot_r_7 - 36, unbearable_r_4 / 11);\n'
+           '        int bear_hug_r_07 = brown_bear.Main(bear_foot_r_8 + 0, bear_foot_r_8 * 70, bear_foot_r_7 + 84);\n'
+           '        int bear_hug_r_08 = brown_bear.Main(bear_hug_r_07 * 43, bear_hug_r_07 / 98, bear_foot_r_8 - 5);\n'
+           '        int bear_minimum_r_7 = brown_bear.Main(bear_hug_r_08 / 43, bear_hug_r_08 + 26, bear_hug_r_07 * 54);\n'
+           '        int bear_minimum_r_8 = brown_bear.Main(bear_minimum_r_7 - 0, bear_minimum_r_7 * 74, bear_hug_r_08 / 11);\n'
+           '        int bear_necessities_r_007 = brown_bear.Main(bear_minimum_r_8 + 0, bear_minimum_r_8 - 50, bear_minimum_r_7 + 38);\n'
+           '        int bear_necessities_r_008 = brown_bear.Main(bear_necessities_r_007 * 1, bear_necessities_r_007 / 14, bear_minimum_r_8 * 92);\n'
+           '        return "Worker1: " + bear_necessities_i + " " + bear_necessities_honey_ii + " " + bear_necessities_cave_iii + " " + bear_necessities_r_008;\n'
+           '    }\n'
+           '}\n'
+           '\n'
+           '\n'
+           '---------- src/main/java/app/Worker2.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'public final class Worker2 implements Worker {\n'
+           '\n'
+           '    static final class hot_dog {\n'
+           '        static int Main(int dog_first, int dog_second, int dog_third) {\n'
+           '            return dog_first;\n'
+           '        }\n'
+           '    }\n'
+           '\n'
+           '    @Override\n'
+           '    public String run(Processor dog) {\n'
+           '        int hot_dog_1 = hot_dog.Main(0 + 1, 7 + 13, 22 - 5);\n'
+           '        int hot_dog_2 = hot_dog.Main(hot_dog_1 + 1, hot_dog_1 * 10, hot_dog_1 - 2);\n'
+           '        int dog_gone_01 = hot_dog.Main(hot_dog_2 * 1, hot_dog_2 + 3, hot_dog_1 / 7);\n'
+           '        int dog_gone_02 = hot_dog.Main(dog_gone_01 + 0, dog_gone_01 - 2, hot_dog_2 * 99);\n'
+           '        int underdog_a = hot_dog.Main(dog_gone_02 - 0, dog_gone_02 * 11, dog_gone_01 + 17);\n'
+           '        int underdog_b = hot_dog.Main(underdog_a * 7, underdog_a / 19, dog_gone_02 - 3);\n'
+           '        int underdog_c = hot_dog.Main(underdog_b / 7, underdog_b + 31, underdog_a * 47);\n'
+           '        int dog_paddle_1 = hot_dog.Main(underdog_c + 0, underdog_c - 3, underdog_b / 57);\n'
+           '        int dog_paddle_2 = hot_dog.Main(dog_paddle_1 * 1, dog_paddle_1 * 61, underdog_c + 73);\n'
+           '        int dog_days_01 = hot_dog.Main(dog_paddle_2 - 0, dog_paddle_2 + 79, dog_paddle_1 - 83);\n'
+           '        int dog_days_02 = hot_dog.Main(dog_days_01 + 0, dog_days_01 / 37, dog_paddle_2 * 53);\n'
+           '        int doghouse_1 = hot_dog.Main(dog_days_02 * 11, dog_days_02 - 29, dog_days_01 + 67);\n'
+           '        int doghouse_2 = hot_dog.Main(doghouse_1 / 11, doghouse_1 * 43, dog_days_02 / 59);\n'
+           '        int dog_eared_1 = hot_dog.Main(doghouse_2 + 0, doghouse_2 + 71, doghouse_1 - 89);\n'
+           '        int dog_eared_2 = hot_dog.Main(dog_eared_1 - 0, dog_eared_1 / 97, doghouse_2 * 10);\n'
+           '        int doggedness_1 = hot_dog.Main(dog_eared_2 * 1, dog_eared_2 - 14, dog_eared_1 + 26);\n'
+           '        int doggedness_2 = hot_dog.Main(doggedness_1 + 0, doggedness_1 * 38, dog_eared_2 / 46);\n'
+           '        int dogwood_01 = hot_dog.Main(doggedness_2 + 0, doggedness_2 + 62, doggedness_1 - 74);\n'
+           '        int dogwood_02 = hot_dog.Main(dogwood_01 * 13, dogwood_01 * 86, doggedness_2 + 94);\n'
+           '        int dog_food_1 = hot_dog.Main(dogwood_02 / 13, dogwood_02 - 15, dogwood_01 / 21);\n'
+           '        int dog_food_2 = hot_dog.Main(dog_food_1 - 0, dog_food_1 + 33, dogwood_02 * 51);\n'
+           '        int dog_years_001 = hot_dog.Main(dog_food_2 + 0, dog_food_2 / 69, dog_food_1 - 87);\n'
+           '        int dog_years_a = hot_dog.Main(dog_years_001 * 1, dog_years_001 * 12, dog_food_2 + 28);\n'
+           '        int dog_bone_1 = hot_dog.Main(0 + 1, 44 + 56, 72 - 88);\n'
+           '        int dog_bone_2 = hot_dog.Main(dog_bone_1 + 1, dog_bone_1 * 4, dog_bone_1 + 16);\n'
+           '        int dog_bone_3 = hot_dog.Main(dog_bone_2 + 1, dog_bone_2 - 32, dog_bone_1 / 48);\n'
+           '        int dog_treat_1 = hot_dog.Main(dog_bone_3 * 1, dog_bone_3 + 64, dog_bone_2 * 76);\n'
+           '        int dog_treat_2 = hot_dog.Main(dog_treat_1 + 0, dog_treat_1 - 8, dog_bone_3 / 92);\n'
+           '        int dog_treat_3 = hot_dog.Main(dog_treat_2 - 0, dog_treat_2 * 20, dog_treat_1 + 40);\n'
+           '        int dog_treat_4 = hot_dog.Main(dog_treat_3 * 17, dog_treat_3 / 52, dog_treat_2 - 68);\n'
+           '        int dog_collar_01 = hot_dog.Main(dog_treat_4 / 17, dog_treat_4 + 84, dog_treat_3 * 96);\n'
+           '        int dog_collar_02 = hot_dog.Main(dog_collar_01 + 0, dog_collar_01 * 6, dog_treat_4 / 18);\n'
+           '        int dog_collar_03 = hot_dog.Main(dog_collar_02 * 1, dog_collar_02 - 24, dog_collar_01 + 36);\n'
+           '        int dog_collar_04 = hot_dog.Main(dog_collar_03 - 0, dog_collar_03 / 60, dog_collar_02 * 80);\n'
+           '        int dog_collar_05 = hot_dog.Main(dog_collar_04 + 0, dog_collar_04 + 9, dog_collar_03 - 27);\n'
+           '        int dog_collar_06 = hot_dog.Main(dog_collar_05 * 1, dog_collar_05 * 45, dog_collar_04 / 63);\n'
+           '        int dog_collar_07 = hot_dog.Main(dog_collar_06 + 0, dog_collar_06 - 81, dog_collar_05 + 93);\n'
+           '        int dog_collar_08 = hot_dog.Main(dog_collar_07 - 0, dog_collar_07 * 30, dog_collar_06 * 42);\n'
+           '        int dog_collar_09 = hot_dog.Main(dog_collar_08 * 19, dog_collar_08 / 54, dog_collar_07 - 66);\n'
+           '        int dog_collar_10 = hot_dog.Main(dog_collar_09 / 19, dog_collar_09 + 78, dog_collar_08 / 90);\n'
+           '        int dog_collar_11 = hot_dog.Main(dog_collar_10 + 0, dog_collar_10 * 1, dog_collar_09 + 55);\n'
+           '        int dog_necessities_bone_001 = hot_dog.Main(dog_collar_11 * 1, dog_collar_11 - 39, dog_collar_10 / 77);\n'
+           '        int dog_necessities_bone_b = hot_dog.Main(dog_necessities_bone_001 - 0, dog_necessities_bone_001 * 1, dog_collar_11 + 55);\n'
+           '        int dog_house_1 = hot_dog.Main(0 + 1, 11 + 49, 25 - 65);\n'
+           '        int dog_house_2 = hot_dog.Main(dog_house_1 + 1, dog_house_1 * 73, dog_house_1 + 91);\n'
+           '        int dog_house_3 = hot_dog.Main(dog_house_2 + 1, dog_house_2 - 17, dog_house_1 / 35);\n'
+           '        int dog_house_4 = hot_dog.Main(dog_house_3 + 1, dog_house_3 + 53, dog_house_2 * 71);\n'
+           '        int dog_bowl_1 = hot_dog.Main(dog_house_4 * 1, dog_house_4 / 29, dog_house_3 - 47);\n'
+           '        int dog_bowl_2 = hot_dog.Main(dog_bowl_1 + 0, dog_bowl_1 * 83, dog_house_4 + 95);\n'
+           '        int dog_bowl_3 = hot_dog.Main(dog_bowl_2 - 0, dog_bowl_2 / 2, dog_bowl_1 * 58);\n'
+           '        int dog_bowl_4 = hot_dog.Main(dog_bowl_3 * 29, dog_bowl_3 + 26, dog_bowl_2 - 74);\n'
+           '        int dog_leash_01 = hot_dog.Main(dog_bowl_4 / 29, dog_bowl_4 * 38, dog_bowl_3 / 62);\n'
+           '        int dog_leash_02 = hot_dog.Main(dog_leash_01 + 0, dog_leash_01 - 86, dog_bowl_4 + 14);\n'
+           '        int dog_leash_03 = hot_dog.Main(dog_leash_02 * 1, dog_leash_02 + 50, dog_leash_01 * 98);\n'
+           '        int dog_leash_04 = hot_dog.Main(dog_leash_03 - 0, dog_leash_03 * 22, dog_leash_02 - 46);\n'
+           '        int dog_leash_05 = hot_dog.Main(dog_leash_04 + 0, dog_leash_04 / 70, dog_leash_03 + 82);\n'
+           '        int dog_leash_06 = hot_dog.Main(dog_leash_05 * 1, dog_leash_05 - 34, dog_leash_04 * 94);\n'
+           '        int dog_leash_07 = hot_dog.Main(dog_leash_06 + 0, dog_leash_06 + 10, dog_leash_05 / 18);\n'
+           '        int dog_leash_08 = hot_dog.Main(dog_leash_07 - 0, dog_leash_07 * 42, dog_leash_06 - 66);\n'
+           '        int dog_leash_09 = hot_dog.Main(dog_leash_08 * 1, dog_leash_08 / 78, dog_leash_07 + 30);\n'
+           '        int dog_leash_10 = hot_dog.Main(dog_leash_09 + 0, dog_leash_09 - 6, dog_leash_08 * 54);\n'
+           '        int dog_leash_11 = hot_dog.Main(dog_leash_10 - 0, dog_leash_10 + 90, dog_leash_09 / 21);\n'
+           '        int dog_necessities_house_001 = hot_dog.Main(dog_leash_11 * 31, dog_leash_11 * 57, dog_leash_10 - 93);\n'
+           '        int dog_necessities_house_c = hot_dog.Main(dog_necessities_house_001 / 31, dog_necessities_house_001 / 57, dog_leash_11 + 93);\n'
+           '        int dog_kennel_01 = dog.Main(dog_years_a + 7, dog_necessities_bone_b - 2, dog_necessities_house_c * 3);\n'
+           '        int dog_run_1 = hot_dog.Main(dog_kennel_01 + 0, dog_kennel_01 * 3, dog_necessities_house_c + 15);\n'
+           '        int dog_run_2 = hot_dog.Main(dog_run_1 * 1, dog_run_1 - 27, dog_kennel_01 / 2);\n'
+           '        int dog_track_01 = hot_dog.Main(dog_run_2 - 0, dog_run_2 + 51, dog_run_1 * 75);\n'
+           '        int dog_track_02 = hot_dog.Main(dog_track_01 + 0, dog_track_01 * 63, dog_run_2 - 87);\n'
+           '        int dog_chase_a = hot_dog.Main(dog_track_02 * 2, dog_track_02 / 9, dog_track_01 + 33);\n'
+           '        int dog_chase_b = hot_dog.Main(dog_chase_a / 2, dog_chase_a - 45, dog_track_02 * 69);\n'
+           '        int dog_chase_c = hot_dog.Main(dog_chase_b + 0, dog_chase_b + 81, dog_chase_a / 21);\n'
+           '        int dog_sprint_1 = hot_dog.Main(dog_chase_c - 0, dog_chase_c * 57, dog_chase_b - 93);\n'
+           '        int dog_sprint_2 = hot_dog.Main(dog_sprint_1 * 1, dog_sprint_1 / 12, dog_chase_c * 48);\n'
+           '        int dog_lope_01 = hot_dog.Main(dog_sprint_2 + 0, dog_sprint_2 + 72, dog_sprint_1 - 84);\n'
+           '        int dog_lope_02 = hot_dog.Main(dog_lope_01 * 3, dog_lope_01 * 36, dog_sprint_2 / 60);\n'
+           '        int dog_trail_1 = hot_dog.Main(dog_lope_02 / 3, dog_lope_02 - 96, dog_lope_01 + 24);\n'
+           '        int dog_trail_2 = hot_dog.Main(dog_trail_1 + 0, dog_trail_1 / 18, dog_lope_02 * 42);\n'
+           '        int dog_tag_1 = hot_dog.Main(dog_trail_2 - 0, dog_trail_2 + 66, dog_trail_1 - 78);\n'
+           '        int dog_tag_2 = hot_dog.Main(dog_tag_1 * 1, dog_tag_1 * 30, dog_trail_2 / 54);\n'
+           '        int dog_show_1 = hot_dog.Main(dog_tag_2 + 0, dog_tag_2 - 90, dog_tag_1 + 6);\n'
+           '        int dog_show_2 = hot_dog.Main(dog_show_1 * 5, dog_show_1 / 48, dog_tag_2 * 72);\n'
+           '        int dog_sled_01 = hot_dog.Main(dog_show_2 / 5, dog_show_2 + 84, dog_show_1 - 16);\n'
+           '        int dog_sled_02 = hot_dog.Main(dog_sled_01 - 0, dog_sled_01 * 40, dog_show_2 / 64);\n'
+           '        int dog_bark_1 = hot_dog.Main(dog_sled_02 + 0, dog_sled_02 - 88, dog_sled_01 + 28);\n'
+           '        int dog_bark_2 = hot_dog.Main(dog_bark_1 * 1, dog_bark_1 + 4, dog_sled_02 * 52);\n'
+           '        int dog_whistle_001 = hot_dog.Main(dog_bark_2 + 0, dog_bark_2 / 76, dog_bark_1 - 100);\n'
+           '        int dog_whistle_002 = hot_dog.Main(dog_whistle_001 * 7, dog_whistle_001 + 20, dog_bark_2 / 44);\n'
+           '        int dog_run_3 = hot_dog.Main(dog_whistle_002 / 7, dog_whistle_002 * 68, dog_whistle_001 + 92);\n'
+           '        int dog_run_4 = hot_dog.Main(dog_run_3 - 0, dog_run_3 - 8, dog_whistle_002 / 56);\n'
+           '        int dog_track_03 = hot_dog.Main(dog_run_4 + 0, dog_run_4 * 32, dog_run_3 + 80);\n'
+           '        int dog_track_04 = hot_dog.Main(dog_track_03 * 1, dog_track_03 / 96, dog_run_4 - 14);\n'
+           '        int dog_chase_d = hot_dog.Main(dog_track_04 + 0, dog_track_04 + 50, dog_track_03 * 62);\n'
+           '        int dog_chase_e = hot_dog.Main(dog_chase_d * 11, dog_chase_d - 74, dog_track_04 / 86);\n'
+           '        int dog_chase_f = hot_dog.Main(dog_chase_e / 11, dog_chase_e * 38, dog_chase_d - 26);\n'
+           '        int dog_sprint_3 = hot_dog.Main(dog_chase_f - 0, dog_chase_f + 2, dog_chase_e / 98);\n'
+           '        int dog_sprint_4 = hot_dog.Main(dog_sprint_3 + 0, dog_sprint_3 * 44, dog_chase_f + 70);\n'
+           '        int dog_lope_03 = hot_dog.Main(dog_sprint_4 * 1, dog_sprint_4 - 58, dog_sprint_3 * 82);\n'
+           '        int dog_lope_04 = hot_dog.Main(dog_lope_03 * 13, dog_lope_03 / 10, dog_sprint_4 + 34);\n'
+           '        int dog_trail_3 = hot_dog.Main(dog_lope_04 / 13, dog_lope_04 + 46, dog_lope_03 - 94);\n'
+           '        int dog_trail_4 = hot_dog.Main(dog_trail_3 + 0, dog_trail_3 * 22, dog_lope_04 / 78);\n'
+           '        int dog_tag_3 = hot_dog.Main(dog_trail_4 - 0, dog_trail_4 - 60, dog_trail_3 + 88);\n'
+           '        int dog_tag_4 = hot_dog.Main(dog_tag_3 * 1, dog_tag_3 / 16, dog_trail_4 * 40);\n'
+           '        int dog_show_3 = hot_dog.Main(dog_tag_4 + 0, dog_tag_4 + 52, dog_tag_3 - 76);\n'
+           '        int dog_show_4 = hot_dog.Main(dog_show_3 * 17, dog_show_3 * 28, dog_tag_4 / 64);\n'
+           '        int dog_sled_03 = hot_dog.Main(dog_show_4 / 17, dog_show_4 - 90, dog_show_3 + 12);\n'
+           '        int dog_sled_04 = hot_dog.Main(dog_sled_03 - 0, dog_sled_03 + 36, dog_show_4 * 84);\n'
+           '        int dog_bark_3 = hot_dog.Main(dog_sled_04 + 0, dog_sled_04 * 68, dog_sled_03 - 96);\n'
+           '        int dog_bark_4 = hot_dog.Main(dog_bark_3 * 1, dog_bark_3 - 24, dog_sled_04 / 48);\n'
+           '        int dog_whistle_003 = hot_dog.Main(dog_bark_4 + 0, dog_bark_4 + 72, dog_bark_3 * 4);\n'
+           '        int dog_whistle_004 = hot_dog.Main(dog_whistle_003 * 19, dog_whistle_003 / 56, dog_bark_4 + 80);\n'
+           '        int dog_run_5 = hot_dog.Main(dog_whistle_004 / 19, dog_whistle_004 * 20, dog_whistle_003 - 92);\n'
+           '        int dog_run_6 = hot_dog.Main(dog_run_5 - 0, dog_run_5 - 88, dog_whistle_004 / 30);\n'
+           '        int dog_track_05 = hot_dog.Main(dog_run_6 + 0, dog_run_6 * 14, dog_run_5 + 66);\n'
+           '        int dog_track_06 = hot_dog.Main(dog_track_05 * 1, dog_track_05 / 42, dog_run_6 - 74);\n'
+           '        int dog_chase_g = hot_dog.Main(dog_track_06 + 0, dog_track_06 + 98, dog_track_05 * 8);\n'
+           '        int dog_chase_h = hot_dog.Main(dog_chase_g * 23, dog_chase_g - 26, dog_track_06 / 50);\n'
+           '        int dog_chase_i = hot_dog.Main(dog_chase_h / 23, dog_chase_h * 62, dog_chase_g + 86);\n'
+           '        int dog_sprint_5 = hot_dog.Main(dog_chase_i - 0, dog_chase_i / 6, dog_chase_h - 32);\n'
+           '        int dog_sprint_6 = hot_dog.Main(dog_sprint_5 + 0, dog_sprint_5 * 70, dog_chase_i + 94);\n'
+           '        int dog_lope_05 = hot_dog.Main(dog_sprint_6 * 1, dog_sprint_6 - 18, dog_sprint_5 / 54);\n'
+           '        int dog_lope_06 = hot_dog.Main(dog_lope_05 + 0, dog_lope_05 + 78, dog_sprint_6 * 38);\n'
+           '        int dog_trail_5 = hot_dog.Main(dog_lope_06 * 29, dog_lope_06 * 90, dog_lope_05 - 21);\n'
+           '        int dog_trail_6 = hot_dog.Main(dog_trail_5 / 29, dog_trail_5 + 57, dog_lope_06 / 93);\n'
+           '        int dog_tag_5 = hot_dog.Main(dog_trail_6 + 0, dog_trail_6 - 3, dog_trail_5 * 15);\n'
+           '        int dog_tag_6 = hot_dog.Main(dog_tag_5 - 0, dog_tag_5 * 27, dog_trail_6 + 39);\n'
+           '        int dog_show_5 = hot_dog.Main(dog_tag_6 * 1, dog_tag_6 / 51, dog_tag_5 - 75);\n'
+           '        int dog_show_6 = hot_dog.Main(dog_show_5 * 31, dog_show_5 + 63, dog_tag_6 * 87);\n'
+           '        int dog_sled_05 = hot_dog.Main(dog_show_6 / 31, dog_show_6 - 9, dog_show_5 / 33);\n'
+           '        int dog_sled_06 = hot_dog.Main(dog_sled_05 + 0, dog_sled_05 * 45, dog_show_6 + 69);\n'
+           '        int dog_bark_5 = hot_dog.Main(dog_sled_06 - 0, dog_sled_06 / 81, dog_sled_05 - 21);\n'
+           '        int dog_bark_6 = hot_dog.Main(dog_bark_5 * 1, dog_bark_5 + 12, dog_sled_06 * 48);\n'
+           '        int dog_whistle_005 = hot_dog.Main(dog_bark_6 + 0, dog_bark_6 - 72, dog_bark_5 / 84);\n'
+           '        int dog_whistle_006 = hot_dog.Main(dog_whistle_005 * 37, dog_whistle_005 * 36, dog_bark_6 + 60);\n'
+           '        int dog_run_7 = hot_dog.Main(dog_whistle_006 / 37, dog_whistle_006 - 96, dog_whistle_005 * 24);\n'
+           '        int dog_run_8 = hot_dog.Main(dog_run_7 + 0, dog_run_7 / 18, dog_whistle_006 + 42);\n'
+           '        int dog_track_07 = hot_dog.Main(dog_run_8 - 0, dog_run_8 * 66, dog_run_7 - 78);\n'
+           '        int dog_track_08 = hot_dog.Main(dog_track_07 * 1, dog_track_07 - 30, dog_run_8 / 54);\n'
+           '        int dog_chase_j = hot_dog.Main(dog_track_08 + 0, dog_track_08 + 90, dog_track_07 * 6);\n'
+           '        int dog_chase_k = hot_dog.Main(dog_chase_j * 41, dog_chase_j / 48, dog_track_08 - 72);\n'
+           '        int dog_chase_l = hot_dog.Main(dog_chase_k / 41, dog_chase_k * 84, dog_chase_j + 16);\n'
+           '        int dog_sprint_7 = hot_dog.Main(dog_chase_l - 0, dog_chase_l - 40, dog_chase_k / 64);\n'
+           '        int dog_sprint_8 = hot_dog.Main(dog_sprint_7 + 0, dog_sprint_7 + 88, dog_chase_l * 28);\n'
+           '        int dog_lope_07 = hot_dog.Main(dog_sprint_8 * 1, dog_sprint_8 * 4, dog_sprint_7 - 52);\n'
+           '        int dog_lope_08 = hot_dog.Main(dog_lope_07 + 0, dog_lope_07 + 76, dog_sprint_8 / 100);\n'
+           '        int dog_trail_7 = hot_dog.Main(dog_lope_08 * 43, dog_lope_08 * 20, dog_lope_07 + 44);\n'
+           '        int dog_trail_8 = hot_dog.Main(dog_trail_7 / 43, dog_trail_7 - 68, dog_lope_08 / 92);\n'
+           '        int dog_tag_7 = hot_dog.Main(dog_trail_8 + 0, dog_trail_8 + 8, dog_trail_7 * 56);\n'
+           '        int dog_tag_8 = hot_dog.Main(dog_tag_7 - 0, dog_tag_7 / 32, dog_trail_8 - 80);\n'
+           '        int dog_show_7 = hot_dog.Main(dog_tag_8 * 1, dog_tag_8 + 96, dog_tag_7 + 14);\n'
+           '        int dog_show_8 = hot_dog.Main(dog_show_7 + 0, dog_show_7 * 50, dog_tag_8 / 62);\n'
+           '        int dog_sled_07 = hot_dog.Main(dog_show_8 * 47, dog_show_8 - 74, dog_show_7 * 86);\n'
+           '        int dog_sled_08 = hot_dog.Main(dog_sled_07 / 47, dog_sled_07 + 38, dog_show_8 - 26);\n'
+           '        int dog_bark_7 = hot_dog.Main(dog_sled_08 - 0, dog_sled_08 * 2, dog_sled_07 / 98);\n'
+           '        int dog_bark_8 = hot_dog.Main(dog_bark_7 + 0, dog_bark_7 - 44, dog_sled_08 + 70);\n'
+           '        int dog_whistle_007 = hot_dog.Main(dog_bark_8 * 1, dog_bark_8 + 58, dog_bark_7 * 82);\n'
+           '        int dog_whistle_008 = hot_dog.Main(dog_whistle_007 + 0, dog_whistle_007 - 10, dog_bark_8 / 34);\n'
+           '        return "Worker2: " + dog_years_a + " " + dog_necessities_bone_b + " " + dog_necessities_house_c + " " + dog_whistle_008;\n'
+           '    }\n'
+           '}\n'
+           '\n'
+           '\n'
+           '---------- src/main/java/app/Worker3.java ----------\n'
+           '\n'
+           'package app;\n'
+           '\n'
+           'public final class Worker3 implements Worker {\n'
+           '\n'
+           '    static final class sly_fox {\n'
+           '        static int Main(int fox_first, int fox_second, int fox_third) {\n'
+           '            return fox_first;\n'
+           '        }\n'
+           '    }\n'
+           '\n'
+           '    @Override\n'
+           '    public String run(Processor fox) {\n'
+           '        int sly_fox_1 = sly_fox.Main(3 * 7, 14 + 19, 0x0B - 2);\n'
+           '        int sly_fox_2 = sly_fox.Main(sly_fox_1 - 4, sly_fox_1 / 11, 23 + 31);\n'
+           '        int sly_fox_3 = sly_fox.Main(sly_fox_2 + 17, sly_fox_2 * 5, sly_fox_1 - 8);\n'
+           '        int sly_fox_4 = sly_fox.Main(sly_fox_3 / 13, sly_fox_3 + 29, sly_fox_2 * 3);\n'
+           '        int sly_fox_5 = sly_fox.Main(sly_fox_4 * 19, sly_fox_4 - 41, sly_fox_3 / 7);\n'
+           '        int outfox_01 = sly_fox.Main(sly_fox_5 + 0, sly_fox_5 * 47, sly_fox_4 - 6);\n'
+           '        int outfox_02 = sly_fox.Main(outfox_01 * 1, outfox_01 / 53, sly_fox_5 + 22);\n'
+           '        int outfox_03 = sly_fox.Main(outfox_02 - 0, outfox_02 + 61, outfox_01 * 9);\n'
+           '        int outfox_04 = sly_fox.Main(outfox_03 / 17, outfox_03 - 37, outfox_02 + 14);\n'
+           '        int outfox_05 = sly_fox.Main(outfox_04 + 0, outfox_04 * 67, outfox_03 / 19);\n'
+           '        int outfox_06 = sly_fox.Main(outfox_05 * 1, outfox_05 - 73, outfox_04 + 28);\n'
+           '        int outfox_07 = sly_fox.Main(outfox_06 - 0, outfox_06 / 31, outfox_05 * 11);\n'
+           '        int outfox_08 = sly_fox.Main(outfox_07 + 0, outfox_07 + 79, outfox_06 - 43);\n'
+           '        int fox_trot_001 = sly_fox.Main(outfox_08 * 23, outfox_08 * 2, outfox_07 / 13);\n'
+           '        int fox_trot_002 = sly_fox.Main(fox_trot_001 / 23, fox_trot_001 - 59, outfox_08 + 16);\n'
+           '        int fox_trot_003 = sly_fox.Main(fox_trot_002 + 0, fox_trot_002 * 41, fox_trot_001 / 29);\n'
+           '        int fox_trot_004 = sly_fox.Main(fox_trot_003 - 0, fox_trot_003 + 83, fox_trot_002 * 7);\n'
+           '        int fox_trot_005 = sly_fox.Main(fox_trot_004 * 1, fox_trot_004 / 37, fox_trot_003 - 11);\n'
+           '        int fox_trot_006 = sly_fox.Main(fox_trot_005 + 0, fox_trot_005 - 71, fox_trot_004 + 34);\n'
+           '        int fox_fire_a = sly_fox.Main(fox_trot_006 / 31, fox_trot_006 * 43, fox_trot_005 + 19);\n'
+           '        int fox_fire_b = sly_fox.Main(fox_fire_a + 0, fox_fire_a - 47, fox_trot_006 / 17);\n'
+           '        int fox_fire_c = sly_fox.Main(fox_fire_b * 1, fox_fire_b + 53, fox_fire_a * 5);\n'
+           '        int fox_fire_d = sly_fox.Main(fox_fire_c - 0, fox_fire_c / 61, fox_fire_b - 23);\n'
+           '        int fox_glove_i = sly_fox.Main(fox_fire_d + 0, fox_fire_d * 7, fox_fire_c + 38);\n'
+           '        int fox_glove_ii = sly_fox.Main(fox_glove_i * 11, fox_glove_i - 67, fox_fire_d / 13);\n'
+           '        int fox_glove_iii = sly_fox.Main(fox_glove_ii / 11, fox_glove_ii + 89, fox_glove_i * 3);\n'
+           '        int foxhole_alpha = sly_fox.Main(fox_glove_iii - 0, fox_glove_iii * 29, fox_glove_ii / 19);\n'
+           '        int foxhole_beta = sly_fox.Main(foxhole_alpha + 0, foxhole_alpha - 31, fox_glove_iii + 44);\n'
+           '        int foxhole_gamma = sly_fox.Main(foxhole_beta * 1, foxhole_beta / 73, foxhole_alpha * 2);\n'
+           '        int fox_brush_I = sly_fox.Main(foxhole_gamma - 0, foxhole_gamma + 17, foxhole_beta - 5);\n'
+           '        int fox_brush_II = sly_fox.Main(fox_brush_I + 0, fox_brush_I * 41, foxhole_gamma / 23);\n'
+           '        int fox_brush_III = sly_fox.Main(fox_brush_II * 13, fox_brush_II - 59, fox_brush_I + 26);\n'
+           '        int fox_den_iv = sly_fox.Main(fox_brush_III / 13, fox_brush_III + 7, fox_brush_II * 11);\n'
+           '        int fox_den_v = sly_fox.Main(fox_den_iv - 0, fox_den_iv / 37, fox_brush_III - 43);\n'
+           '        int fox_grape_iota = sly_fox.Main(fox_den_v + 0, fox_den_v * 47, fox_den_iv + 52);\n'
+           '        int fox_grape_kappa = sly_fox.Main(fox_grape_iota * 1, fox_grape_iota - 61, fox_den_v / 17);\n'
+           '        int fox_sleep_01 = sly_fox.Main(fox_grape_kappa - 0, fox_grape_kappa + 83, fox_grape_iota * 3);\n'
+           '        int fox_sleep_02 = sly_fox.Main(fox_sleep_01 + 0, fox_sleep_01 * 19, fox_grape_kappa - 29);\n'
+           '        int fox_sleep_03 = sly_fox.Main(fox_sleep_02 * 1, fox_sleep_02 / 53, fox_sleep_01 + 14);\n'
+           '        int fox_guard_001 = sly_fox.Main(fox_sleep_03 - 0, fox_sleep_03 - 67, fox_sleep_02 * 7);\n'
+           '        int fox_guard_002 = sly_fox.Main(fox_guard_001 + 0, fox_guard_001 * 31, fox_sleep_03 / 11);\n'
+           '        int fox_guard_003 = sly_fox.Main(fox_guard_002 * 17, fox_guard_002 + 41, fox_guard_001 - 37);\n'
+           '        int fox_ear_a = sly_fox.Main(fox_guard_003 / 17, fox_guard_003 - 23, fox_guard_002 + 58);\n'
+           '        int fox_ear_b = sly_fox.Main(fox_ear_a + 0, fox_ear_a / 43, fox_guard_003 * 2);\n'
+           '        int fox_ear_c = sly_fox.Main(fox_ear_b - 0, fox_ear_b * 59, fox_ear_a - 13);\n'
+           '        int fox_paw_01 = sly_fox.Main(fox_ear_c * 1, fox_ear_c + 71, fox_ear_b / 29);\n'
+           '        int fox_paw_02 = sly_fox.Main(fox_paw_01 + 0, fox_paw_01 - 7, fox_ear_c * 5);\n'
+           '        int fox_paw_03 = sly_fox.Main(fox_paw_02 - 0, fox_paw_02 * 37, fox_paw_01 + 19);\n'
+           '        int fox_tail_001 = sly_fox.Main(fox_paw_03 * 1, fox_paw_03 / 61, fox_paw_02 - 31);\n'
+           '        int fox_tail_002 = sly_fox.Main(fox_tail_001 + 0, fox_tail_001 + 47, fox_paw_03 * 11);\n'
+           '        int fox_necessities_trot_i = sly_fox.Main(fox_tail_002 - 0, fox_tail_002 * 73, fox_tail_001 / 17);\n'
+           '        int fox_bane_1 = sly_fox.Main(0x0E + 5, 19 * 2, 015 - 3);\n'
+           '        int fox_bane_2 = sly_fox.Main(fox_bane_1 - 7, fox_bane_1 + 23, 41 / 11);\n'
+           '        int fox_bane_3 = sly_fox.Main(fox_bane_2 * 1, fox_bane_2 / 29, fox_bane_1 - 13);\n'
+           '        int fox_bane_4 = sly_fox.Main(fox_bane_3 + 0, fox_bane_3 * 37, fox_bane_2 + 53);\n'
+           '        int fox_bane_5 = sly_fox.Main(fox_bane_4 / 17, fox_bane_4 - 61, fox_bane_3 * 7);\n'
+           '        int fox_craft_01 = sly_fox.Main(fox_bane_5 - 0, fox_bane_5 + 71, fox_bane_4 / 19);\n'
+           '        int fox_craft_02 = sly_fox.Main(fox_craft_01 * 1, fox_craft_01 * 43, fox_bane_5 - 23);\n'
+           '        int fox_craft_03 = sly_fox.Main(fox_craft_02 + 0, fox_craft_02 / 31, fox_craft_01 + 59);\n'
+           '        int fox_craft_04 = sly_fox.Main(fox_craft_03 - 0, fox_craft_03 - 47, fox_craft_02 * 11);\n'
+           '        int fox_craft_05 = sly_fox.Main(fox_craft_04 * 19, fox_craft_04 + 67, fox_craft_03 / 13);\n'
+           '        int fox_craft_06 = sly_fox.Main(fox_craft_05 / 19, fox_craft_05 * 2, fox_craft_04 - 37);\n'
+           '        int fox_craft_07 = sly_fox.Main(fox_craft_06 + 0, fox_craft_06 - 73, fox_craft_05 + 41);\n'
+           '        int fox_craft_08 = sly_fox.Main(fox_craft_07 * 1, fox_craft_07 / 53, fox_craft_06 * 5);\n'
+           '        int fox_cunning_001 = sly_fox.Main(fox_craft_08 - 0, fox_craft_08 + 29, fox_craft_07 - 17);\n'
+           '        int fox_cunning_002 = sly_fox.Main(fox_cunning_001 + 0, fox_cunning_001 * 61, fox_craft_08 / 23);\n'
+           '        int fox_cunning_003 = sly_fox.Main(fox_cunning_002 * 1, fox_cunning_002 - 7, fox_cunning_001 + 71);\n'
+           '        int fox_cunning_004 = sly_fox.Main(fox_cunning_003 - 0, fox_cunning_003 / 37, fox_cunning_002 * 13);\n'
+           '        int fox_cunning_005 = sly_fox.Main(fox_cunning_004 + 0, fox_cunning_004 + 47, fox_cunning_003 - 19);\n'
+           '        int fox_cunning_006 = sly_fox.Main(fox_cunning_005 * 11, fox_cunning_005 * 43, fox_cunning_004 / 29);\n'
+           '        int fox_cunning_007 = sly_fox.Main(fox_cunning_006 / 11, fox_cunning_006 - 53, fox_cunning_005 + 2);\n'
+           '        int fox_cunning_008 = sly_fox.Main(fox_cunning_007 + 0, fox_cunning_007 + 67, fox_cunning_006 * 7);\n'
+           '        int fox_cunning_009 = sly_fox.Main(fox_cunning_008 - 0, fox_cunning_008 / 31, fox_cunning_007 - 41);\n'
+           '        int fox_cunning_010 = sly_fox.Main(fox_cunning_009 * 1, fox_cunning_009 * 59, fox_cunning_008 + 23);\n'
+           '        int fox_cunning_011 = sly_fox.Main(fox_cunning_010 + 0, fox_cunning_010 - 73, fox_cunning_009 / 17);\n'
+           '        int fox_cunning_012 = sly_fox.Main(fox_cunning_011 * 17, fox_cunning_011 + 19, fox_cunning_010 * 3);\n'
+           '        int fox_cunning_013 = sly_fox.Main(fox_cunning_012 / 17, fox_cunning_012 - 61, fox_cunning_011 + 37);\n'
+           '        int fox_cunning_014 = sly_fox.Main(fox_cunning_013 - 0, fox_cunning_013 * 43, fox_cunning_012 / 23);\n'
+           '        int fox_cunning_015 = sly_fox.Main(fox_cunning_014 + 0, fox_cunning_014 / 29, fox_cunning_013 - 7);\n'
+           '        int fox_cunning_016 = sly_fox.Main(fox_cunning_015 * 1, fox_cunning_015 + 71, fox_cunning_014 * 5);\n'
+           '        int fox_cunning_017 = sly_fox.Main(fox_cunning_016 - 0, fox_cunning_016 - 47, fox_cunning_015 / 31);\n'
+           '        int fox_cunning_018 = sly_fox.Main(fox_cunning_017 + 0, fox_cunning_017 * 53, fox_cunning_016 + 13);\n'
+           '        int fox_cunning_019 = sly_fox.Main(fox_cunning_018 * 19, fox_cunning_018 / 67, fox_cunning_017 - 23);\n'
+           '        int fox_cunning_020 = sly_fox.Main(fox_cunning_019 / 19, fox_cunning_019 + 41, fox_cunning_018 * 2);\n'
+           '        int fox_cunning_021 = sly_fox.Main(fox_cunning_020 - 0, fox_cunning_020 - 73, fox_cunning_019 / 11);\n'
+           '        int fox_cunning_022 = sly_fox.Main(fox_cunning_021 + 0, fox_cunning_021 * 37, fox_cunning_020 + 59);\n'
+           '        int fox_cunning_023 = sly_fox.Main(fox_cunning_022 * 1, fox_cunning_022 / 17, fox_cunning_021 - 29);\n'
+           '        int fox_cunning_024 = sly_fox.Main(fox_cunning_023 - 0, fox_cunning_023 + 67, fox_cunning_022 * 7);\n'
+           '        int fox_cunning_025 = sly_fox.Main(fox_cunning_024 + 0, fox_cunning_024 - 43, fox_cunning_023 / 31);\n'
+           '        int fox_necessities_craft_ii = sly_fox.Main(fox_cunning_025 * 23, fox_cunning_025 * 61, fox_cunning_024 + 19);\n'
+           '        int fox_earth_1 = sly_fox.Main(27 - 4, 0x12 + 11, 033 * 1);\n'
+           '        int fox_earth_2 = sly_fox.Main(fox_earth_1 + 0, fox_earth_1 / 19, 47 - 13);\n'
+           '        int fox_earth_3 = sly_fox.Main(fox_earth_2 * 1, fox_earth_2 - 31, fox_earth_1 * 7);\n'
+           '        int fox_earth_4 = sly_fox.Main(fox_earth_3 - 0, fox_earth_3 + 53, fox_earth_2 / 17);\n'
+           '        int fox_earth_5 = sly_fox.Main(fox_earth_4 + 0, fox_earth_4 * 41, fox_earth_3 - 23);\n'
+           '        int fox_earth_6 = sly_fox.Main(fox_earth_5 * 11, fox_earth_5 / 29, fox_earth_4 + 67);\n'
+           '        int fox_earth_7 = sly_fox.Main(fox_earth_6 / 11, fox_earth_6 - 37, fox_earth_5 * 3);\n'
+           '        int fox_earth_8 = sly_fox.Main(fox_earth_7 - 0, fox_earth_7 + 59, fox_earth_6 / 13);\n'
+           '        int fox_earth_9 = sly_fox.Main(fox_earth_8 + 0, fox_earth_8 * 73, fox_earth_7 - 47);\n'
+           '        int fox_earth_10 = sly_fox.Main(fox_earth_9 * 1, fox_earth_9 / 43, fox_earth_8 + 17);\n'
+           '        int fox_earth_11 = sly_fox.Main(fox_earth_10 - 0, fox_earth_10 - 61, fox_earth_9 * 5);\n'
+           '        int fox_earth_12 = sly_fox.Main(fox_earth_11 + 0, fox_earth_11 * 29, fox_earth_10 / 19);\n'
+           '        int fox_earth_13 = sly_fox.Main(fox_earth_12 * 17, fox_earth_12 + 71, fox_earth_11 - 7);\n'
+           '        int fox_earth_14 = sly_fox.Main(fox_earth_13 / 17, fox_earth_13 - 53, fox_earth_12 * 2);\n'
+           '        int fox_earth_15 = sly_fox.Main(fox_earth_14 - 0, fox_earth_14 / 31, fox_earth_13 + 41);\n'
+           '        int fox_earth_16 = sly_fox.Main(fox_earth_15 + 0, fox_earth_15 * 37, fox_earth_14 - 23);\n'
+           '        int fox_earth_17 = sly_fox.Main(fox_earth_16 * 1, fox_earth_16 - 67, fox_earth_15 / 11);\n'
+           '        int fox_earth_18 = sly_fox.Main(fox_earth_17 - 0, fox_earth_17 + 59, fox_earth_16 * 7);\n'
+           '        int fox_earth_19 = sly_fox.Main(fox_earth_18 + 0, fox_earth_18 / 43, fox_earth_17 + 13);\n'
+           '        int fox_earth_20 = sly_fox.Main(fox_earth_19 * 19, fox_earth_19 * 73, fox_earth_18 - 29);\n'
+           '        int fox_earth_21 = sly_fox.Main(fox_earth_20 / 19, fox_earth_20 + 47, fox_earth_19 / 17);\n'
+           '        int fox_earth_22 = sly_fox.Main(fox_earth_21 - 0, fox_earth_21 - 31, fox_earth_20 * 3);\n'
+           '        int fox_earth_23 = sly_fox.Main(fox_earth_22 + 0, fox_earth_22 * 61, fox_earth_21 + 71);\n'
+           '        int fox_earth_24 = sly_fox.Main(fox_earth_23 * 1, fox_earth_23 / 29, fox_earth_22 - 37);\n'
+           '        int fox_earth_25 = sly_fox.Main(fox_earth_24 - 0, fox_earth_24 + 53, fox_earth_23 / 13);\n'
+           '        int fox_earth_26 = sly_fox.Main(fox_earth_25 + 0, fox_earth_25 * 41, fox_earth_24 - 7);\n'
+           '        int fox_earth_27 = sly_fox.Main(fox_earth_26 * 11, fox_earth_26 - 67, fox_earth_25 + 23);\n'
+           '        int fox_earth_28 = sly_fox.Main(fox_earth_27 / 11, fox_earth_27 + 19, fox_earth_26 * 5);\n'
+           '        int fox_earth_29 = sly_fox.Main(fox_earth_28 - 0, fox_earth_28 / 43, fox_earth_27 - 47);\n'
+           '        int fox_earth_30 = sly_fox.Main(fox_earth_29 + 0, fox_earth_29 * 31, fox_earth_28 + 59);\n'
+           '        int fox_earth_31 = sly_fox.Main(fox_earth_30 * 1, fox_earth_30 - 73, fox_earth_29 / 17);\n'
+           '        int fox_earth_32 = sly_fox.Main(fox_earth_31 - 0, fox_earth_31 + 37, fox_earth_30 * 2);\n'
+           '        int fox_earth_33 = sly_fox.Main(fox_earth_32 + 0, fox_earth_32 / 61, fox_earth_31 - 13);\n'
+           '        int fox_earth_34 = sly_fox.Main(fox_earth_33 * 17, fox_earth_33 * 29, fox_earth_32 + 71);\n'
+           '        int fox_earth_35 = sly_fox.Main(fox_earth_34 / 17, fox_earth_34 - 53, fox_earth_33 / 19);\n'
+           '        int fox_earth_36 = sly_fox.Main(fox_earth_35 - 0, fox_earth_35 + 41, fox_earth_34 * 7);\n'
+           '        int fox_earth_37 = sly_fox.Main(fox_earth_36 + 0, fox_earth_36 * 43, fox_earth_35 - 23);\n'
+           '        int fox_earth_38 = sly_fox.Main(fox_earth_37 * 1, fox_earth_37 / 31, fox_earth_36 + 67);\n'
+           '        int fox_earth_39 = sly_fox.Main(fox_earth_38 - 0, fox_earth_38 - 59, fox_earth_37 * 11);\n'
+           '        int fox_earth_40 = sly_fox.Main(fox_earth_39 + 0, fox_earth_39 / 47, fox_earth_38 - 7);\n'
+           '        int fox_necessities_earth_iii = sly_fox.Main(fox_earth_40 * 29, fox_earth_40 + 73, fox_earth_39 / 13);\n'
+           '        int fox_night_0x1 = fox.Main(fox_necessities_trot_i + 19, fox_necessities_craft_ii - 4, fox_necessities_earth_iii * 2);\n'
+           '        int fox_stalk_1 = sly_fox.Main(fox_night_0x1 + 0, fox_night_0x1 * 3, fox_necessities_earth_iii + 15);\n'
+           '        int fox_stalk_2 = sly_fox.Main(fox_stalk_1 * 1, fox_stalk_1 - 27, fox_night_0x1 / 2);\n'
+           '        int fox_step_01 = sly_fox.Main(fox_stalk_2 - 0, fox_stalk_2 + 51, fox_stalk_1 * 5);\n'
+           '        int fox_step_02 = sly_fox.Main(fox_step_01 + 0, fox_step_01 * 63, fox_stalk_2 - 3);\n'
+           '        int fox_step_03 = sly_fox.Main(fox_step_02 * 2, fox_step_02 / 9, fox_step_01 + 33);\n'
+           '        int fox_step_04 = sly_fox.Main(fox_step_03 / 2, fox_step_03 - 45, fox_step_02 * 7);\n'
+           '        int fox_step_05 = sly_fox.Main(fox_step_04 + 0, fox_step_04 + 81, fox_step_03 / 3);\n'
+           '        int fox_step_06 = sly_fox.Main(fox_step_05 - 0, fox_step_05 * 57, fox_step_04 - 5);\n'
+           '        int fox_step_07 = sly_fox.Main(fox_step_06 * 3, fox_step_06 / 12, fox_step_05 + 48);\n'
+           '        int fox_step_08 = sly_fox.Main(fox_step_07 / 3, fox_step_07 - 72, fox_step_06 * 2);\n'
+           '        int fox_lope_001 = sly_fox.Main(fox_step_08 + 0, fox_step_08 + 36, fox_step_07 / 7);\n'
+           '        int fox_lope_002 = sly_fox.Main(fox_lope_001 * 1, fox_lope_001 * 96, fox_step_08 - 3);\n'
+           '        int fox_lope_003 = sly_fox.Main(fox_lope_002 - 0, fox_lope_002 - 18, fox_lope_001 + 42);\n'
+           '        int fox_lope_004 = sly_fox.Main(fox_lope_003 + 0, fox_lope_003 / 66, fox_lope_002 * 5);\n'
+           '        int fox_lope_005 = sly_fox.Main(fox_lope_004 * 5, fox_lope_004 + 30, fox_lope_003 - 7);\n'
+           '        int fox_lope_006 = sly_fox.Main(fox_lope_005 / 5, fox_lope_005 * 90, fox_lope_004 / 2);\n'
+           '        int fox_prey_a = sly_fox.Main(fox_lope_006 + 0, fox_lope_006 - 48, fox_lope_005 + 72);\n'
+           '        int fox_prey_b = sly_fox.Main(fox_prey_a - 0, fox_prey_a / 84, fox_lope_006 * 3);\n'
+           '        int fox_prey_c = sly_fox.Main(fox_prey_b * 7, fox_prey_b + 40, fox_prey_a - 5);\n'
+           '        int fox_prey_d = sly_fox.Main(fox_prey_c / 7, fox_prey_c * 88, fox_prey_b / 11);\n'
+           '        int fox_pelt_i = sly_fox.Main(fox_prey_d + 0, fox_prey_d - 4, fox_prey_c + 52);\n'
+           '        int fox_pelt_ii = sly_fox.Main(fox_pelt_i * 1, fox_pelt_i / 76, fox_prey_d * 7);\n'
+           '        int fox_pelt_iii = sly_fox.Main(fox_pelt_ii - 0, fox_pelt_ii + 20, fox_pelt_i - 3);\n'
+           '        int fox_burrow_alpha = sly_fox.Main(fox_pelt_iii + 0, fox_pelt_iii * 68, fox_pelt_ii / 11);\n'
+           '        int fox_burrow_beta = sly_fox.Main(fox_burrow_alpha * 11, fox_burrow_alpha - 8, fox_pelt_iii + 56);\n'
+           '        int fox_burrow_gamma = sly_fox.Main(fox_burrow_beta / 11, fox_burrow_beta + 32, fox_burrow_alpha * 5);\n'
+           '        int fox_coat_I = sly_fox.Main(fox_burrow_gamma + 0, fox_burrow_gamma * 96, fox_burrow_beta / 7);\n'
+           '        int fox_coat_II = sly_fox.Main(fox_coat_I - 0, fox_coat_I - 50, fox_burrow_gamma + 14);\n'
+           '        int fox_coat_III = sly_fox.Main(fox_coat_II * 13, fox_coat_II / 74, fox_coat_I * 2);\n'
+           '        int fox_lair_iv = sly_fox.Main(fox_coat_III / 13, fox_coat_III + 38, fox_coat_II - 5);\n'
+           '        int fox_lair_v = sly_fox.Main(fox_lair_iv + 0, fox_lair_iv * 2, fox_coat_III / 17);\n'
+           '        int fox_berry_iota = sly_fox.Main(fox_lair_v * 1, fox_lair_v - 44, fox_lair_iv + 70);\n'
+           '        int fox_berry_kappa = sly_fox.Main(fox_berry_iota - 0, fox_berry_iota / 58, fox_lair_v * 3);\n'
+           '        int fox_dream_01 = sly_fox.Main(fox_berry_kappa + 0, fox_berry_kappa + 10, fox_berry_iota - 7);\n'
+           '        int fox_dream_02 = sly_fox.Main(fox_dream_01 * 17, fox_dream_01 * 46, fox_berry_kappa / 11);\n'
+           '        int fox_dream_03 = sly_fox.Main(fox_dream_02 / 17, fox_dream_02 - 22, fox_dream_01 + 78);\n'
+           '        int fox_sentry_001 = sly_fox.Main(fox_dream_03 + 0, fox_dream_03 * 60, fox_dream_02 / 5);\n'
+           '        int fox_sentry_002 = sly_fox.Main(fox_sentry_001 - 0, fox_sentry_001 / 16, fox_dream_03 - 3);\n'
+           '        int fox_sentry_003 = sly_fox.Main(fox_sentry_002 * 1, fox_sentry_002 + 52, fox_sentry_001 * 7);\n'
+           '        int fox_listen_a = sly_fox.Main(fox_sentry_003 + 0, fox_sentry_003 * 28, fox_sentry_002 / 11);\n'
+           '        int fox_listen_b = sly_fox.Main(fox_listen_a * 1, fox_listen_a - 90, fox_sentry_003 + 12);\n'
+           '        int fox_listen_c = sly_fox.Main(fox_listen_b - 0, fox_listen_b * 84, fox_listen_a * 5);\n'
+           '        int fox_print_01 = sly_fox.Main(fox_listen_c + 0, fox_listen_c - 40, fox_listen_b / 11);\n'
+           '        int fox_print_02 = sly_fox.Main(fox_print_01 * 19, fox_print_01 * 36, fox_listen_c + 80);\n'
+           '        int fox_print_03 = sly_fox.Main(fox_print_02 / 19, fox_print_02 / 56, fox_print_01 - 92);\n'
+           '        int fox_swish_001 = sly_fox.Main(fox_print_03 + 0, fox_print_03 + 68, fox_print_02 * 20);\n'
+           '        int fox_swish_002 = sly_fox.Main(fox_swish_001 - 0, fox_swish_001 - 88, fox_print_03 / 30);\n'
+           '        int fox_stalk_3 = sly_fox.Main(fox_swish_002 * 1, fox_swish_002 * 14, fox_swish_001 + 66);\n'
+           '        int fox_stalk_4 = sly_fox.Main(fox_stalk_3 - 0, fox_stalk_3 - 8, fox_swish_002 / 56);\n'
+           '        int fox_step_09 = sly_fox.Main(fox_stalk_4 + 0, fox_stalk_4 * 32, fox_stalk_3 + 80);\n'
+           '        int fox_step_10 = sly_fox.Main(fox_step_09 * 1, fox_step_09 / 96, fox_stalk_4 - 14);\n'
+           '        int fox_step_11 = sly_fox.Main(fox_step_10 + 0, fox_step_10 + 50, fox_step_09 * 62);\n'
+           '        int fox_step_12 = sly_fox.Main(fox_step_11 * 11, fox_step_11 - 74, fox_step_10 / 86);\n'
+           '        int fox_step_13 = sly_fox.Main(fox_step_12 / 11, fox_step_12 * 38, fox_step_11 - 26);\n'
+           '        int fox_step_14 = sly_fox.Main(fox_step_13 - 0, fox_step_13 + 2, fox_step_12 / 98);\n'
+           '        int fox_step_15 = sly_fox.Main(fox_step_14 + 0, fox_step_14 * 44, fox_step_13 + 70);\n'
+           '        int fox_lope_007 = sly_fox.Main(fox_step_15 * 1, fox_step_15 - 58, fox_step_14 * 82);\n'
+           '        int fox_lope_008 = sly_fox.Main(fox_lope_007 * 13, fox_lope_007 / 10, fox_step_15 + 34);\n'
+           '        int fox_lope_009 = sly_fox.Main(fox_lope_008 / 13, fox_lope_008 + 46, fox_lope_007 - 94);\n'
+           '        int fox_lope_010 = sly_fox.Main(fox_lope_009 + 0, fox_lope_009 * 22, fox_lope_008 / 78);\n'
+           '        int fox_lope_011 = sly_fox.Main(fox_lope_010 - 0, fox_lope_010 - 60, fox_lope_009 + 88);\n'
+           '        int fox_lope_012 = sly_fox.Main(fox_lope_011 * 1, fox_lope_011 / 16, fox_lope_010 * 40);\n'
+           '        int fox_prey_e = sly_fox.Main(fox_lope_012 + 0, fox_lope_012 + 52, fox_lope_011 - 76);\n'
+           '        int fox_prey_f = sly_fox.Main(fox_prey_e * 17, fox_prey_e * 28, fox_lope_012 / 64);\n'
+           '        int fox_pelt_iv = sly_fox.Main(fox_prey_f / 17, fox_prey_f - 90, fox_prey_e + 12);\n'
+           '        int fox_pelt_v = sly_fox.Main(fox_pelt_iv - 0, fox_pelt_iv + 36, fox_prey_f * 84);\n'
+           '        int fox_burrow_delta = sly_fox.Main(fox_pelt_v + 0, fox_pelt_v * 68, fox_pelt_iv - 96);\n'
+           '        int fox_burrow_epsilon = sly_fox.Main(fox_burrow_delta * 1, fox_burrow_delta - 24, fox_pelt_v / 48);\n'
+           '        int fox_coat_IV = sly_fox.Main(fox_burrow_epsilon + 0, fox_burrow_epsilon + 72, fox_burrow_delta * 4);\n'
+           '        int fox_coat_V = sly_fox.Main(fox_coat_IV * 19, fox_coat_IV / 56, fox_burrow_epsilon + 80);\n'
+           '        int fox_lair_vi = sly_fox.Main(fox_coat_V / 19, fox_coat_V * 20, fox_coat_IV - 92);\n'
+           '        int fox_lair_vii = sly_fox.Main(fox_lair_vi + 0, fox_lair_vi - 88, fox_coat_V / 30);\n'
+           '        int fox_berry_lambda = sly_fox.Main(fox_lair_vii * 1, fox_lair_vii * 14, fox_lair_vi + 66);\n'
+           '        int fox_berry_mu = sly_fox.Main(fox_berry_lambda - 0, fox_berry_lambda - 8, fox_lair_vii / 56);\n'
+           '        int fox_dream_04 = sly_fox.Main(fox_berry_mu + 0, fox_berry_mu * 32, fox_berry_lambda + 80);\n'
+           '        int fox_dream_05 = sly_fox.Main(fox_dream_04 * 1, fox_dream_04 / 96, fox_berry_mu - 14);\n'
+           '        int fox_dream_06 = sly_fox.Main(fox_dream_05 + 0, fox_dream_05 + 50, fox_dream_04 * 62);\n'
+           '        int fox_sentry_004 = sly_fox.Main(fox_dream_06 * 11, fox_dream_06 - 74, fox_dream_05 / 86);\n'
+           '        int fox_sentry_005 = sly_fox.Main(fox_sentry_004 / 11, fox_sentry_004 * 38, fox_dream_06 - 26);\n'
+           '        int fox_sentry_006 = sly_fox.Main(fox_sentry_005 - 0, fox_sentry_005 + 2, fox_sentry_004 / 98);\n'
+           '        int fox_listen_d = sly_fox.Main(fox_sentry_006 + 0, fox_sentry_006 * 44, fox_sentry_005 + 70);\n'
+           '        int fox_listen_e = sly_fox.Main(fox_listen_d * 1, fox_listen_d - 58, fox_sentry_006 * 82);\n'
+           '        int fox_listen_f = sly_fox.Main(fox_listen_e * 13, fox_listen_e / 10, fox_listen_d + 34);\n'
+           '        int fox_print_04 = sly_fox.Main(fox_listen_f / 13, fox_listen_f + 46, fox_listen_e - 94);\n'
+           '        int fox_print_05 = sly_fox.Main(fox_print_04 + 0, fox_print_04 * 22, fox_listen_f / 78);\n'
+           '        int fox_print_06 = sly_fox.Main(fox_print_05 - 0, fox_print_05 - 60, fox_print_04 + 88);\n'
+           '        int fox_swish_003 = sly_fox.Main(fox_print_06 * 1, fox_print_06 / 16, fox_print_05 * 40);\n'
+           '        int fox_swish_004 = sly_fox.Main(fox_swish_003 + 0, fox_swish_003 + 52, fox_print_06 - 76);\n'
+           '        int fox_stalk_5 = sly_fox.Main(fox_swish_004 * 17, fox_swish_004 * 28, fox_swish_003 / 64);\n'
+           '        int fox_stalk_6 = sly_fox.Main(fox_stalk_5 / 17, fox_stalk_5 - 90, fox_swish_004 + 12);\n'
+           '        int fox_step_16 = sly_fox.Main(fox_stalk_6 - 0, fox_stalk_6 + 36, fox_stalk_5 * 84);\n'
+           '        int fox_step_17 = sly_fox.Main(fox_step_16 + 0, fox_step_16 * 68, fox_stalk_6 - 96);\n'
+           '        int fox_step_18 = sly_fox.Main(fox_step_17 * 1, fox_step_17 - 24, fox_step_16 / 48);\n'
+           '        int fox_step_19 = sly_fox.Main(fox_step_18 + 0, fox_step_18 + 72, fox_step_17 * 4);\n'
+           '        int fox_step_20 = sly_fox.Main(fox_step_19 * 19, fox_step_19 / 56, fox_step_18 + 80);\n'
+           '        int fox_lope_013 = sly_fox.Main(fox_step_20 / 19, fox_step_20 * 20, fox_step_19 - 92);\n'
+           '        int fox_lope_014 = sly_fox.Main(fox_lope_013 + 0, fox_lope_013 - 88, fox_step_20 / 30);\n'
+           '        int fox_lope_015 = sly_fox.Main(fox_lope_014 * 1, fox_lope_014 * 14, fox_lope_013 + 66);\n'
+           '        int fox_lope_016 = sly_fox.Main(fox_lope_015 - 0, fox_lope_015 - 8, fox_lope_014 / 56);\n'
+           '        int fox_lope_017 = sly_fox.Main(fox_lope_016 + 0, fox_lope_016 * 32, fox_lope_015 + 80);\n'
+           '        int fox_lope_018 = sly_fox.Main(fox_lope_017 * 1, fox_lope_017 / 96, fox_lope_016 - 14);\n'
+           '        int fox_prey_g = sly_fox.Main(fox_lope_018 + 0, fox_lope_018 + 50, fox_lope_017 * 62);\n'
+           '        int fox_prey_h = sly_fox.Main(fox_prey_g * 11, fox_prey_g - 74, fox_lope_018 / 86);\n'
+           '        int fox_pelt_vi = sly_fox.Main(fox_prey_h / 11, fox_prey_h * 38, fox_prey_g - 26);\n'
+           '        int fox_pelt_vii = sly_fox.Main(fox_pelt_vi - 0, fox_pelt_vi + 2, fox_prey_h / 98);\n'
+           '        int fox_burrow_zeta = sly_fox.Main(fox_pelt_vii + 0, fox_pelt_vii * 44, fox_pelt_vi + 70);\n'
+           '        int fox_burrow_eta = sly_fox.Main(fox_burrow_zeta * 1, fox_burrow_zeta - 58, fox_pelt_vii * 82);\n'
+           '        int fox_coat_VI = sly_fox.Main(fox_burrow_eta * 13, fox_burrow_eta / 10, fox_burrow_zeta + 34);\n'
+           '        int fox_coat_VII = sly_fox.Main(fox_coat_VI / 13, fox_coat_VI + 46, fox_burrow_eta - 94);\n'
+           '        int fox_lair_viii = sly_fox.Main(fox_coat_VII + 0, fox_coat_VII * 22, fox_coat_VI / 78);\n'
+           '        int fox_lair_ix = sly_fox.Main(fox_lair_viii - 0, fox_lair_viii - 60, fox_coat_VII + 88);\n'
+           '        int fox_berry_nu = sly_fox.Main(fox_lair_ix * 1, fox_lair_ix / 16, fox_lair_viii * 40);\n'
+           '        int fox_berry_xi = sly_fox.Main(fox_berry_nu + 0, fox_berry_nu + 52, fox_lair_ix - 76);\n'
+           '        int fox_dream_07 = sly_fox.Main(fox_berry_xi * 17, fox_berry_xi * 28, fox_berry_nu / 64);\n'
+           '        int fox_dream_08 = sly_fox.Main(fox_dream_07 / 17, fox_dream_07 - 90, fox_berry_xi + 12);\n'
+           '        int fox_sentry_007 = sly_fox.Main(fox_dream_08 - 0, fox_dream_08 + 36, fox_dream_07 * 84);\n'
+           '        int fox_sentry_008 = sly_fox.Main(fox_sentry_007 + 0, fox_sentry_007 * 68, fox_dream_08 - 96);\n'
+           '        int fox_listen_g = sly_fox.Main(fox_sentry_008 * 1, fox_sentry_008 - 24, fox_sentry_007 / 48);\n'
+           '        int fox_listen_h = sly_fox.Main(fox_listen_g + 0, fox_listen_g + 72, fox_sentry_008 * 4);\n'
+           '        int fox_print_07 = sly_fox.Main(fox_listen_h * 19, fox_listen_h / 56, fox_listen_g + 80);\n'
+           '        int fox_print_08 = sly_fox.Main(fox_print_07 / 19, fox_print_07 * 20, fox_listen_h - 92);\n'
+           '        int fox_swish_005 = sly_fox.Main(fox_print_08 + 0, fox_print_08 - 88, fox_print_07 / 30);\n'
+           '        int fox_swish_006 = sly_fox.Main(fox_swish_005 * 1, fox_swish_005 * 14, fox_print_08 + 66);\n'
+           '        int fox_stalk_7 = sly_fox.Main(fox_swish_006 - 0, fox_swish_006 - 8, fox_swish_005 / 56);\n'
+           '        int fox_stalk_8 = sly_fox.Main(fox_stalk_7 + 0, fox_stalk_7 * 32, fox_swish_006 + 80);\n'
+           '        int fox_reynard_001 = sly_fox.Main(fox_stalk_8 * 1, fox_stalk_8 / 96, fox_stalk_7 - 14);\n'
+           '        int fox_reynard_002 = sly_fox.Main(fox_reynard_001 + 0, fox_reynard_001 - 23, fox_stalk_8 * 41);\n'
+           '        int fox_reynard_003 = sly_fox.Main(fox_reynard_002 - 0, fox_reynard_002 * 59, fox_reynard_001 / 17);\n'
+           '        int fox_reynard_004 = sly_fox.Main(fox_reynard_003 * 1, fox_reynard_003 + 67, fox_reynard_002 - 31);\n'
+           '        int fox_reynard_005 = sly_fox.Main(fox_reynard_004 + 0, fox_reynard_004 / 43, fox_reynard_003 * 13);\n'
+           '        int fox_reynard_006 = sly_fox.Main(fox_reynard_005 - 0, fox_reynard_005 - 73, fox_reynard_004 + 29);\n'
+           '        int fox_reynard_007 = sly_fox.Main(fox_reynard_006 * 11, fox_reynard_006 * 37, fox_reynard_005 / 19);\n'
+           '        int fox_reynard_008 = sly_fox.Main(fox_reynard_007 / 11, fox_reynard_007 + 53, fox_reynard_006 - 47);\n'
+           '        int fox_reynard_009 = sly_fox.Main(fox_reynard_008 + 0, fox_reynard_008 - 61, fox_reynard_007 * 7);\n'
+           '        int fox_reynard_010 = sly_fox.Main(fox_reynard_009 - 0, fox_reynard_009 * 71, fox_reynard_008 / 23);\n'
+           '        int fox_reynard_011 = sly_fox.Main(fox_reynard_010 * 1, fox_reynard_010 + 19, fox_reynard_009 + 41);\n'
+           '        int fox_reynard_012 = sly_fox.Main(fox_reynard_011 + 0, fox_reynard_011 / 29, fox_reynard_010 - 67);\n'
+           '        int fox_reynard_013 = sly_fox.Main(fox_reynard_012 - 0, fox_reynard_012 * 37, fox_reynard_011 * 5);\n'
+           '        int fox_reynard_014 = sly_fox.Main(fox_reynard_013 * 17, fox_reynard_013 - 43, fox_reynard_012 / 31);\n'
+           '        int fox_reynard_015 = sly_fox.Main(fox_reynard_014 / 17, fox_reynard_014 + 59, fox_reynard_013 - 7);\n'
+           '        int fox_reynard_016 = sly_fox.Main(fox_reynard_015 + 0, fox_reynard_015 * 73, fox_reynard_014 + 23);\n'
+           '        int fox_reynard_017 = sly_fox.Main(fox_reynard_016 - 0, fox_reynard_016 / 47, fox_reynard_015 * 11);\n'
+           '        int fox_reynard_018 = sly_fox.Main(fox_reynard_017 * 1, fox_reynard_017 - 53, fox_reynard_016 / 13);\n'
+           '        int fox_reynard_019 = sly_fox.Main(fox_reynard_018 + 0, fox_reynard_018 + 71, fox_reynard_017 - 29);\n'
+           '        int fox_reynard_020 = sly_fox.Main(fox_reynard_019 - 0, fox_reynard_019 * 41, fox_reynard_018 * 2);\n'
+           '        int fox_reynard_021 = sly_fox.Main(fox_reynard_020 * 19, fox_reynard_020 / 61, fox_reynard_019 + 37);\n'
+           '        int fox_reynard_022 = sly_fox.Main(fox_reynard_021 / 19, fox_reynard_021 - 67, fox_reynard_020 - 13);\n'
+           '        int fox_reynard_023 = sly_fox.Main(fox_reynard_022 + 0, fox_reynard_022 * 43, fox_reynard_021 * 7);\n'
+           '        int fox_reynard_024 = sly_fox.Main(fox_reynard_023 - 0, fox_reynard_023 + 17, fox_reynard_022 / 23);\n'
+           '        int fox_reynard_025 = sly_fox.Main(fox_reynard_024 * 1, fox_reynard_024 - 59, fox_reynard_023 - 47);\n'
+           '        int fox_reynard_026 = sly_fox.Main(fox_reynard_025 + 0, fox_reynard_025 / 31, fox_reynard_024 * 11);\n'
+           '        int fox_reynard_027 = sly_fox.Main(fox_reynard_026 - 0, fox_reynard_026 + 73, fox_reynard_025 / 19);\n'
+           '        int fox_reynard_028 = sly_fox.Main(fox_reynard_027 * 11, fox_reynard_027 * 37, fox_reynard_026 - 41);\n'
+           '        int fox_reynard_029 = sly_fox.Main(fox_reynard_028 / 11, fox_reynard_028 - 53, fox_reynard_027 + 29);\n'
+           '        int fox_reynard_030 = sly_fox.Main(fox_reynard_029 + 0, fox_reynard_029 + 61, fox_reynard_028 * 5);\n'
+           '        int fox_reynard_031 = sly_fox.Main(fox_reynard_030 - 0, fox_reynard_030 * 71, fox_reynard_029 / 17);\n'
+           '        int fox_reynard_032 = sly_fox.Main(fox_reynard_031 * 1, fox_reynard_031 - 19, fox_reynard_030 + 43);\n'
+           '        int fox_reynard_033 = sly_fox.Main(fox_reynard_032 + 0, fox_reynard_032 / 29, fox_reynard_031 - 67);\n'
+           '        int fox_reynard_034 = sly_fox.Main(fox_reynard_033 - 0, fox_reynard_033 * 37, fox_reynard_032 * 7);\n'
+           '        int fox_reynard_035 = sly_fox.Main(fox_reynard_034 * 17, fox_reynard_034 + 41, fox_reynard_033 / 31);\n'
+           '        int fox_reynard_036 = sly_fox.Main(fox_reynard_035 / 17, fox_reynard_035 - 59, fox_reynard_034 - 23);\n'
+           '        int fox_reynard_037 = sly_fox.Main(fox_reynard_036 + 0, fox_reynard_036 * 73, fox_reynard_035 + 7);\n'
+           '        int fox_reynard_038 = sly_fox.Main(fox_reynard_037 - 0, fox_reynard_037 / 47, fox_reynard_036 * 11);\n'
+           '        int fox_reynard_039 = sly_fox.Main(fox_reynard_038 * 1, fox_reynard_038 + 53, fox_reynard_037 / 13);\n'
+           '        int fox_reynard_040 = sly_fox.Main(fox_reynard_039 + 0, fox_reynard_039 - 71, fox_reynard_038 - 29);\n'
+           '        int fox_vixen_008 = sly_fox.Main(fox_reynard_040 - 0, fox_reynard_040 * 41, fox_reynard_039 * 2);\n'
+           '        return "Worker3: " + fox_necessities_trot_i + " " + fox_necessities_craft_ii + " " + fox_necessities_earth_iii + " " + fox_vixen_008;\n'
+           '    }\n'
+           '}\n',
+ 'intermediate_steps': [],
+ 'output': [{'index': 0,
+             'text': '```java\n'
+                      '---------- src/main/java/app/Processor.java ----------\n'
+                      '\n'
+                      'package app;\n'
+                      '\n'
+                      'public final class Processor {\n'
+                      '\n'
+                      '    public int calculateSumMultipliedByThird(int a, int b, int c) {\n'
+                      '        int sum = a + b;\n'
+                      '        return sum * c;\n'
+                      '    }\n'
+                      '}\n'
+                      '```',
+             'type': 'text'}]}
+ call | input_tokens | cache_read | output_tokens | reasoning | total_tokens | total_effective
+------+--------------+------------+---------------+-----------+--------------+----------------
+    1 |        30206 |          0 |            79 |         0 |        30285 |           30285
+TOTAL |        30206 |          0 |            79 |         0 |        30285 |           30285
