@@ -52,10 +52,11 @@ def init():
 
 
 def find_files(directory, extensions):
-    """Find all files in the given directory with the specified extensions."""
+    """Find all files in the given directory with the specified extensions, or no extension."""
     for root, _, files in os.walk(directory):
         for file in files:
-            if file.endswith(tuple(extensions)):
+            _, ext = os.path.splitext(file)
+            if ext in extensions or ext == '':
                 yield os.path.join(root, file)
 
 def trim_path(path, base_dir):
@@ -194,10 +195,46 @@ def parse_file(language, filepath):
     tree = parsers[language].parse(bytes(source_code, 'utf8'))
     return tree, source_code
 
+shebang_map = {
+    'python':   'python',
+    'python2':  'python',
+    'python3':  'python',
+    'node':     'javascript',
+    'nodejs':   'javascript',
+    'bash':     'bash',
+}
+
+def get_language_from_shebang(filepath):
+    """Detect language from shebang line."""
+    try:
+        with open(filepath, 'rb') as f:
+            header = f.read(1024)
+    except OSError:
+        return None
+    if not header.startswith(b'#!'):
+        return None
+    first_line = header.split(b'\n', 1)[0].decode('utf-8', errors='replace')
+    parts = first_line[2:].strip().split()
+    if not parts:
+        return None
+    # Handle "#!/usr/bin/env interpreter" style
+    if os.path.basename(parts[0]) == 'env' and len(parts) > 1:
+        interp = os.path.basename(parts[1])
+    else:
+        interp = os.path.basename(parts[0])
+    # Match exact name or versioned variant (e.g. python3.11)
+    for key, lang in shebang_map.items():
+        if interp == key or interp.startswith(key + '.'):
+            return lang
+    return None
+
 def get_language_of_file(filename):
     for extension, language in extensions.items():
         if filename.endswith(extension):
             return language
+    _, ext = os.path.splitext(filename)
+    if ext == '' and os.access(filename, os.X_OK):
+        return get_language_from_shebang(filename)
     return None
 
 @automain(__name__)

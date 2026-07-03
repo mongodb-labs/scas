@@ -55,7 +55,8 @@ function files_dump_contents() {
             var dir = path.dirname(output_filename)
             fs.mkdirSync(dir, { recursive: true });
             //console.log(`regenerate: Writing ${filename}`);
-            fs.writeFileSync(output_filename, file_contents[filename]);
+            const mode = path.extname(filename) === '' ? 0o777 : 0o666;
+            fs.writeFileSync(output_filename, file_contents[filename], { mode });
         }
 	}
 }
