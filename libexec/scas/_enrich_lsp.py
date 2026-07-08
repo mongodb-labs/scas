@@ -331,55 +331,81 @@ def find_nodes(loc: str, *node_types: str) -> list[str]:
     return [nid for nid in result if nid]
 
 
-def _resolve_locs_grouped(
-    locs_with_types: "list[tuple[str, tuple[str, ...]]]",
-) -> "dict[str, list[str]]":
-    """Batch-resolve many locs to node ids in as few `scas` invocations as
-    possible.
+def _resolve_locs(locs) -> "dict[str, list[tuple[str, str]]]":
+    """Batch-resolve many locs to their full deepest-first node lists in a
+    single `scas` pipeline.
 
-    *locs_with_types* is a list of (loc, node_types) pairs.  Locs that share the
-    same node_types tuple are resolved together in a single
-    `_FindNode | _FirstMatchingNode` pipeline (one pair of subprocesses per
-    distinct node_types group), instead of one pipeline per loc.
+    Runs ONE `_FindNode | _GetFields --text _id type` over all unique locs.
+    _FindNode emits, per input loc line, the space-separated ids of every node
+    spanning that loc, ordered deepest-first; _GetFields then emits those nodes'
+    `_id type _id type ...` in the same order (lookup is order-preserving).
 
-    Returns a {loc: [node_ids]} map.  A loc that matched no node maps to an
-    empty list.  Relies on _FindNode / _FirstMatchingNode being line-wise and
-    order-preserving (one output line per input loc line).
+    Returns a {loc: [(id, type), ...]} map (deepest-first).  A loc that matched
+    no node maps to an empty list.  Type matching is done client-side (see
+    _first_matching_id), so this single batched call replaces what used to be
+    one pipeline per distinct node-type group.
     """
-    # Group unique locs by their node_types tuple.
-    groups: "dict[tuple[str, ...], list[str]]" = {}
-    for loc, types in locs_with_types:
-        bucket = groups.setdefault(tuple(types), [])
-        if loc not in bucket:
-            bucket.append(loc)
+    # Deduplicate locs, preserving first-seen order for the batched call.
+    unique_locs: "list[str]" = []
+    seen: set = set()
+    for loc in locs:
+        if loc not in seen:
+            seen.add(loc)
+            unique_locs.append(loc)
 
-    loc_to_ids: "dict[str, list[str]]" = {}
-    for types, locs in groups.items():
-        result = (
-            OpChain()
-            .input("\n".join(locs))
-            .op("_FindNode")
-            .op("_FirstMatchingNode", "type", *types)
-            .as_string()
+    if not unique_locs:
+        return {}
+
+    result = (
+        OpChain()
+        .input("\n".join(unique_locs))
+        .op("_FindNode")
+        .op("_GetFields", "--text", "_id", "type")
+        .as_string()
+    )
+    # The pipeline emits one line per input loc, each terminated by '\n'
+    # (a no-match loc emits an empty line).  Drop exactly the single trailing
+    # newline terminator before splitting so that interior/final empty
+    # (no-match) lines are preserved and the line count matches the input.
+    if result.endswith("\n"):
+        result = result[:-1]
+    lines = result.split("\n") if result != "" else [""] * len(unique_locs)
+    if len(lines) != len(unique_locs):
+        raise RuntimeError(
+            f"enrich-lsp: batched node resolution returned "
+            f"{len(lines)} lines for {len(unique_locs)} locs; "
+            f"line-wise correspondence broken"
         )
-        # The pipeline emits one line per input loc, each terminated by '\n'
-        # (a no-match loc emits an empty line).  Drop exactly the single
-        # trailing newline terminator before splitting so that interior/final
-        # empty (no-match) lines are preserved and the line count matches the
-        # input loc count.
-        if result.endswith("\n"):
-            result = result[:-1]
-        lines = result.split("\n") if result != "" else [""] * len(locs)
-        if len(lines) != len(locs):
-            raise RuntimeError(
-                f"enrich-lsp: batched node resolution returned "
-                f"{len(lines)} lines for {len(locs)} locs "
-                f"(types={types!r}); line-wise correspondence broken"
-            )
-        for loc, line in zip(locs, lines):
-            loc_to_ids[loc] = [nid for nid in line.split() if nid]
 
-    return loc_to_ids
+    loc_to_nodes: "dict[str, list[tuple[str, str]]]" = {}
+    for loc, line in zip(unique_locs, lines):
+        tokens = line.split()
+        if len(tokens) % 2 != 0:
+            raise RuntimeError(
+                f"enrich-lsp: batched node resolution returned an odd number "
+                f"of tokens ({len(tokens)}) for loc {loc!r}; expected "
+                f"interleaved '_id type' pairs"
+            )
+        loc_to_nodes[loc] = list(zip(tokens[0::2], tokens[1::2]))
+
+    return loc_to_nodes
+
+
+def _first_matching_id(
+    loc_nodes: "list[tuple[str, str]]",
+    node_types,
+) -> "list[str]":
+    """Given a loc's deepest-first [(id, type), ...] list and a collection of
+    acceptable node types, return [first_id_whose_type_is_acceptable] or [].
+
+    Equivalent to the old `_FirstMatchingNode type <types...> --limit=1`: picks
+    the first (deepest) matching node.  Returns a 0-or-1-element list to match
+    the id-list shape expected by callers."""
+    acceptable = set(node_types)
+    for nid, ntype in loc_nodes:
+        if ntype in acceptable:
+            return [nid]
+    return []
 
 
 def _identifier_pos_in_node(node_id: str):
@@ -554,14 +580,19 @@ def _process_phase(
     stats: dict,
     seen_decl_locs: set,
 ) -> None:
-    """Enrich all (kind, fp) declaration symbols for a single phase, batching
-    the loc->id lookups.
+    """Enrich all (kind, fp) declaration symbols for a single phase.
 
-    Three batched sub-steps (mirroring the legacy Spoon enricher's batching):
-      1. resolve all declaration locs in grouped _FindNode pipelines;
+    Loc->node resolution is batched into just two `scas` pipeline invocations
+    for the whole phase (one for all declaration locs, one for all reference
+    locs); each resolves a loc to its full deepest-first [(id, type), ...] list
+    via `_FindNode | _GetFields --text _id type`, and the kind-specific
+    node-type matching is then done client-side (see _first_matching_id).
+
+    Three sub-steps (mirroring the legacy Spoon enricher's batching strategy):
+      1. resolve all declaration locs (one batched pipeline);
       2. per resolved declaration, call find_references (HTTP) and collect
          link-intentions + reference locs;
-      3. resolve all reference locs in grouped pipelines, then link.
+      3. resolve all reference locs (one batched pipeline), then link.
 
     Symbols whose declaration loc is already in *seen_decl_locs* are skipped;
     successfully-resolved decl locs are added to it (so a later phase only
@@ -571,7 +602,6 @@ def _process_phase(
     # Skip locs already handled by an earlier phase, and process each decl loc
     # at most once within this phase (the first occurrence wins, matching the
     # original per-symbol seen_decl_locs dedup).
-    decl_requests: "list[tuple[str, tuple[str, ...]]]" = []
     pending_locs: set = set()
     pending: "list[tuple[str, FilePosition, str]]" = []  # (kind, fp, decl_loc)
     for kind, fp in symbols:
@@ -581,21 +611,21 @@ def _process_phase(
         pending_locs.add(decl_loc)
         stats[f"symbols_{phase}"] += 1
         pending.append((kind, fp, decl_loc))
-        decl_requests.append((decl_loc, tuple(decl_types_for_kind(kind))))
 
     if not pending:
         return
 
-    decl_id_map = _resolve_locs_grouped(decl_requests)
+    decl_nodes_map = _resolve_locs(decl_loc for _, _, decl_loc in pending)
 
     # --- step 2: per-declaration find_references + collect link-intentions ----
     # link_intentions: list of (decl_ids, kind, ref_loc)
     link_intentions: "list[tuple[list[str], str, str]]" = []
-    ref_requests: "list[tuple[str, tuple[str, ...]]]" = []
-    ref_seen_in_request: set = set()
+    ref_locs: "list[str]" = []
 
     for kind, fp, decl_loc in pending:
-        decl_ids = decl_id_map.get(decl_loc, [])
+        decl_ids = _first_matching_id(
+            decl_nodes_map.get(decl_loc, []), decl_types_for_kind(kind)
+        )
         if not decl_ids:
             print(
                 f"enrich-lsp: WARNING: ({phase}) no AST node found for declaration "
@@ -614,7 +644,6 @@ def _process_phase(
         # Declaration resolved successfully -> a later phase should skip it.
         seen_decl_locs.add(decl_loc)
 
-        r_types = tuple(ref_types_for_kind(kind))
         for ref_fp in references:
             # Skip the self-reference at the declaration's own name loc.  A node
             # can never declare/reference itself.  Loc-based (not id-based)
@@ -633,15 +662,15 @@ def _process_phase(
                 ref_fp.path, ref_fp.position.line, ref_fp.position.character
             )
             link_intentions.append((decl_ids, kind, ref_loc))
-            if (ref_loc, r_types) not in ref_seen_in_request:
-                ref_seen_in_request.add((ref_loc, r_types))
-                ref_requests.append((ref_loc, r_types))
+            ref_locs.append(ref_loc)
 
     # --- step 3: batch-resolve reference locs, then link ----------------------
-    ref_id_map = _resolve_locs_grouped(ref_requests)
+    ref_nodes_map = _resolve_locs(ref_locs)
 
     for decl_ids, kind, ref_loc in link_intentions:
-        ref_ids = ref_id_map.get(ref_loc, [])
+        ref_ids = _first_matching_id(
+            ref_nodes_map.get(ref_loc, []), ref_types_for_kind(kind)
+        )
         if not ref_ids:
             print(
                 f"enrich-lsp: WARNING: ({phase}) no AST node found for reference "
