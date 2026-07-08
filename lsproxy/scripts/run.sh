@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e  # Exit immediately if a command exits with a non-zero status
 
+cd "$(dirname "$0")/.."
+
 # Color definitions
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -9,9 +11,10 @@ NC='\033[0m' # No Color
 
 # Help function
 print_usage() {
-    echo -e "${BLUE}Usage: $0 [--no-auth] <workspace_path>${NC}"
+    echo -e "${BLUE}Usage: $0 [--no-auth] <workspace_path> [args for lsproxy]${NC}"
     echo -e "  --no-auth    : Disable authentication (sets USE_AUTH=false)"
     echo -e "  workspace_path: Path to the workspace directory"
+    echo -e "  [args for lsproxy]: Any extra arguments to pass to lsproxy"
 }
 
 # Parse command line arguments
@@ -31,10 +34,9 @@ while [[ $# -gt 0 ]]; do
         *)
             if [ -z "$WORKSPACE_PATH" ]; then
                 WORKSPACE_PATH="$1"
-            else
-                echo -e "${YELLOW}Warning: Unexpected argument: $1${NC}"
+				shift
+				break
             fi
-            shift
             ;;
     esac
 done
@@ -67,9 +69,14 @@ echo -e "${BLUE}Starting application...${NC}"
 # Run the build
 ./scripts/build.sh
 
+container_launcher=docker
+if command -v podman >&/dev/null; then
+	container_launcher=podman
+fi
+
 # Run the application
-docker run --rm -p 4444:4444 \
+exec "$container_launcher" run --rm -i -p 4444:4444 \
     -v "$WORKSPACE_PATH:/mnt/workspace" \
     $AUTH_ENV \
     -v "$(pwd)/lsproxy/target/release":/usr/src/app \
-    lsproxy-dev ./lsproxy
+    lsproxy-dev ./lsproxy "$@"
