@@ -22,7 +22,9 @@ Very basic overview
 The general flow is:
 
 1. Parse the codebase and import the syntax tree into MongoDB.
+
 2. Enrich the syntax tree.
+
 3. Apply operation(s) to the enriched syntax tree, regenerating the source code after each.
 
 
@@ -31,19 +33,22 @@ Dependencies
 
 Development is being done on Ubuntu 22.04, so YMMV in other environments.
 
-1. Python:
+1. Python + PyPI packages:
     ```
     sudo apt-get install python3.10
     python3 -m pip install pymongo tree-sitter-language-pack==0.13.0 frozendict httpx==0.28.1 pydantic==2.12.5
     ```
-2. Java:
-    ```
-    sudo apt-get install openjdk-21-jdk maven
-    ```
-3. MongoDB 8.x: https://www.mongodb.com/docs/manual/installation/
-4. mongosh: https://www.mongodb.com/docs/mongodb-shell/install/
-5. MongoDB Tools (`mongoimport` and `mongoexport`): https://www.mongodb.com/docs/database-tools/
-6. bash 5.3+ with [`${;cmd;}` patch](bash-trailing_newline_nofork_comsub.patch) installed in `$PATH` as `bash-scas`:
+
+2. MongoDB 8.0+ database instance
+    - https://www.mongodb.com/docs/manual/installation/
+    - A [replica set](https://www.mongodb.com/docs/manual/tutorial/deploy-replica-set-for-testing/) is recommended (single node replset is fine).
+    - Installing on localhost is recommended, to minimize latency and the potential for performance problems.
+
+3. mongosh: https://www.mongodb.com/docs/mongodb-shell/install/
+
+4. MongoDB Tools (`mongoimport` and `mongoexport`): https://www.mongodb.com/docs/database-tools/
+
+5. bash 5.3+ with [`${;cmd;}` patch](bash-trailing_newline_nofork_comsub.patch) installed in `$PATH` as `bash-scas`:
     ```
     git clone https://https.git.savannah.gnu.org/git/bash.git
     cd bash
@@ -51,15 +56,13 @@ Development is being done on Ubuntu 22.04, so YMMV in other environments.
     ./configure && make -j$(nproc)
     ln -nsf $(pwd)/bash ~/bin/bash-scas  # or anywhere that's in $PATH
     ```
-7. jq
+
+6. jq
     ```
     sudo apt-get install jq
     ```
-7. Python MCP SDK (only needed for the `mcp-server` operation):
-    ```
-    python3 -m pip install mcp
-    ```
-8. podman (preferred), or docker
+
+7. podman (preferred), or docker:
     ```
     sudo apt-get install podman
     ```
@@ -69,34 +72,52 @@ Development is being done on Ubuntu 22.04, so YMMV in other environments.
     ```
 
 
-Test suite
+Optional Dependencies
 ---
 
-Test suite dependencies (beyond the above):
+1. Python MCP SDK (recommended, only needed for the `mcp-server` operation):
+    ```
+    python3 -m pip install mcp
+    ```
 
-1. Git
-
-To run the test suite:
-```
-./run_tests
-```
-This will use the MongoDB instance/cluster specified by the connection string in `$SCAS_DB`, defaulting to `mongodb://localhost/scas`.
+2. Java (not necessary, only if re-enabling the legacy `enrich-java`):
+    ```
+    sudo apt-get install openjdk-21-jdk maven
+    ```
 
 
 Build
 ---
 
-1. `java-spoon` (used by `enrich-java`) needs to be built:
+1. The default enricher `enrich-lsp` needs `lsproxy` to be built:
+    ```
+    lsproxy/scripts/build.sh
+    ```
+
+2. The legacy `enrich-java` enricher (not enabled by default) needs `java-spoon` to be built:
     ```
     cd java-spoon/scas-java-spoon
     mvn package
     ```
     After building, ensure that there is a copy or symlink of the resulting `scas-java-spoon-1.0-SNAPSHOT-jar-with-dependencies.jar` file as `libexec/scas/scas-java-spoon.jar`.
 
-2. `lsproxy` (used by `enrich-lsp`) needs to be built:
+
+Test suite
+---
+
+- Test suite dependencies (beyond the above):
+
+    1. Git
+
+- To run the test suite:
     ```
-    cd lsproxy
-    ./scripts/build.sh
+    ./run_tests
+    ```
+    This will use the MongoDB instance/cluster specified by the connection string in `$SCAS_DB`, defaulting to `mongodb://localhost/scas`.
+
+- To run the unit tests:
+    ```
+    ./run_unittests
     ```
 
 
