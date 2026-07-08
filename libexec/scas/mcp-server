@@ -116,6 +116,69 @@ class mcp_server(OpBase):
 
         @mcp.tool(
             annotations=ToolAnnotations(
+                title="Apply Pipeline",
+                destructiveHint=True,
+                openWorldHint=True,
+            ),
+        )
+        async def applyPipeline(
+            args: list[str],
+            ctx: Context = None,
+        ) -> Annotated[CallToolResult, ScasResult]:
+            """Apply Source Code Algebraic System (SCAS) operations.
+
+            SCAS provides a high-level operation-based method of modifying source
+            code, as opposed to traditional text-based methods.
+
+            args is a list of string arguments passed directly to the `scas`
+            command.  (Global options to `scas` are not supported.)
+
+            Most operations require input (node IDs or locs).  Use a pipeline
+            with _echo to provide input.  For example, to rename an identifier:
+
+                args=["[[", "_echo", "file.java:7:20", "//",
+                       "run", "Rename", "newName", "]]"]
+
+            This is equivalent to: scas [[ _echo file.java:7:20 // run Rename newName ]]
+
+            Returns structured output with fields: rc (exit code), stdout, stderr.
+            """
+            if args and args[0].startswith('-'):
+                raise ValueError(f"global options are not permitted: {args[0]}")
+
+            if os.environ.get('SCAS_ENABLE_MANUAL_APPLY_PIPELINE'):
+                return await applyNewOperation('<pipeline>', '<existing>', [], '<none>', args, ctx)
+
+            if not os.environ.get('SCAS_COLL'):
+                raise RuntimeError("SCAS_COLL environment variable is not set")
+
+            rc, stdout_str, stderr_str = await run_with_progress(
+                ctx, progress_interval(),
+                run_scas(
+                    "[[", "_null", "]]", "++",
+                    *args,
+                ),
+                message="applying pipeline",
+            )
+
+            content = []
+            if stdout_str:
+                content.append(TextContent(type="text", text=stdout_str))
+            if stderr_str:
+                content.append(TextContent(type="text", text="stderr:\n" + stderr_str))
+
+            return CallToolResult(
+                content=content,
+                structuredContent=ApplyResult(
+                    rc=rc,
+                    stdout=stdout_str,
+                    stderr=stderr_str,
+                ).model_dump(),
+                isError=(rc != 0),
+            )
+
+        @mcp.tool(
+            annotations=ToolAnnotations(
                 title="Apply Operation",
                 destructiveHint=True,
                 openWorldHint=True,
