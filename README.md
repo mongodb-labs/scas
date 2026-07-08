@@ -55,6 +55,10 @@ Development is being done on Ubuntu 22.04, so YMMV in other environments.
     ```
     sudo apt-get install jq
     ```
+7. Python MCP SDK (only needed for the `mcp-server` operation):
+    ```
+    python3 -m pip install mcp
+    ```
 
 
 Test suite
@@ -190,6 +194,45 @@ The only editor integration so far is vim (may not work yet in neovim, YMMV).
     The `Scas` vim command will take care of automatically re-reading any open files that were modified (without modifying your `autoread` setting).  If the SCAS operation outputs any messages or errors, then those will be shown with a "Press Enter" prompt.  Otherwise, the file is silently updated with the new contents.
 
 The Meta-s (Alt-s) shortcut works in both normal and insert mode, but when using SCAS you shouldn't really ever be in insert mode, since you shouldn't modify the files except via SCAS.  If you do modify the source files outside of SCAS, then you'll need to re-run the parse + import + enrich flow from scratch (steps 5-7 above).
+
+
+_**Usage - MCP server (for AI agents)**_
+
+The `mcp-server` operation runs an MCP (Model Context Protocol) server over stdio, exposing scas as a tool for AI agents.  It requires the `mcp` Python package (`pip install mcp`).
+
+1. Ensure that `$SCAS_COLL` is set (and optionally `$SCAS_DB`), and that the codebase has been parsed, imported, and enriched (steps 3-7 above).
+
+2. Configure your MCP client to launch the scas MCP server.  For example, in Claude Desktop's `claude_desktop_config.json`:
+    ```json
+    {
+      "mcpServers": {
+        "scas": {
+          "command": "scas",
+          "args": ["mcp-server"],
+          "env": {
+            "SCAS_COLL": "my_repo_name"
+          }
+        }
+      }
+    }
+    ```
+    or in `opencode.jsonc`:
+    ```jsonc
+    {
+      "mcp": {
+        "scas": {
+          "type": "local",
+          "command": ["scas", "mcp-server"],
+          "enabled": true,
+          //"environment": {
+          //  "SCAS_COLL": "my_repo_name",  // or just allow the value set in the environment, before loading opencode, to pass through
+          //}
+        }
+      },
+    }
+    ```
+
+   The server exposes a single `scas` tool that accepts a list of string arguments (equivalent to command-line arguments to the `scas` program).  The tool returns structured output with fields `rc` (exit code), `stdout`, and `stderr`.
 
 
 _**Usage - low level**_

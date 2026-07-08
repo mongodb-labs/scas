@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+@automain(__name__)
+class mcp_server(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'run an MCP (Model Context Protocol) server that exposes scas as a tool'
+        self.input_format = 'none'
+        self.output_format = 'none'
+        self.cmdline_args += []
+        self.args_desc += []
+        self.requires_db = True
+
+    def main(self):
+        import asyncio
+        import subprocess
+        from typing import Annotated
+
+        from pydantic import BaseModel
+        from mcp.server.fastmcp import FastMCP
+        from mcp.types import CallToolResult, TextContent
+
+        class ScasResult(BaseModel):
+            rc: int
+            stdout: str
+            stderr: str
+
+        # Discover enrich-* operations and build the ignore list.
+        # These operations, along with mcp-server itself and the
+        # parse/import/enrich setup operations, are not appropriate
+        # for an agent to run via MCP.
+        ignore_ops = ['mcp-server', 'parse', 'import', 'enrich']
+        try:
+            result = subprocess.run(
+                ['scas', 'listops', '--names-only', 'enrich-'],
+                capture_output=True, text=True,
+            )
+            if result.returncode == 0:
+                ignore_ops.extend(result.stdout.split())
+        except FileNotFoundError:
+            pass
+        os.environ['SCAS_IGNORE_OPS'] = ' '.join(ignore_ops)
+
+        mcp = FastMCP("scas")
+
+        @mcp.tool()
+        async def scas(args: list[str]) -> Annotated[CallToolResult, ScasResult]:
+            """Apply Source Code Algebraic System (SCAS) operations.
+
+            SCAS provides a high-level operation-based method of modifying source
+            code, as opposed to traditional text-based methods.
+
+            args is a list of string arguments passed directly to the `scas`
+            command.  (Global options to `scas` are not supported.)
+
+            To see the top-level help: args=["help"]
+            To list available operations: args=["listops"]
+            To see help for a specific operation: args=["help", "<operation>"]
+
+            Most operations require input (node IDs or locs).  Use a pipeline
+            with _echo to provide input.  For example, to rename an identifier:
+
+                args=["[[", "_echo", "file.java:7:20", "//",
+                       "run", "Rename", "newName", "]]"]
+
+            This is equivalent to: scas [[ _echo file.java:7:20 // run Rename newName ]]
+
+            Returns structured output with fields: rc (exit code), stdout, stderr.
+            """
+            if args and args[0].startswith('-'):
+                raise ValueError(f"global options are not permitted: {args[0]}")
+
+            proc = await asyncio.create_subprocess_exec(
+                "scas", *args,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout_bytes, stderr_bytes = await proc.communicate()
+            stdout_str = stdout_bytes.decode()
+            stderr_str = stderr_bytes.decode()
+
+            content = []
+            if stdout_str:
+                content.append(TextContent(type="text", text=stdout_str))
+            if stderr_str:
+                content.append(TextContent(type="text", text="stderr:\n" + stderr_str))
+
+            return CallToolResult(
+                content=content,
+                structuredContent=ScasResult(
+                    rc=proc.returncode,
+                    stdout=stdout_str,
+                    stderr=stderr_str,
+                ).model_dump(),
+                isError=(proc.returncode != 0),
+            )
+
+        mcp.run(transport="stdio")
