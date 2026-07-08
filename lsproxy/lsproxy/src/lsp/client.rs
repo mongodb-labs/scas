@@ -1,3 +1,4 @@
+use crate::api_types::SupportedLanguages;
 use crate::lsp::json_rpc::JsonRpc;
 use crate::lsp::process::Process;
 use crate::lsp::{ExpectedMessageKey, JsonRpcHandler, ProcessHandler};
@@ -20,8 +21,29 @@ use crate::utils::workspace_documents::{
 
 use super::PendingRequests;
 
+/// Convert SupportedLanguages enum to LSP language ID string
+fn language_to_lsp_id(language: SupportedLanguages) -> &'static str {
+    match language {
+        SupportedLanguages::Python => "python",
+        SupportedLanguages::TypeScriptJavaScript => "typescript",
+        SupportedLanguages::Rust => "rust",
+        SupportedLanguages::CPP => "cpp",
+        SupportedLanguages::CSharp => "csharp",
+        SupportedLanguages::Java => "java",
+        SupportedLanguages::Golang => "go",
+        SupportedLanguages::PHP => "php",
+        SupportedLanguages::Ruby => "ruby",
+    }
+}
+
 #[async_trait]
 pub trait LspClient: Send {
+    /// Get the language for a file if this client should handle it
+    /// Returns Some(SupportedLanguages) if the file is in the client's additional files list
+    fn get_language_id_for_file(&self, _file_path: &str) -> Option<SupportedLanguages> {
+        None // Default implementation
+    }
+
     async fn initialize(
         &mut self,
         root_path: String,
@@ -211,9 +233,14 @@ pub trait LspClient: Send {
                 .read_text_document(&PathBuf::from(file_path), None)
                 .await?;
 
+            let language_id = self.get_language_id_for_file(file_path)
+                .map(language_to_lsp_id)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| detect_language_string(file_path).unwrap_or_default());
+            
             self.text_document_did_open(TextDocumentItem {
                 uri: Url::from_file_path(file_path).unwrap(),
-                language_id: detect_language_string(file_path)?,
+                language_id,
                 version: 1,
                 text: document_text,
             })
@@ -271,9 +298,14 @@ pub trait LspClient: Send {
                 .read_text_document(&PathBuf::from(file_path), None)
                 .await?;
 
+            let language_id = self.get_language_id_for_file(file_path)
+                .map(language_to_lsp_id)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| detect_language_string(file_path).unwrap_or_default());
+            
             self.text_document_did_open(TextDocumentItem {
                 uri: Url::from_file_path(file_path).unwrap(),
-                language_id: detect_language_string(file_path)?,
+                language_id,
                 version: 1,
                 text: document_text,
             })

@@ -22,20 +22,27 @@ pub fn search_files(
 ) -> std::io::Result<Vec<std::path::PathBuf>> {
     let mut files = Vec::new();
     let walk = build_walk(path, exclude_patterns, respect_gitignore);
+    let root_path = path;
     // println!("Searching for {:?}",include_patterns);
     for result in walk {
         match result {
             Ok(entry) => {
-                let path = entry.path();
+                let entry_path = entry.path();
+                
+                // Try to get relative path for better pattern matching
+                let path_to_match = entry_path
+                    .strip_prefix(root_path)
+                    .unwrap_or(entry_path);
+                
                 if !include_patterns.iter().any(|pattern| {
                     glob::Pattern::new(pattern)
-                        .map(|p| p.matches_path(path))
+                        .map(|p| p.matches_path(path_to_match))
                         .unwrap_or(false)
                 }) {
                     continue;
                 }
-                if path.is_file() {
-                    files.push(path.to_path_buf());
+                if entry_path.is_file() {
+                    files.push(entry_path.to_path_buf());
                 }
             }
             Err(err) => error!("Error: {}", err),
@@ -112,6 +119,60 @@ pub fn absolute_path_to_relative_path_string(path: &PathBuf) -> String {
             debug!("Failed to strip prefix from {:?}: {:?}", path, e);
             path.to_string_lossy().into_owned()
         })
+}
+
+/// Parse a language string into a SupportedLanguages enum.
+/// Accepts language names (e.g. "python") or file extension aliases with or
+/// without a leading dot (e.g. "py" or ".py").
+pub fn parse_language_string(language: &str) -> Result<SupportedLanguages, LspManagerError> {
+    // Match language names first (no dot stripping).
+    match language {
+        "python" => return Ok(SupportedLanguages::Python),
+        "typescript_javascript" | "typescript" | "javascript" => return Ok(SupportedLanguages::TypeScriptJavaScript),
+        "rust" => return Ok(SupportedLanguages::Rust),
+        "cpp" => return Ok(SupportedLanguages::CPP),
+        "csharp" => return Ok(SupportedLanguages::CSharp),
+        "java" => return Ok(SupportedLanguages::Java),
+        "golang" => return Ok(SupportedLanguages::Golang),
+        "php" => return Ok(SupportedLanguages::PHP),
+        "ruby" => return Ok(SupportedLanguages::Ruby),
+        _ => {}
+    }
+
+    // Strip a leading dot so ".py" and "py" are treated identically as extensions.
+    let ext = language.strip_prefix('.').unwrap_or(language);
+
+    match ext {
+        ext if PYTHON_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::Python),
+        ext if TYPESCRIPT_AND_JAVASCRIPT_EXTENSIONS.contains(&ext) => {
+            Ok(SupportedLanguages::TypeScriptJavaScript)
+        }
+        ext if RUST_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::Rust),
+        ext if C_AND_CPP_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::CPP),
+        ext if CSHARP_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::CSharp),
+        ext if JAVA_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::Java),
+        ext if GOLANG_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::Golang),
+        ext if PHP_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::PHP),
+        ext if RUBY_EXTENSIONS.contains(&ext) => Ok(SupportedLanguages::Ruby),
+        _ => Err(LspManagerError::UnsupportedFileType(format!(
+            "Unknown language: {}",
+            language
+        ))),
+    }
+}
+
+/// Detect language from file path, optionally using a language override
+pub fn detect_language_with_override(
+    file_path: &str,
+    language_override: Option<&str>,
+) -> Result<SupportedLanguages, LspManagerError> {
+    // If there's an override, use it
+    if let Some(lang) = language_override {
+        return parse_language_string(lang);
+    }
+    
+    // Otherwise, detect from extension
+    detect_language(file_path)
 }
 
 pub fn detect_language(file_path: &str) -> Result<SupportedLanguages, LspManagerError> {

@@ -1,0 +1,4 @@
+ruleDirs:
+  - rules/ruby
+languageGlobs:
+  ruby: ['*']

@@ -1,0 +1,4 @@
+ruleDirs:
+  - rules/cpp
+languageGlobs:
+  cpp: ['*.c', '*.h', '*.cpp', '*.cc', '*.cxx', '*.c++', '*.hpp', '*.hh', '*.hxx']

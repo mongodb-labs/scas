@@ -49,6 +49,27 @@ pub fn set_global_mount_dir(path: impl AsRef<Path>) {
 pub struct ErrorResponse {
     /// Description of the error that occurred
     pub error: String,
+    /// Optional additional details about the error
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub details: Option<Value>,
+}
+
+impl ErrorResponse {
+    /// Create a new error response with just an error message
+    pub fn new(error: impl Into<String>) -> Self {
+        Self {
+            error: error.into(),
+            details: None,
+        }
+    }
+
+    /// Create a new error response with error message and additional details
+    pub fn with_details(error: impl Into<String>, details: Value) -> Self {
+        Self {
+            error: error.into(),
+            details: Some(details),
+        }
+    }
 }
 
 /// Response returned by the health check endpoint
@@ -627,4 +648,37 @@ mod tests {
             "position after zero-width range should not be contained"
         );
     }
+}
+
+/// Request body for making arbitrary LSP requests
+///
+/// This allows making any LSP JSON-RPC request to the appropriate language server.
+/// The language server is automatically selected based on the file path.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct RawLspRequest {
+    /// Path to a file (relative to workspace root) used for language detection and routing.
+    /// This determines which language server will handle the request.
+    #[schema(example = "src/main.rs")]
+    pub file_path: String,
+
+    /// The LSP method name to call (e.g., "textDocument/semanticTokens/full", "textDocument/hover")
+    #[schema(example = "textDocument/semanticTokens/full")]
+    pub method: String,
+
+    /// The parameters to pass to the LSP method as a JSON object.
+    /// Structure depends on the LSP method being called.
+    #[schema(example = json!({
+        "textDocument": {
+            "uri": "file:///mnt/workspace/src/main.rs"
+        }
+    }))]
+    pub params: Value,
+}
+
+/// Response from an arbitrary LSP request
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct RawLspResponse {
+    /// The result returned by the language server.
+    /// Structure depends on the LSP method that was called.
+    pub result: Value,
 }

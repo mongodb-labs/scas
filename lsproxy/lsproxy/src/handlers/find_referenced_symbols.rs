@@ -67,9 +67,9 @@ pub async fn find_referenced_symbols(
         Ok(ast_symbols) => ast_symbols,
         Err(e) => {
             error!("Failed to get referenced symbols: {:?}", e);
-            return HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to get referenced symbols: {}", e),
-            });
+            return HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to get referenced symbols: {}", e)
+            ));
         }
     };
 
@@ -115,9 +115,9 @@ pub async fn find_referenced_symbols(
         Ok(files) => files,
         Err(e) => {
             error!("Failed to list workspace files: {:?}", e);
-            return HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to list workspace files: {}", e),
-            });
+            return HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to list workspace files: {}", e)
+            ));
         }
     };
 

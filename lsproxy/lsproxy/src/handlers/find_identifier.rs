@@ -50,9 +50,9 @@ pub async fn find_identifier(
         Ok(identifiers) => identifiers,
         Err(e) => {
             error!("Failed to get file identifiers: {:?}", e);
-            return HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to get file identifiers: {}", e),
-            });
+            return HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to get file identifiers: {}", e)
+            ));
         }
     };
 

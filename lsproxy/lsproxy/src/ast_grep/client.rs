@@ -1,11 +1,58 @@
 use std::io::{Error, ErrorKind};
 use tokio::process::Command;
 
-const SYMBOL_CONFIG_PATH: &str = "/usr/src/ast_grep/symbol/config.yml";
-const IDENTIFIER_CONFIG_PATH: &str = "/usr/src/ast_grep/identifier/config.yml";
-const REFERENCE_CONFIG_PATH: &str = "/usr/src/ast_grep/reference/config.yml";
+use crate::api_types::SupportedLanguages;
+use crate::utils::file_utils::detect_language;
+
+const SYMBOL_CONFIG_DIR: &str = "/usr/src/ast_grep/symbol";
+const IDENTIFIER_CONFIG_DIR: &str = "/usr/src/ast_grep/identifier";
+const REFERENCE_CONFIG_DIR: &str = "/usr/src/ast_grep/reference";
 
 use super::types::AstGrepMatch;
+
+/// Map SupportedLanguages to ast-grep language name
+fn map_to_astgrep_language(language: SupportedLanguages) -> &'static str {
+    match language {
+        SupportedLanguages::Python => "python",
+        SupportedLanguages::TypeScriptJavaScript => "tsx",
+        SupportedLanguages::Rust => "rust",
+        SupportedLanguages::CPP => "cpp",
+        SupportedLanguages::CSharp => "csharp",
+        SupportedLanguages::Java => "java",
+        SupportedLanguages::Golang => "go",
+        SupportedLanguages::PHP => "php",
+        SupportedLanguages::Ruby => "ruby",
+    }
+}
+
+/// Get ast-grep language name from file path
+fn get_language_from_file(file_name: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let language = detect_language(file_name)
+        .map_err(|e| format!("Failed to detect language: {}", e))?;
+    Ok(map_to_astgrep_language(language).to_string())
+}
+
+/// Get ast-grep language name from file path, with optional override
+fn get_language_from_file_with_override(
+    file_name: &str,
+    language_override: Option<SupportedLanguages>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    if let Some(lang_override) = language_override {
+        Ok(map_to_astgrep_language(lang_override).to_string())
+    } else {
+        get_language_from_file(file_name)
+    }
+}
+
+/// Get the config path for a specific language and config type, with optional override
+fn get_config_path_with_override(
+    config_dir: &str,
+    file_name: &str,
+    language_override: Option<SupportedLanguages>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let language = get_language_from_file_with_override(file_name, language_override)?;
+    Ok(format!("{}/config-{}.yml", config_dir, language))
+}
 
 pub struct AstGrepClient;
 
@@ -14,9 +61,11 @@ impl AstGrepClient {
         &self,
         file_name: &str,
         identifier_position: &lsp_types::Position,
+        language_override: Option<SupportedLanguages>,
     ) -> Result<AstGrepMatch, Box<dyn std::error::Error>> {
         // Get all symbols in the file
-        let file_symbols = self.scan_file(SYMBOL_CONFIG_PATH, file_name).await?;
+        let config_path = get_config_path_with_override(SYMBOL_CONFIG_DIR, file_name, language_override)?;
+        let file_symbols = self.scan_file(&config_path, file_name).await?;
 
         // Find the symbol that matches our identifier position
         let symbol_result = file_symbols.into_iter().find(|ast_symbol_match| {
@@ -42,15 +91,19 @@ impl AstGrepClient {
     pub async fn get_file_symbols(
         &self,
         file_name: &str,
+        language_override: Option<SupportedLanguages>,
     ) -> Result<Vec<AstGrepMatch>, Box<dyn std::error::Error>> {
-        self.scan_file(SYMBOL_CONFIG_PATH, file_name).await
+        let config_path = get_config_path_with_override(SYMBOL_CONFIG_DIR, file_name, language_override)?;
+        self.scan_file(&config_path, file_name).await
     }
 
     pub async fn get_file_identifiers(
         &self,
         file_name: &str,
+        language_override: Option<SupportedLanguages>,
     ) -> Result<Vec<AstGrepMatch>, Box<dyn std::error::Error>> {
-        self.scan_file(IDENTIFIER_CONFIG_PATH, file_name).await
+        let config_path = get_config_path_with_override(IDENTIFIER_CONFIG_DIR, file_name, language_override)?;
+        self.scan_file(&config_path, file_name).await
     }
 
     pub async fn get_symbol_and_references(
@@ -58,12 +111,13 @@ impl AstGrepClient {
         file_name: &str,
         position: &lsp_types::Position,
         full_scan: bool,
+        language_override: Option<SupportedLanguages>,
     ) -> Result<(AstGrepMatch, Vec<AstGrepMatch>), Box<dyn std::error::Error>> {
         let symbol_match = self
-            .get_symbol_match_from_position(file_name, position)
+            .get_symbol_match_from_position(file_name, position, language_override)
             .await?;
         let references = self
-            .get_references_contained_in_symbol_match(file_name, &symbol_match, full_scan)
+            .get_references_contained_in_symbol_match(file_name, &symbol_match, full_scan, language_override)
             .await?;
         Ok((symbol_match, references))
     }
@@ -73,9 +127,11 @@ impl AstGrepClient {
         file_name: &str,
         symbol_match: &AstGrepMatch,
         full_scan: bool,
+        language_override: Option<SupportedLanguages>,
     ) -> Result<Vec<AstGrepMatch>, Box<dyn std::error::Error>> {
         // Get all references
-        let matches = self.scan_file(REFERENCE_CONFIG_PATH, file_name).await?;
+        let config_path = get_config_path_with_override(REFERENCE_CONFIG_DIR, file_name, language_override)?;
+        let matches = self.scan_file(&config_path, file_name).await?;
 
         // Filter matches to those within the symbol's range
         // And if not full_scan, exclude matches with rule_id "non-function"
@@ -139,10 +195,10 @@ mod tests {
         };
 
         let symbol_match = client
-            .get_symbol_match_from_position(path, &position)
+            .get_symbol_match_from_position(path, &position, None)
             .await?;
         let references = client
-            .get_references_contained_in_symbol_match(path, &symbol_match, false)
+            .get_references_contained_in_symbol_match(path, &symbol_match, false, None)
             .await?;
         let match_positions: Vec<lsp_types::Position> =
             references.iter().map(lsp_types::Position::from).collect();
@@ -223,10 +279,10 @@ mod tests {
         };
 
         let symbol_match = client
-            .get_symbol_match_from_position(path, &position)
+            .get_symbol_match_from_position(path, &position, None)
             .await?;
         let references = client
-            .get_references_contained_in_symbol_match(path, &symbol_match, false)
+            .get_references_contained_in_symbol_match(path, &symbol_match, false, None)
             .await
             .unwrap();
         let match_positions: Vec<lsp_types::Position> = references

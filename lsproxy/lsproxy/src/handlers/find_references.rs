@@ -62,9 +62,9 @@ pub async fn find_references(
         Ok(identifiers) => identifiers,
         Err(e) => {
             error!("Failed to get file identifiers: {:?}", e);
-            return HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to get file identifiers: {}", e),
-            });
+            return HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to get file identifiers: {}", e)
+            ));
         }
     };
 
@@ -74,9 +74,9 @@ pub async fn find_references(
             Ok(identifier) => identifier,
             Err(e) => {
                 error!("Failed to find references from position: {:?}", e);
-                return HttpResponse::BadRequest().json(ErrorResponse {
-                    error: format!("Failed to find references from position: {}", e),
-                });
+                return HttpResponse::BadRequest().json(ErrorResponse::new(
+                    format!("Failed to find references from position: {}", e)
+                ));
             }
         };
 
@@ -123,9 +123,9 @@ pub async fn find_references(
         (Err(e), _) => handle_lsp_error(e),
         (_, Err(e)) => {
             error!("Failed to fetch code context: {}", e);
-            HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to fetch code context: {}", e),
-            })
+            HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to fetch code context: {}", e)
+            ))
         }
     }
 }

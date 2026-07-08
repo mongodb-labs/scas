@@ -1,0 +1,4 @@
+ruleDirs:
+  - rules/tsx
+languageGlobs:
+  tsx: ['*']

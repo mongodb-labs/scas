@@ -53,9 +53,9 @@ pub async fn find_definition(
         Ok(identifiers) => identifiers,
         Err(e) => {
             error!("Failed to get file identifiers: {:?}", e);
-            return HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to get file identifiers: {}", e),
-            });
+            return HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to get file identifiers: {}", e)
+            ));
         }
     };
     let identifier =
@@ -63,9 +63,9 @@ pub async fn find_definition(
             Ok(identifier) => identifier,
             Err(e) => {
                 error!("Failed to find definition from position: {:?}", e);
-                return HttpResponse::BadRequest().json(ErrorResponse {
-                    error: format!("Failed to find definition from position: {}", e),
-                });
+                return HttpResponse::BadRequest().json(ErrorResponse::new(
+                    format!("Failed to find definition from position: {}", e)
+                ));
             }
         };
 

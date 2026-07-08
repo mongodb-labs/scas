@@ -10,23 +10,23 @@ impl IntoHttpResponse for LspManagerError {
     fn into_http_response(self) -> HttpResponse {
         log::error!("LSP error: {}", self);
         match self {
-            Self::FileNotFound(path) => HttpResponse::BadRequest().json(ErrorResponse {
-                error: format!("File not found: {}", path),
-            }),
+            Self::FileNotFound(path) => HttpResponse::BadRequest().json(ErrorResponse::new(
+                format!("File not found: {}", path)
+            )),
             Self::LspClientNotFound(lang) => {
-                HttpResponse::InternalServerError().json(ErrorResponse {
-                    error: format!("LSP client not found for {:?}", lang),
-                })
+                HttpResponse::InternalServerError().json(ErrorResponse::new(
+                    format!("LSP client not found for {:?}", lang)
+                ))
             }
-            Self::InternalError(msg) => HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Internal error: {}", msg),
-            }),
-            Self::UnsupportedFileType(path) => HttpResponse::BadRequest().json(ErrorResponse {
-                error: format!("Unsupported file type: {}", path),
-            }),
-            Self::NotImplemented(msg) => HttpResponse::NotImplemented().json(ErrorResponse {
-                error: format!("Not implemented: {}", msg),
-            }),
+            Self::InternalError(msg) => HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Internal error: {}", msg)
+            )),
+            Self::UnsupportedFileType(path) => HttpResponse::BadRequest().json(ErrorResponse::new(
+                format!("Unsupported file type: {}", path)
+            )),
+            Self::NotImplemented(msg) => HttpResponse::NotImplemented().json(ErrorResponse::new(
+                format!("Not implemented: {}", msg)
+            )),
         }
     }
 }

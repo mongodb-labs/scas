@@ -50,9 +50,9 @@ pub async fn read_source_code(
         Ok(source_code) => HttpResponse::Ok().json(ReadSourceCodeResponse { source_code }),
         Err(e) => {
             error!("Failed to read source code: {:?}", e);
-            HttpResponse::InternalServerError().json(ErrorResponse {
-                error: format!("Failed to read source code: {}", e),
-            })
+            HttpResponse::InternalServerError().json(ErrorResponse::new(
+                format!("Failed to read source code: {}", e)
+            ))
         }
     }
 }

@@ -9,6 +9,7 @@ use tokio::process::Command;
 use tokio::sync::broadcast::Receiver;
 use url::Url;
 
+use crate::api_types::SupportedLanguages;
 use crate::lsp::{JsonRpcHandler, LspClient, PendingRequests, ProcessHandler};
 
 use crate::utils::workspace_documents::{
@@ -21,6 +22,7 @@ pub struct TypeScriptLanguageClient {
     json_rpc: JsonRpcHandler,
     workspace_documents: WorkspaceDocumentsHandler,
     pending_requests: PendingRequests,
+    additional_files: Vec<String>,
 }
 
 #[async_trait]
@@ -48,6 +50,19 @@ impl LspClient for TypeScriptLanguageClient {
         &mut self.workspace_documents
     }
 
+    fn get_language_id_for_file(&self, file_path: &str) -> Option<SupportedLanguages> {
+        // Check if this file is in our additional files list
+        // file_path is absolute (e.g., "/mnt/workspace/scripts/deploy")
+        // additional_files contains relative paths (e.g., "scripts/deploy")
+        if self.additional_files.iter().any(|f| {
+            file_path.ends_with(f) || file_path.ends_with(&format!("/{}", f))
+        }) {
+            Some(SupportedLanguages::TypeScriptJavaScript)
+        } else {
+            None
+        }
+    }
+
     async fn get_initialize_params(
         &mut self,
         root_path: String,
@@ -70,6 +85,7 @@ impl TypeScriptLanguageClient {
     pub async fn new(
         root_path: &str,
         watch_events_rx: Receiver<DebouncedEvent>,
+        additional_files: Vec<String>,
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let process = Command::new("typescript-language-server")
             .arg("--stdio")
@@ -84,12 +100,18 @@ impl TypeScriptLanguageClient {
             .await
             .map_err(|e| format!("Failed to create ProcessHandler: {}", e))?;
         let json_rpc_handler = JsonRpcHandler::new();
+        
+        let mut include_patterns: Vec<String> = TYPESCRIPT_AND_JAVASCRIPT_FILE_PATTERNS
+            .iter()
+            .map(|&s| s.to_string())
+            .collect();
+        
+        // Add additional files from language overrides
+        include_patterns.extend_from_slice(&additional_files);
+        
         let workspace_documents = WorkspaceDocumentsHandler::new(
             Path::new(root_path),
-            TYPESCRIPT_AND_JAVASCRIPT_FILE_PATTERNS
-                .iter()
-                .map(|&s| s.to_string())
-                .collect(),
+            include_patterns,
             DEFAULT_EXCLUDE_PATTERNS
                 .iter()
                 .map(|&s| s.to_string())
@@ -102,6 +124,7 @@ impl TypeScriptLanguageClient {
             json_rpc: json_rpc_handler,
             workspace_documents,
             pending_requests: PendingRequests::new(),
+            additional_files,
         })
     }
 }

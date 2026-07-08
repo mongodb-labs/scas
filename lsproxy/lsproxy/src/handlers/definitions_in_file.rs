@@ -54,9 +54,9 @@ pub async fn definitions_in_file(
                 .collect();
             HttpResponse::Ok().json(symbol_response)
         }
-        Err(e) => HttpResponse::BadRequest().json(ErrorResponse {
-            error: format!("Couldn't get symbols: {}", e),
-        }),
+        Err(e) => HttpResponse::BadRequest().json(ErrorResponse::new(
+            format!("Couldn't get symbols: {}", e)
+        )),
     }
 }
 

@@ -8,7 +8,7 @@ use crate::lsp::languages::{
 };
 use crate::utils::file_utils::uri_to_relative_path_string;
 use crate::utils::file_utils::{
-    absolute_path_to_relative_path_string, detect_language, search_files,
+    absolute_path_to_relative_path_string, detect_language_with_override, search_files,
 };
 use crate::utils::workspace_documents::{
     WorkspaceDocuments, CSHARP_FILE_PATTERNS, C_AND_CPP_FILE_PATTERNS, DEFAULT_EXCLUDE_PATTERNS,
@@ -32,10 +32,14 @@ pub struct Manager {
     lsp_clients: HashMap<SupportedLanguages, Arc<Mutex<Box<dyn LspClient>>>>,
     watch_events_sender: Sender<DebouncedEvent>,
     ast_grep: AstGrepClient,
+    language_overrides: HashMap<String, SupportedLanguages>,
 }
 
 impl Manager {
-    pub async fn new(root_path: &str) -> Result<Self, Box<dyn Error>> {
+    pub async fn new(
+        root_path: &str,
+        language_overrides: HashMap<String, SupportedLanguages>,
+    ) -> Result<Self, Box<dyn Error>> {
         let (tx, _) = channel(100);
         let event_sender = tx.clone();
         let mut debouncer = new_debouncer(
@@ -62,73 +66,81 @@ impl Manager {
             lsp_clients: HashMap::new(),
             watch_events_sender: event_sender,
             ast_grep,
+            language_overrides,
         })
+    }
+
+    /// Get the language override for a specific file path (relative to workspace root)
+    pub fn get_language_override(&self, file_path: &str) -> Option<SupportedLanguages> {
+        self.language_overrides.get(file_path).copied()
+    }
+
+    /// Detect language for a file, using override if available
+    pub fn detect_language_for_file(&self, file_path: &str) -> Result<SupportedLanguages, LspManagerError> {
+        if let Some(lang_override) = self.get_language_override(file_path) {
+            return Ok(lang_override);
+        }
+        let full_path = get_mount_dir().join(file_path);
+        let full_path_str = full_path.to_str().unwrap_or(file_path);
+        detect_language_with_override(full_path_str, None)
+    }
+
+    /// Get list of files from language overrides that match a specific language
+    /// Returns them as patterns that will match relative paths
+    fn get_override_files_for_language(&self, language: SupportedLanguages) -> Vec<String> {
+        self.language_overrides
+            .iter()
+            .filter(|(_, &lang)| lang == language)
+            .map(|(path, _)| path.clone())
+            .collect()
     }
 
     /// Detects the languages in the workspace by searching for files that match the language server's file patterns, before LSPs are started.
     fn detect_languages_in_workspace(&self, root_path: &str) -> Vec<SupportedLanguages> {
-        let mut lsps = Vec::new();
-        for lsp in [
-            SupportedLanguages::Python,
-            SupportedLanguages::TypeScriptJavaScript,
-            SupportedLanguages::Rust,
-            SupportedLanguages::CPP,
-            SupportedLanguages::CSharp,
-            SupportedLanguages::Java,
-            SupportedLanguages::Golang,
-            SupportedLanguages::PHP,
-            SupportedLanguages::Ruby,
-        ] {
-            let patterns = match lsp {
-                SupportedLanguages::Python => PYTHON_FILE_PATTERNS
-                    .iter()
-                    .map(|&s| s.to_string())
-                    .collect(),
-                SupportedLanguages::TypeScriptJavaScript => TYPESCRIPT_AND_JAVASCRIPT_FILE_PATTERNS
-                    .iter()
-                    .map(|&s| s.to_string())
-                    .collect(),
-                SupportedLanguages::Rust => {
-                    RUST_FILE_PATTERNS.iter().map(|&s| s.to_string()).collect()
+        let mut detected_languages = std::collections::HashSet::new();
+        
+        // Collect all files from all patterns
+        let all_patterns = vec![
+            PYTHON_FILE_PATTERNS.to_vec(),
+            TYPESCRIPT_AND_JAVASCRIPT_FILE_PATTERNS.to_vec(),
+            RUST_FILE_PATTERNS.to_vec(),
+            C_AND_CPP_FILE_PATTERNS.to_vec(),
+            CSHARP_FILE_PATTERNS.to_vec(),
+            JAVA_FILE_PATTERNS.to_vec(),
+            GOLANG_FILE_PATTERNS.to_vec(),
+            PHP_FILE_PATTERNS.to_vec(),
+            RUBY_FILE_PATTERNS.to_vec(),
+        ].concat();
+        
+        let all_files = search_files(
+            Path::new(root_path),
+            all_patterns.iter().map(|s| s.to_string()).collect(),
+            DEFAULT_EXCLUDE_PATTERNS.iter().map(|s| s.to_string()).collect(),
+            true,
+        )
+        .map_err(|e| warn!("Error searching files: {}", e))
+        .unwrap_or_default();
+        
+        // For each file, detect its language (considering overrides)
+        for file_path in all_files {
+            // Convert absolute path to relative path
+            let relative_path = file_path
+                .strip_prefix(root_path)
+                .unwrap_or(&file_path);
+            if let Some(file_path_str) = relative_path.to_str() {
+                if let Ok(lang) = self.detect_language_for_file(file_path_str) {
+                    detected_languages.insert(lang);
                 }
-                SupportedLanguages::CPP => C_AND_CPP_FILE_PATTERNS
-                    .iter()
-                    .map(|&s| s.to_string())
-                    .collect(),
-                SupportedLanguages::CSharp => CSHARP_FILE_PATTERNS
-                    .iter()
-                    .map(|&s| s.to_string())
-                    .collect(),
-                SupportedLanguages::Java => {
-                    JAVA_FILE_PATTERNS.iter().map(|&s| s.to_string()).collect()
-                }
-                SupportedLanguages::Golang => GOLANG_FILE_PATTERNS
-                    .iter()
-                    .map(|&s| s.to_string())
-                    .collect(),
-                SupportedLanguages::PHP => {
-                    PHP_FILE_PATTERNS.iter().map(|&s| s.to_string()).collect()
-                }
-                SupportedLanguages::Ruby => {
-                    RUBY_FILE_PATTERNS.iter().map(|&s| s.to_string()).collect()
-                }
-            };
-            if !search_files(
-                Path::new(root_path),
-                patterns,
-                DEFAULT_EXCLUDE_PATTERNS
-                    .iter()
-                    .map(|s| s.to_string())
-                    .collect(),
-                true,
-            )
-            .map_err(|e| warn!("Error searching files: {}", e))
-            .unwrap_or_default()
-            .is_empty()
-            {
-                lsps.push(lsp);
             }
         }
+        
+        // Also include any languages specified via language_overrides, since those
+        // files may have no extension and won't match any glob pattern above.
+        for lang in self.language_overrides.values() {
+            detected_languages.insert(*lang);
+        }
+
+        let lsps: Vec<SupportedLanguages> = detected_languages.into_iter().collect();
         debug!("Starting LSPs: {:?}", lsps);
         lsps
     }
@@ -143,9 +155,10 @@ impl Manager {
                 continue;
             }
             debug!("Starting {:?} LSP", lsp);
+            
             let mut client: Box<dyn LspClient> = match lsp {
                 SupportedLanguages::Python => Box::new(
-                    JediClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    JediClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
@@ -153,42 +166,43 @@ impl Manager {
                     TypeScriptLanguageClient::new(
                         workspace_path,
                         self.watch_events_sender.subscribe(),
+                        self.get_override_files_for_language(lsp),
                     )
                     .await
                     .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::Rust => Box::new(
-                    RustAnalyzerClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    RustAnalyzerClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::CPP => Box::new(
-                    ClangdClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    ClangdClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::CSharp => Box::new(
-                    CSharpClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    CSharpClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::Java => Box::new(
-                    JdtlsClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    JdtlsClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::Golang => Box::new(
-                    GoplsClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    GoplsClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::PHP => Box::new(
-                    PhpactorClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    PhpactorClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
                 SupportedLanguages::Ruby => Box::new(
-                    RubyClient::new(workspace_path, self.watch_events_sender.subscribe())
+                    RubyClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
                         .await
                         .map_err(|e| e.to_string())?,
                 ),
@@ -218,8 +232,11 @@ impl Manager {
         let full_path = get_mount_dir().join(file_path);
         let full_path_str = full_path.to_str().unwrap_or_default();
 
+        // Get language override if available
+        let language_override = self.get_language_override(file_path);
+        
         self.ast_grep
-            .get_file_symbols(full_path_str)
+            .get_file_symbols(full_path_str, language_override)
             .await
             .map_err(|e| LspManagerError::InternalError(format!("Symbol retrieval failed: {}", e)))
     }
@@ -231,9 +248,13 @@ impl Manager {
     ) -> Result<Symbol, LspManagerError> {
         let full_path = get_mount_dir().join(file_path);
         let full_path_str = full_path.to_str().unwrap_or_default();
+        
+        // Get language override if available
+        let language_override = self.get_language_override(file_path);
+        
         match self
             .ast_grep
-            .get_symbol_match_from_position(full_path_str, identifier_position)
+            .get_symbol_match_from_position(full_path_str, identifier_position, language_override)
             .await
         {
             Ok(ast_grep_symbol) => Ok(Symbol::from(ast_grep_symbol)),
@@ -254,9 +275,17 @@ impl Manager {
         }
         let full_path = get_mount_dir().join(file_path);
         let full_path_str = full_path.to_str().unwrap_or_default();
-        let lsp_type = detect_language(full_path_str).map_err(|e| {
-            LspManagerError::InternalError(format!("Language detection failed: {}", e))
-        })?;
+        
+        // Check for language override - convert to None since detect_language_with_override expects Option<&str>
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            let full_path = get_mount_dir().join(file_path);
+            let full_path_str = full_path.to_str().unwrap_or_default();
+            detect_language_with_override(full_path_str, None).map_err(
+                |e| LspManagerError::InternalError(format!("Language detection failed: {}", e)),
+            )?
+        };
 
         let client = self
             .get_client(lsp_type)
@@ -323,9 +352,15 @@ impl Manager {
 
         let full_path = get_mount_dir().join(file_path);
         let full_path_str = full_path.to_str().unwrap_or_default();
-        let lsp_type = detect_language(full_path_str).map_err(|e| {
-            LspManagerError::InternalError(format!("Language detection failed: {}", e))
-        })?;
+        
+        // Check for language override
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            detect_language_with_override(full_path_str, None).map_err(
+                |e| LspManagerError::InternalError(format!("Language detection failed: {}", e)),
+            )?
+        };
         let client = self
             .get_client(lsp_type)
             .ok_or(LspManagerError::LspClientNotFound(lsp_type))?;
@@ -356,9 +391,14 @@ impl Manager {
         let full_path = get_mount_dir().join(file_path);
         let full_path_str = full_path.to_str().unwrap_or_default();
 
-        let lsp_type = detect_language(full_path_str).map_err(|e| {
-            LspManagerError::InternalError(format!("Language detection failed: {}", e))
-        })?;
+        // Check for language override
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            detect_language_with_override(full_path_str, None).map_err(
+                |e| LspManagerError::InternalError(format!("Language detection failed: {}", e)),
+            )?
+        };
 
         // Only Python and TypeScript/JavaScript are currently supported
         match lsp_type {
@@ -369,10 +409,13 @@ impl Manager {
             )),
         }
 
+        // Get language override if available
+        let language_override = self.get_language_override(file_path);
+        
         // Get the symbol and its references
         let (_, references_to_symbols) = match self
             .ast_grep
-            .get_symbol_and_references(full_path_str, &position, full_scan)
+            .get_symbol_and_references(full_path_str, &position, full_scan, language_override)
             .await
         {
             Ok(result) => result,
@@ -421,21 +464,16 @@ impl Manager {
     }
 
     pub async fn list_files(&self) -> Result<Vec<String>, LspManagerError> {
-        let mut files = Vec::new();
+        let mut files = std::collections::HashSet::new();
         for client in self.lsp_clients.values() {
             let mut locked_client = client.lock().await;
-            files.extend(
-                locked_client
-                    .get_workspace_documents()
-                    .list_files()
-                    .await
-                    .iter()
-                    .filter_map(|f| Some(absolute_path_to_relative_path_string(f)))
-                    .collect::<Vec<String>>(),
-            );
+            for file in locked_client.get_workspace_documents().list_files().await {
+                files.insert(absolute_path_to_relative_path_string(&file));
+            }
         }
-        files.sort();
-        Ok(files)
+        let mut files_vec: Vec<String> = files.into_iter().collect();
+        files_vec.sort();
+        Ok(files_vec)
     }
 
     pub async fn read_source_code(
@@ -443,10 +481,18 @@ impl Manager {
         file_path: &str,
         range: Option<Range>,
     ) -> Result<String, LspManagerError> {
-        let client = self.get_client(detect_language(file_path)?).ok_or(
-            LspManagerError::LspClientNotFound(detect_language(file_path)?),
-        )?;
+        // Check for language override
         let full_path = get_mount_dir().join(file_path);
+        let full_path_str = full_path.to_str().unwrap_or(file_path);
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            detect_language_with_override(full_path_str, None)?
+        };
+        
+        let client = self
+            .get_client(lsp_type)
+            .ok_or(LspManagerError::LspClientNotFound(lsp_type))?;
         let mut locked_client = client.lock().await;
         locked_client
             .get_workspace_documents()
@@ -469,9 +515,13 @@ impl Manager {
             return Err(LspManagerError::FileNotFound(file_path.to_string()));
         }
         let full_path_str = full_path.to_str().unwrap_or_default();
+        
+        // Get language override if available
+        let language_override = self.get_language_override(file_path);
+        
         let ast_grep_result = self
             .ast_grep
-            .get_file_identifiers(full_path_str)
+            .get_file_identifiers(full_path_str, language_override)
             .await
             .map_err(|e| {
                 LspManagerError::InternalError(format!("Symbol retrieval failed: {}", e))
