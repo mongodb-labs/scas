@@ -22,7 +22,7 @@ or [on Discord](https://discord.gg/WafeS3jN).
 
 ## Prerequisites
 
-To build lsproxy from source, all you need is docker. But rust + rust-analyzer is recommended for getting lints in your IDE:
+To build lsproxy from source, all you need is docker (including buildx). But rust + rust-analyzer is recommended for getting lints in your IDE:
 
 - [Docker installation instructions](https://docs.docker.com/engine/install/)
 - [Rust installation instructions](https://www.rust-lang.org/tools/install)
