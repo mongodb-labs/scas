@@ -44,6 +44,22 @@ class mcp_server(OpBase):
             stdout: str
             stderr: str
 
+        # Discover enrich-* operations and build the ignore list.
+        # These operations, along with mcp-server itself and the
+        # parse/import/enrich setup operations, are not appropriate
+        # for an agent to run via MCP.
+        ignore_ops = ['mcp-server', 'parse', 'import', 'enrich']
+        try:
+            result = subprocess.run(
+                ['scas', 'listops', '--names-only', 'enrich-'],
+                capture_output=True, text=True,
+            )
+            if result.returncode == 0:
+                ignore_ops.extend(result.stdout.split())
+        except FileNotFoundError:
+            pass
+        os.environ['SCAS_IGNORE_OPS'] = ' '.join(ignore_ops)
+
         # scas "loc" format: filename:line:col or
         # filename:start_line:start_col-end_line:end_col (0-indexed).
         loc_re = re.compile(r'^.+:\d+:\d+(?:-\d+:\d+)?$')
