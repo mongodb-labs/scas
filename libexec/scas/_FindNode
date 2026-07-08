@@ -16,6 +16,77 @@
 
 from scaslib import *
 
+
+def _topo_sort_group(group):
+    """Sort a tied group (same loc.start + loc.end) deepest-first.
+
+    Uses the parent field to walk from the deepest node (the leaf end of
+    the chain) upward toward the shallowest, emitting IDs in that order.
+
+    The deepest node is found via id_set - parent_set: it is the one
+    whose _id is not listed as the parent of any other node in the group.
+    We then walk upward by following each node's parent field until the
+    parent is no longer in id_set (i.e. we've left the group).
+    """
+    if len(group) == 1:
+        return [group[0]["_id"]]
+
+    id_set     = {doc["_id"]    for doc in group}
+    parent_set = {doc["parent"] for doc in group}
+
+    # The deepest node's _id does not appear as any group member's parent.
+    deepest_ids = id_set - parent_set
+    if len(deepest_ids) != 1:
+        # Unexpected structure (cycle or disconnected) — fall back to
+        # the original order so we at least produce some output.
+        return [doc["_id"] for doc in group]
+
+    # Index docs by _id so we can walk up the chain via parent.
+    by_id = {doc["_id"]: doc for doc in group}
+
+    chain = []
+    id = next(iter(deepest_ids))
+    while id in id_set:
+        chain.append(id)
+        id = by_id[id]["parent"]
+
+    # Defensive: emit any nodes not reached (shouldn't occur in a valid tree).
+    chain += list(id_set - set(chain))
+
+    return chain
+
+
+def _same_loc(a, b):
+    """Return True if two docs share identical start and end locations."""
+    return (a["loc"]["start"] == b["loc"]["start"]
+            and a["loc"]["end"]   == b["loc"]["end"])
+
+
+def _sort_by_depth(docs):
+    """Given docs already sorted by (loc.start DESC, loc.end ASC),
+    re-sort any tied groups (same start+end loc) so that deeper nodes
+    (children) come before shallower ones (parents).
+
+    Non-tied nodes are passed through unchanged; _topo_sort_group is
+    called only for groups of size > 1.
+    """
+    if not docs:
+        return []
+
+    ids = []
+    i = 0
+    while i < len(docs):
+        # Find the extent of the current tied group.
+        j = i + 1
+        while j < len(docs) and _same_loc(docs[i], docs[j]):
+            j += 1
+        group = docs[i:j]
+        ids.extend(_topo_sort_group(group))
+        i = j
+
+    return ids
+
+
 @automain(__name__)
 class _FindNode(OpBase):
     def __init__(self):
@@ -29,7 +100,6 @@ class _FindNode(OpBase):
 
     def process_line(self, line):
         # Check if line is an ID (40 hex digits)
-        #print(f'debug line {line}', file=sys.stderr)
         if line == '' or line == '<invalid>':
             print('')
         elif is_id(line):
@@ -44,10 +114,17 @@ class _FindNode(OpBase):
             try:
                 filename, range_part = line.split(':', 1)
                 range_parts = range_part.split('-')
-                if len(range_parts) > 2:
-                    raise ValueError
                 start_line_num, start_col_num = loc_parse(range_parts[0])
-                end_line_num, end_col_num = loc_parse(range_parts[-1])
+                if len(range_parts) == 1:
+                    end_line_num, end_col_num = loc_parse(range_parts[0])
+                    end_col_num += 1
+                elif len(range_parts) == 2:
+                    end_line_num, end_col_num = loc_parse(range_parts[-1])
+                    if end_line_num == start_line_num and end_col_num == start_col_num:
+                        end_col_num += 1
+                else:
+                    # > 2 parts
+                    raise ValueError
 
                 # Query for documents matching the specified conditions
                 query = {
@@ -56,11 +133,16 @@ class _FindNode(OpBase):
                     "loc.end": {"$gte": {"line": end_line_num, "col": end_col_num}}
                 }
 
-                # Sort by "loc.start" descending and "loc.end" ascending
-                cursor = self.collection.find(query, {"_id": 1}).sort([("loc.start", -1), ("loc.end", 1)])
+                # Sort by "loc.start" descending and "loc.end" ascending.
+                # Nodes with strictly nested ranges are already ordered
+                # deepest-first by this sort.  Tied groups (same start+end)
+                # are resolved by _sort_by_depth using the parent field.
+                cursor = self.collection.find(
+                    query,
+                    {"_id": 1, "parent": 1, "loc.start": 1, "loc.end": 1},
+                ).sort([("loc.start", -1), ("loc.end", 1)])
 
-                # Collect the results
-                ids = [str(doc["_id"]) for doc in cursor]
+                ids = _sort_by_depth(list(cursor))
                 print(" ".join(ids) if ids else "")  # Space-separated list of IDs or blank line if no matches
             except ValueError:
                 self.error("Invalid input format, expected 'filename:line:col'", show_help=False)

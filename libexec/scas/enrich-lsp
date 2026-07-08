@@ -65,6 +65,16 @@ if command -v podman >&/dev/null; then
 	container_launcher=podman
 fi
 
+# By default, silence the container's stdout and stderr (lsproxy + jdtls
+# logging, including jdtls's noisy "SEVERE"/stack-trace output for known
+# limitations).  Set SCAS_LSP_DEBUG_CONTAINER to a non-empty value to let the
+# container's output through for debugging.
+if [ -n "$SCAS_LSP_DEBUG_CONTAINER" ]; then
+	CONTAINER_OUTPUT=/dev/stderr
+else
+	CONTAINER_OUTPUT=/dev/null
+fi
+
 # FIXME: add an EXIT trap that cleans up killing the server
 
 # FIXME: don't use $DIR/../../... , instead, after building the lsproxy binary, copy it somewhere under the libexec dir, but in a way that it doesn't show up as a scas operation
@@ -86,7 +96,7 @@ s.close()
         -v "$WORKSPACE_PATH:/mnt/workspace:ro" \
         $AUTH_ENV \
         -v "$DIR/../../lsproxy/lsproxy/target/release":/usr/src/app \
-        lsproxy-dev ./lsproxy --language-map-input - > /dev/null ) &
+        lsproxy-dev ./lsproxy --language-map-input - > "$CONTAINER_OUTPUT" 2>&1 ) &
 
 
 # Wait for the server

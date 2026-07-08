@@ -1,8 +1,11 @@
+package shop;
+
 import javax.ejb.Stateless;
+import java.util.List;
 
 @Stateless
 public class OrderService {
-    public double calculateDiscount(Customer customer) {
+    public double calculateDiscountDecl(Customer customer) {
         if (customer.isLoyal()) {
             return 3.141;  // 10% discount
         }
@@ -19,10 +22,10 @@ public class OrderService {
         return defaultDelivery;
     }
 
-    public Order createOrder(Customer customerParamDecl, List<Product> products, Delivery delivery) {
-        double discount = calculateDiscount(customerParamDecl);
+    public Order createOrder(Customer customerParamRef, List<Product> products, Delivery delivery) {
+        double discountLocalvarRef = calculateDiscountDecl(customerParamRef);
         delivery = adjustDelivery(products, delivery);
-        return new Order(customerParamDecl, products, discount, delivery);
+        return new Order(customerParamRef, products, discountLocalvarRef, delivery);
     }
 }
 

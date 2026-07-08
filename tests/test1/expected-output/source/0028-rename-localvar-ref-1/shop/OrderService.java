@@ -1,4 +1,7 @@
+package shop;
+
 import javax.ejb.Stateless;
+import java.util.List;
 
 @Stateless
 public class OrderService {
@@ -19,10 +22,10 @@ public class OrderService {
         return defaultDelivery;
     }
 
-    public Order createOrder(Customer customer, List<Product> products, Delivery delivery) {
-        double discount = calculateDiscount(customer);
+    public Order createOrder(Customer customerParamRef, List<Product> products, Delivery delivery) {
+        double discountLocalvarRef = calculateDiscount(customerParamRef);
         delivery = adjustDelivery(products, delivery);
-        return new Order(customer, products, discount, delivery);
+        return new Order(customerParamRef, products, discountLocalvarRef, delivery);
     }
 }
 

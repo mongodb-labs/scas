@@ -39,33 +39,47 @@ bad=$'\e[1;37;41m'
 stdout=$'\e[33;40m'
 stderr=$'\e[1;33;40m'
 time=$'\e[1;36;40m'
+pluscolor=$bold
 reset=$'\e[0m'
+
+plus="$pluscolor+$reset"
 
 TIMEFORMAT="${time}time %3lR${reset}"
 
-#MAX_JOBS=1
-#MAX_JOBS=3
-MAX_JOBS=6
+MAX_JOBS="${MAX_JOBS:-6}"
 
 
-function prefix {
-    awk -v prefix="$*" '{printf("%s %s\n", prefix, $0)}'
-}
+function prefixer {
+    local prefix1="$1"
+    local fifo1="$2"
+    local prefix2="$3"
+    local fifo2="$4"
 
-function prefix_stdout {
-    prefix "$stdout$*$reset"
-}
+    # Use a temp fifo to merge both input streams
+    local fifo_dir="$(mktemp -d)"
+    local merge="$fifo_dir/merge"
+    mkfifo "$merge"
+    trap 'rm -rf "$fifo_dir"' EXIT
 
-function prefix_stderr {
-    prefix "$stderr$*$reset" 1>&2
+    # Feed both FIFOs into the merge fifo, tagging lines with '1:' or '2:'
+    { while IFS= read -r line; do printf '1:%s\n' "$line"; done < "$fifo1"; } >> "$merge" &
+    { while IFS= read -r line; do printf '2:%s\n' "$line"; done < "$fifo2"; } >> "$merge" &
+
+    # Read merged stream and apply the appropriate prefix
+    while IFS= read -r tagged; do
+        local tag="${tagged:0:2}"
+        local rest="${tagged:2}"
+        case "$tag" in
+            1:) printf '%s%s\n' "$prefix1" "$rest" ;;
+            2:) printf '%s%s\n' "$prefix2" "$rest" ;;
+        esac
+    done < "$merge"
 }
 
 function run_job {
     local dir="$1"; shift
 
     local t="${dir#tests/}"
-
-    exec > >(prefix_stdout "$t") 2> >(prefix_stderr "$t")
 
     local input_source_dir="$dir/input/source"
     local input_operations_dir="$dir/input/operations"
@@ -78,7 +92,17 @@ function run_job {
 
     local coll="test_$t"
 
-    time (
+    local fifo_dir="$(mktemp -d)"
+    trap 'rm -rf "$fifo_dir"; exit $rc' EXIT
+    local fifo_stdout="$fifo_dir/stdout" fifo_stderr="$fifo_dir/stderr"
+    mkfifo "$fifo_stdout" "$fifo_stderr"
+    prefixer "$stdout$t$reset  " "$fifo_stdout" "$stderr$t$reset! " "$fifo_stderr" &
+    local _fd_stdout _fd_stderr
+    exec {_fd_stdout}>&1 {_fd_stderr}>&2 1>"$fifo_stdout" 2>"$fifo_stderr"
+    rm -rf "$fifo_dir"
+
+    local _job_start=$EPOCHREALTIME
+    (
 		set -e
 
 		echo "${bold}START${reset}"
@@ -86,39 +110,39 @@ function run_job {
 		rm -rf "$output_dir"
 		mkdir -p "$output_dir" "$output_source_dir" "$output_operations_dir"
 
-		echo + scas --coll "$coll"
+		echo $plus scas --coll "$coll"
 		scas --coll "$coll"
 
 		# Make import be able to read from stdin, so we can just pipe parse into import.
 		# Except that being able to inspect the parsed json could be useful for debugging.
 		# Also we can use process redirection <(...) anyway.
 		# So just do both approaches here, and make sure they both work.
-		echo '+ scas import <(scas parse '"$input_source_dir"')'
+		echo $plus 'scas import <(scas parse '"$input_source_dir"')'
 		scas import <(scas parse "$input_source_dir")
-		echo + scas enrich "$input_source_dir"
+		echo $plus scas enrich "$input_source_dir"
 		scas enrich "$input_source_dir"
-		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
+		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
 		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
 
-		echo + scas parse "$input_source_dir" "$output_dir/parsed.json"
+		echo $plus scas parse "$input_source_dir" "$output_dir/parsed.json"
 		scas parse "$input_source_dir" "$output_dir/parsed.json"
-		echo + scas import "$output_dir/parsed.json"
+		echo $plus scas import "$output_dir/parsed.json"
 		scas import "$output_dir/parsed.json"
-		echo + scas enrich "$input_source_dir"
+		echo $plus scas enrich "$input_source_dir"
 		scas enrich "$input_source_dir"
-		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
+		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
 		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
 
-		echo + git --no-pager diff --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
-		git --no-pager diff --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
+		echo $plus git --no-pager diff --color=always --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
+		git --no-pager diff --color=always --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
 
 		# make sure that enriching again is idempotent
-		echo + scas enrich "$input_source_dir"
+		echo $plus scas enrich "$input_source_dir"
 		scas enrich "$input_source_dir"
-		echo + mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
+		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
 		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
-		echo + git --no-pager diff --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
-		git --no-pager diff --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
+		echo $plus git --no-pager diff --color=always --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
+		git --no-pager diff --color=always --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
 
 
 		# FIXME: foreach node N, foreach node R in N.refs, check that N._id is present in R.decls
@@ -128,16 +152,16 @@ function run_job {
 
 		local current_expected_source_dir="$input_source_dir"
 
-		echo + scas regenerate --locs --files "$output_dir/roundtrip"
+		echo $plus scas regenerate --locs --files "$output_dir/roundtrip"
 		scas regenerate --locs --files "$output_dir/roundtrip"
-		echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
-		git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		echo $plus git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
 
 		# confirm that re-running regenerate, is idempotent
-		echo + scas regenerate --locs --files "$output_dir/roundtrip"
+		echo $plus scas regenerate --locs --files "$output_dir/roundtrip"
 		scas regenerate --locs --files "$output_dir/roundtrip"
-		echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
-		git --no-pager diff --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		echo $plus git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
+		git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_dir/roundtrip"
 
 		if [ -d "$input_operations_dir" -a -d "$expected_operations_dir" ]; then
 			shopt -s nullglob
@@ -149,7 +173,7 @@ function run_job {
 
 				# run the operation and check its output
 				local op_failed=n
-				echo + bash "$op_file" '>' "$op_output_file"
+				echo $plus bash "$op_file" '>' "$op_output_file"
 				if bash "$op_file" > "$op_output_file"; then
 					: # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
 				else
@@ -165,30 +189,58 @@ function run_job {
 						exit 1
 					fi
 				else
-					echo + git --no-pager diff --no-index "$op_expected_output_file" "$op_output_file"
-					git --no-pager diff --no-index "$op_expected_output_file" "$op_output_file"
+					echo $plus git --no-pager diff --color=always --no-index "$op_expected_output_file" "$op_output_file"
+					git --no-pager diff --color=always --no-index "$op_expected_output_file" "$op_output_file"
 				fi
 				if [ "$op_failed" = y ]; then
 					exit 1
 				fi
 
 				# regenerate the source files and compare
-				echo + scas regenerate --locs --files "$output_source_dir/$op_name"
+				echo $plus scas regenerate --locs --files "$output_source_dir/$op_name"
 				scas regenerate --locs --files "$output_source_dir/$op_name"
 				if [ -d "$op_expected_source_dir" ]; then
 					local current_expected_source_dir="$op_expected_source_dir"
 				fi
-				echo + git --no-pager diff --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
-				git --no-pager diff --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
+				echo $plus git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
+				git --no-pager diff --color=always --no-index "$current_expected_source_dir" "$output_source_dir/$op_name"
 			done
 		fi
     )
     local rc=$?
+
+    exec 1>&$_fd_stdout 2>&$_fd_stderr {_fd_stdout}>&- {_fd_stderr}>&-
+    wait
+
+    local fifo_dir="$(mktemp -d)"
+    trap 'rm -rf "$fifo_dir"; exit $rc' EXIT
+    local fifo_stdout="$fifo_dir/stdout" fifo_stderr="$fifo_dir/stderr"
+    mkfifo "$fifo_stdout" "$fifo_stderr"
+    prefixer "$stdout$t$reset  " "$fifo_stdout" "$stderr$t$reset! " "$fifo_stderr" &
+    local _fd_stdout _fd_stderr
+    exec {_fd_stdout}>&1 {_fd_stderr}>&2 1>"$fifo_stdout" 2>"$fifo_stderr"
+    rm -rf "$fifo_dir"
+
+    local _job_end=$EPOCHREALTIME
+    local _start_s=${_job_start%.*}  _start_f=${_job_start#*.}
+    local   _end_s=${_job_end%.*}      _end_f=${_job_end#*.}
+    local _s=$(( _end_s - _start_s ))
+    local _f=$(( 10#$_end_f - 10#$_start_f ))
+    if (( _f < 0 )); then (( _s-- )); (( _f += 1000000 )); fi
+    local _m=$(( _s / 60 ))
+    _s=$(( _s % 60 ))
+    _f=$(( _f / 1000 ))
+    printf "${time}time %dm%02d.%03ds${reset}\n" "$_m" "$_s" "$_f"
+
     if [ $rc -ne 0 ]; then
-        echo "${bad}*** FAILED ***${reset}"
+        echo "${bad}*** FAILED ***${reset}" 1>&2
     else
         echo "${good}SUCCESS${reset}"
     fi
+
+    exec 1>&$_fd_stdout 2>&$_fd_stderr {_fd_stdout}>&- {_fd_stderr}>&-
+    wait
+
     return $rc
 }
 
@@ -234,8 +286,10 @@ done
 
 if [ $failures -eq 0 ]; then
     rescolor="$good"
+    rc=0
 else
     rescolor="$bad"
+    rc=1
 fi
 echo
 echo "${rescolor}RESULT: $failures FAILURES${reset}"
@@ -243,3 +297,4 @@ echo
 
 }
 
+exit $rc

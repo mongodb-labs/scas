@@ -1,10 +1,13 @@
+package shop;
+
 import javax.ejb.Stateless;
+import java.util.List;
 
 @Stateless
 public class OrderService {
     public double calculateDiscount(Customer customer) {
         if (customer.isLoyal()) {
-            return 1234.5678;  // 10% discount
+            return 0.1;  // 10% discount
         }
         if (customer.numOrders() == 0) {
             return 0.05;  // 5% discount for new customers

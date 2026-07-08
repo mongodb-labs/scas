@@ -50,12 +50,19 @@ if _DIR not in sys.path:
 
 import pymongo
 
+# TEMPORARY DEBUG: when SCAS_LSP_DEBUG_REFS is set, every find_references call is
+# logged together with the query loc and each returned reference loc.  Used to
+# diagnose why jdtls omits some call-site references.  No effect on enrichment.
+_DEBUG_REFS = bool(os.environ.get("SCAS_LSP_DEBUG_REFS"))
+
 from scaslib import OpChain
 from lsproxy_sdk import (
     DocumentSymbolsResponse,
+    FilePosition,
     Lsproxy,
     GetReferencesRequest,
     LspSymbol,
+    Position,
 )
 
 
@@ -83,6 +90,7 @@ DECL_TYPES_BY_KIND: dict[str, list[str]] = {
         "method_definition",              # JS/TS
         "method",                         # Ruby
         "singleton_method",               # Ruby
+        "constructor_declaration",        # Java, C# (documentSymbol reports constructors as "method")
     ],
     "class": [
         "class_declaration",              # Java, C#, PHP, JS/TS
@@ -120,12 +128,30 @@ DECL_TYPES_BY_KIND: dict[str, list[str]] = {
     ],
     "module": [
         "module",                         # Ruby
+        "package_declaration",            # Java (documentSymbol reports the package as "module")
     ],
     "variable": [
         "variable_declarator",            # JS/TS, C#
         "assignment",                     # Python (module-level)
         "assignment_expression",          # JS/TS
         "lexical_declaration",            # JS/TS
+    ],
+    # Parameters and local variables (from semantic tokens).  The semtok loc
+    # lands on the name identifier, and _FindNode returns nodes deepest-first.
+    # These node-type lists are kind-specific to match the legacy Spoon
+    # enricher's node selection exactly:
+    #   - A parameter declaration is kept on the "identifier" itself (a
+    #     formal_parameter wraps the identifier directly, with no
+    #     variable_declarator container).
+    #   - A local-variable declaration is kept on the "variable_declarator"
+    #     container, not the inner identifier.  Omitting "identifier" here lets
+    #     _FindNode's deepest-first ordering skip the identifier and select the
+    #     enclosing variable_declarator.
+    "parameter": [
+        "identifier",
+    ],
+    "local_variable": [
+        "variable_declarator",
     ],
     "field": [
         "field_declaration",              # C#
@@ -134,6 +160,7 @@ DECL_TYPES_BY_KIND: dict[str, list[str]] = {
     "property": [
         "property_declaration",           # C#
         "property_element",               # PHP
+        "variable_declarator",            # Java
     ],
     "global": [
         "global_declaration",             # PHP
@@ -153,7 +180,45 @@ REF_TYPES: list[str] = [
     "shorthand_property_identifier_pattern",
     "name",      # PHP
     "constant",  # Ruby
+    # Constructor references: jdtls (and similar) report a constructor reference
+    # at the whole `new X(...)` expression, starting at the `new` keyword, rather
+    # than at an identifier token.  Because _FindNode returns nodes deepest-first,
+    # this only matches when no identifier-type node exists at the position (i.e.
+    # exactly the constructor-reference case), so normal references are unaffected.
+    "object_creation_expression",  # Java (constructor reference)
 ]
+
+# Reference node types keyed by the *declaration's* kind.  The language server
+# reports a reference at the name token; the appropriate tree-sitter node to
+# record as the reference depends on what kind of declaration is being
+# referenced, mirroring the legacy Spoon enricher's model-driven choice:
+#
+#   - A reference to a method/function is a call expression, so the reference is
+#     recorded on the enclosing call node (e.g. Java's "method_invocation"),
+#     not the bare method-name identifier.  Because _FindNode returns nodes
+#     deepest-first and the name identifier is excluded from this list, the
+#     ascent selects the enclosing call node.
+#
+# Kinds not listed here fall back to the generic REF_TYPES (identifier-like leaf
+# nodes, plus object_creation_expression for constructor references), which is
+# correct for variables, parameters, fields, classes/types, etc.
+REF_TYPES_BY_KIND: dict[str, list[str]] = {
+    "method": [
+        "method_invocation",          # Java
+        "call_expression",            # JS/TS, C, Rust, Go
+        "method_call_expression",     # PHP
+        "function_call_expression",   # PHP
+        "call",                       # Python, Ruby
+        "invocation_expression",      # C#
+    ],
+    "function": [
+        "call_expression",            # JS/TS, C, Rust, Go
+        "function_call_expression",   # PHP
+        "call",                       # Python, Ruby
+        "invocation_expression",      # C#
+        "method_invocation",          # Java (static/imported)
+    ],
+}
 
 
 def decl_types_for_kind(kind: str) -> list[str]:
@@ -161,6 +226,66 @@ def decl_types_for_kind(kind: str) -> list[str]:
     for a given lsproxy symbol kind.  Falls back to REF_TYPES (identifier-like
     leaf nodes) when the kind is unknown."""
     return DECL_TYPES_BY_KIND.get(kind, REF_TYPES)
+
+
+def ref_types_for_kind(kind: str) -> list[str]:
+    """Return the list of acceptable tree-sitter reference node types for a
+    reference to a declaration of the given kind.  Falls back to the generic
+    REF_TYPES (identifier-like leaf nodes) for kinds not listed."""
+    return REF_TYPES_BY_KIND.get(kind, REF_TYPES)
+
+
+# ---------------------------------------------------------------------------
+# Semantic-token → declaration handling (Phase 3, primary mechanism)
+# ---------------------------------------------------------------------------
+
+# Maps a semantic-token type string to the lsproxy symbol "kind" vocabulary so
+# that the shared decl_types_for_kind() machinery can be reused for
+# semtok-derived declarations.  Token types not listed here fall through to
+# decl_types_for_kind()'s default (REF_TYPES).
+SEMTOK_TYPE_TO_KIND: dict[str, str] = {
+    "class": "class",
+    "interface": "interface",
+    "method": "method",
+    "function": "function",
+    "enum": "enum",
+    "enumMember": "enum",
+    "struct": "struct",
+    "namespace": "module",
+    "type": "type",
+    "typeParameter": "type",
+    "property": "property",
+    "parameter": "parameter",
+    "variable": "local_variable",
+}
+
+
+def _is_semtok_declaration(token) -> bool:
+    """Return True if a decoded semantic token denotes a declaration that should
+    be enriched (treated like a Phase 1/2 declaration).
+
+    A token is a declaration if it carries the 'declaration' modifier, or if it
+    matches one of the special-case rules below (e.g. a Java package clause,
+    which the language server reports as a 'namespace' token *without* the
+    'declaration' modifier).
+    """
+    if "declaration" in token.token_modifiers:
+        return True
+
+    # Special-case rules: (predicate over the token) -> treat as a declaration.
+    special_cases = (
+        # Package/namespace clause (not an import).  jdtls reports the package
+        # name as a 'namespace' token with no 'declaration' modifier.  Import
+        # references carry the 'importDeclaration' modifier, which we exclude.
+        lambda t: t.token_type == "namespace"
+        and "importDeclaration" not in t.token_modifiers,
+    )
+    return any(rule(token) for rule in special_cases)
+
+
+def semtok_kind_for_type(token_type: str) -> str:
+    """Map a semantic-token type to an lsproxy symbol kind for decl lookup."""
+    return SEMTOK_TYPE_TO_KIND.get(token_type, token_type)
 
 
 def flatten_lsp_symbols(
@@ -206,55 +331,317 @@ def find_nodes(loc: str, *node_types: str) -> list[str]:
     return [nid for nid in result if nid]
 
 
+def _resolve_locs_grouped(
+    locs_with_types: "list[tuple[str, tuple[str, ...]]]",
+) -> "dict[str, list[str]]":
+    """Batch-resolve many locs to node ids in as few `scas` invocations as
+    possible.
+
+    *locs_with_types* is a list of (loc, node_types) pairs.  Locs that share the
+    same node_types tuple are resolved together in a single
+    `_FindNode | _FirstMatchingNode` pipeline (one pair of subprocesses per
+    distinct node_types group), instead of one pipeline per loc.
+
+    Returns a {loc: [node_ids]} map.  A loc that matched no node maps to an
+    empty list.  Relies on _FindNode / _FirstMatchingNode being line-wise and
+    order-preserving (one output line per input loc line).
+    """
+    # Group unique locs by their node_types tuple.
+    groups: "dict[tuple[str, ...], list[str]]" = {}
+    for loc, types in locs_with_types:
+        bucket = groups.setdefault(tuple(types), [])
+        if loc not in bucket:
+            bucket.append(loc)
+
+    loc_to_ids: "dict[str, list[str]]" = {}
+    for types, locs in groups.items():
+        result = (
+            OpChain()
+            .input("\n".join(locs))
+            .op("_FindNode")
+            .op("_FirstMatchingNode", "type", *types)
+            .as_string()
+        )
+        # The pipeline emits one line per input loc, each terminated by '\n'
+        # (a no-match loc emits an empty line).  Drop exactly the single
+        # trailing newline terminator before splitting so that interior/final
+        # empty (no-match) lines are preserved and the line count matches the
+        # input loc count.
+        if result.endswith("\n"):
+            result = result[:-1]
+        lines = result.split("\n") if result != "" else [""] * len(locs)
+        if len(lines) != len(locs):
+            raise RuntimeError(
+                f"enrich-lsp: batched node resolution returned "
+                f"{len(lines)} lines for {len(locs)} locs "
+                f"(types={types!r}); line-wise correspondence broken"
+            )
+        for loc, line in zip(locs, lines):
+            loc_to_ids[loc] = [nid for nid in line.split() if nid]
+
+    return loc_to_ids
+
+
+def _identifier_pos_in_node(node_id: str):
+    """Return the (line, col) start position of the first identifier descendant
+    of *node_id* (breadth-first, leftmost), or None if there is none.
+
+    Used as a fallback when the LSP reports a symbol position that does not land
+    on an identifier token (e.g. jdtls reports a Java package symbol at the
+    'package' keyword rather than at the package-name identifier).  We use the
+    SCAS tree itself to locate the identifier within the declaration node.
+    """
+    fields = (
+        OpChain()
+        .input(node_id)
+        .op("_BFSChildren")
+        .op("_FirstMatchingNode", "type", "identifier")
+        .op("_GetFields", "--text", "loc.start.line", "loc.start.col")
+        .getLine(0)
+    )
+    if not fields or len(fields) < 2:
+        return None
+    return int(fields[0]), int(fields[1])
+
+
+# Substring identifying the known jdtls (eclipse.jdt.core) crash on
+# find_references for a Java lambda parameter with an inferred type.  See
+# eclipse.jdt.core issues #2934 / #3263: SelectionRequestor.acceptLocalVariable
+# dereferences a null binding.type during code selection.  Not fixed in any
+# released/snapshot jdtls and unaffected by the JDK choice.
+_INFERRED_PARAM_ERROR_SUBSTR = 'because "binding.type" is null'
+
+
+def _node_within_inferred_parameters(node_id: str) -> bool:
+    """Return True if *node_id* is itself, or has an ancestor that is, an
+    `inferred_parameters` node (a Java lambda parameter list with inferred
+    types, e.g. `(n) -> ...`)."""
+    match = (
+        OpChain()
+        .input(node_id)
+        .op("_GetPathToRoot")
+        .op("_FirstMatchingNode", "type", "inferred_parameters")
+        .flattened()
+    )
+    return any(nid for nid in match)
+
+
+def _is_known_inferred_param_failure(exc: Exception, decl_id: str) -> bool:
+    """Classify a find_references failure as the known jdtls inferred-lambda-
+    parameter crash.  True if EITHER the server's error body contains the
+    binding.type-null message, OR the declaration node sits within an
+    `inferred_parameters` node.  Best-effort and never raises."""
+    # (a) message substring (the jdtls text travels in the 500 response body,
+    # not in str(exc), which is httpx's generic status message).
+    try:
+        response = getattr(exc, "response", None)
+        if response is not None:
+            body = response.text
+            if body and _INFERRED_PARAM_ERROR_SUBSTR in body:
+                return True
+    except Exception:
+        pass
+
+    # (b) structural: declaration node within an inferred_parameters node.
+    try:
+        if _node_within_inferred_parameters(decl_id):
+            return True
+    except Exception:
+        pass
+
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Main enrichment logic
 # ---------------------------------------------------------------------------
 
-def _process_symbol(
+def _fetch_references(
     kind: str,
     fp: "FilePosition",
+    decl_loc: str,
+    decl_ids: "list[str]",
     client: Lsproxy,
-    bulk_ops: list,
     stats: dict,
     phase: str,
-) -> "str | None":
-    """Look up the declaration node and all its references, appending MongoDB
-    bulk-write ops.  Shared by both Phase 1 and Phase 2.
-
-    Returns the decl_loc string if the declaration was successfully found (so
-    the caller can record it in seen_decl_locs), or None otherwise.
-    """
-    decl_loc = make_loc(fp.path, fp.position.line, fp.position.character)
-    d_types = decl_types_for_kind(kind)
-
-    decl_ids = find_nodes(decl_loc, *d_types)
-    if not decl_ids:
-        print(
-            f"enrich-lsp: WARNING: ({phase}) no AST node found for declaration "
-            f"{kind!r} at {decl_loc!r}",
-            file=sys.stderr,
-        )
-        stats[f"decl_missing_{phase}"] += 1
-        return None
-
+) -> "list | None":
+    """Call find_references for a declaration whose node id(s) are already
+    resolved, handling the known-jdtls-limitation skip and the
+    identifier-descendant retry.  Returns the list of reference FilePositions,
+    or None if the declaration should be skipped (skip/error already recorded
+    in stats)."""
     try:
         refs_resp = client.find_references(
             GetReferencesRequest(identifier_position=fp)
         )
     except Exception as exc:
+        # Known jdtls limitation: find_references crashes on Java lambda
+        # parameters with inferred types.  Treat as a skip, not an error, and
+        # don't bother retrying (the retry re-queries the same crashing spot).
+        if _is_known_inferred_param_failure(exc, decl_ids[0]):
+            print(
+                f"enrich-lsp: NOTE: ({phase}) skipping find_references for "
+                f"{decl_loc!r}: known jdtls limitation (inferred-type lambda "
+                f"parameter; binding.type is null)",
+                file=sys.stderr,
+            )
+            stats["skipped"] += 1
+            return None
+
+        # The LSP may report a symbol position that does not land on an
+        # identifier (e.g. jdtls reports a Java package symbol at the
+        # 'package' keyword).  Fall back to the first identifier descendant
+        # of the declaration node, found via the SCAS tree, and retry once.
+        ident_pos = _identifier_pos_in_node(decl_ids[0])
+        if ident_pos is None:
+            print(
+                f"enrich-lsp: WARNING: ({phase}) find_references failed for "
+                f"{decl_loc!r} and no identifier found within the declaration "
+                f"node to retry with: {exc}",
+                file=sys.stderr,
+            )
+            stats["errors"] += 1
+            return None
+
+        ident_line, ident_col = ident_pos
+        retry_fp = FilePosition(
+            path=fp.path,
+            position=Position(line=ident_line, character=ident_col),
+        )
+        try:
+            refs_resp = client.find_references(
+                GetReferencesRequest(identifier_position=retry_fp)
+            )
+        except Exception as exc2:
+            if _is_known_inferred_param_failure(exc2, decl_ids[0]):
+                print(
+                    f"enrich-lsp: NOTE: ({phase}) skipping find_references for "
+                    f"{decl_loc!r}: known jdtls limitation (inferred-type lambda "
+                    f"parameter; binding.type is null)",
+                    file=sys.stderr,
+                )
+                stats["skipped"] += 1
+                return None
+            print(
+                f"enrich-lsp: WARNING: ({phase}) find_references failed for "
+                f"{decl_loc!r} (also failed retry at "
+                f"{make_loc(fp.path, ident_line, ident_col)!r}): {exc2}",
+                file=sys.stderr,
+            )
+            stats["errors"] += 1
+            return None
+
+    if _DEBUG_REFS:
+        ref_locs = [
+            make_loc(r.path, r.position.line, r.position.character)
+            for r in refs_resp.references
+        ]
         print(
-            f"enrich-lsp: WARNING: ({phase}) find_references failed for "
-            f"{decl_loc!r}: {exc}",
+            f"enrich-lsp: REFS: ({phase}) kind={kind!r} query="
+            f"{make_loc(fp.path, fp.position.line, fp.position.character)!r} "
+            f"num_refs={len(ref_locs)} refs={ref_locs}",
             file=sys.stderr,
         )
-        stats["errors"] += 1
-        return None
 
-    for ref_fp in refs_resp.references:
-        stats[f"refs_{phase}"] += 1
-        ref_loc = make_loc(ref_fp.path, ref_fp.position.line, ref_fp.position.character)
+    return refs_resp.references
 
-        ref_ids = find_nodes(ref_loc, *REF_TYPES)
+
+def _process_phase(
+    client: Lsproxy,
+    phase: str,
+    symbols: "list[tuple[str, FilePosition]]",
+    bulk_ops: list,
+    stats: dict,
+    seen_decl_locs: set,
+) -> None:
+    """Enrich all (kind, fp) declaration symbols for a single phase, batching
+    the loc->id lookups.
+
+    Three batched sub-steps (mirroring the legacy Spoon enricher's batching):
+      1. resolve all declaration locs in grouped _FindNode pipelines;
+      2. per resolved declaration, call find_references (HTTP) and collect
+         link-intentions + reference locs;
+      3. resolve all reference locs in grouped pipelines, then link.
+
+    Symbols whose declaration loc is already in *seen_decl_locs* are skipped;
+    successfully-resolved decl locs are added to it (so a later phase only
+    handles what earlier phases missed).
+    """
+    # --- step 1: batch-resolve declaration locs ------------------------------
+    # Skip locs already handled by an earlier phase, and process each decl loc
+    # at most once within this phase (the first occurrence wins, matching the
+    # original per-symbol seen_decl_locs dedup).
+    decl_requests: "list[tuple[str, tuple[str, ...]]]" = []
+    pending_locs: set = set()
+    pending: "list[tuple[str, FilePosition, str]]" = []  # (kind, fp, decl_loc)
+    for kind, fp in symbols:
+        decl_loc = make_loc(fp.path, fp.position.line, fp.position.character)
+        if decl_loc in seen_decl_locs or decl_loc in pending_locs:
+            continue
+        pending_locs.add(decl_loc)
+        stats[f"symbols_{phase}"] += 1
+        pending.append((kind, fp, decl_loc))
+        decl_requests.append((decl_loc, tuple(decl_types_for_kind(kind))))
+
+    if not pending:
+        return
+
+    decl_id_map = _resolve_locs_grouped(decl_requests)
+
+    # --- step 2: per-declaration find_references + collect link-intentions ----
+    # link_intentions: list of (decl_ids, kind, ref_loc)
+    link_intentions: "list[tuple[list[str], str, str]]" = []
+    ref_requests: "list[tuple[str, tuple[str, ...]]]" = []
+    ref_seen_in_request: set = set()
+
+    for kind, fp, decl_loc in pending:
+        decl_ids = decl_id_map.get(decl_loc, [])
+        if not decl_ids:
+            print(
+                f"enrich-lsp: WARNING: ({phase}) no AST node found for declaration "
+                f"{kind!r} at {decl_loc!r}",
+                file=sys.stderr,
+            )
+            stats[f"decl_missing_{phase}"] += 1
+            continue
+
+        references = _fetch_references(
+            kind, fp, decl_loc, decl_ids, client, stats, phase
+        )
+        if references is None:
+            continue
+
+        # Declaration resolved successfully -> a later phase should skip it.
+        seen_decl_locs.add(decl_loc)
+
+        r_types = tuple(ref_types_for_kind(kind))
+        for ref_fp in references:
+            # Skip the self-reference at the declaration's own name loc.  A node
+            # can never declare/reference itself.  Loc-based (not id-based)
+            # because the decl node and the node at the self-reference loc may
+            # differ in id but share the loc (e.g. a local variable: decl is the
+            # variable_declarator, self-reference resolves to the identifier).
+            if (
+                ref_fp.path == fp.path
+                and ref_fp.position.line == fp.position.line
+                and ref_fp.position.character == fp.position.character
+            ):
+                continue
+
+            stats[f"refs_{phase}"] += 1
+            ref_loc = make_loc(
+                ref_fp.path, ref_fp.position.line, ref_fp.position.character
+            )
+            link_intentions.append((decl_ids, kind, ref_loc))
+            if (ref_loc, r_types) not in ref_seen_in_request:
+                ref_seen_in_request.add((ref_loc, r_types))
+                ref_requests.append((ref_loc, r_types))
+
+    # --- step 3: batch-resolve reference locs, then link ----------------------
+    ref_id_map = _resolve_locs_grouped(ref_requests)
+
+    for decl_ids, kind, ref_loc in link_intentions:
+        ref_ids = ref_id_map.get(ref_loc, [])
         if not ref_ids:
             print(
                 f"enrich-lsp: WARNING: ({phase}) no AST node found for reference "
@@ -266,6 +653,9 @@ def _process_symbol(
 
         for decl_id in decl_ids:
             for ref_id in ref_ids:
+                # Defense-in-depth: a node can never declare/reference itself.
+                if ref_id == decl_id:
+                    continue
                 stats["pairs"] += 1
                 bulk_ops.append(
                     pymongo.UpdateOne(
@@ -280,7 +670,90 @@ def _process_symbol(
                     )
                 )
 
-    return decl_loc
+
+def _enumerate_semtok_file(
+    client: Lsproxy,
+    file_path: str,
+    stats: dict,
+) -> "tuple[bool, list[tuple[str, FilePosition]]]":
+    """Enumerate the declaration symbols for a file via semantic tokens.
+
+    Returns (handled, symbols) where *handled* is True if semantic tokens were
+    available (so the file is owned by the semtok phase), or False if the
+    language server returned no semantic tokens (missing/broken semtok support,
+    or a genuinely empty file), in which case the caller should fall back to the
+    Phase 1/2 mechanism.  *symbols* is the list of (kind, fp) declarations.
+    """
+    try:
+        resp = client.semantic_tokens_in_file(file_path)
+    except Exception as exc:
+        print(
+            f"enrich-lsp: WARNING: semantic_tokens_in_file failed for "
+            f"{file_path!r}: {exc}",
+            file=sys.stderr,
+        )
+        return False, []
+
+    tokens = resp.tokens
+    if not tokens:
+        # No semantic tokens: treat as unsupported and let the caller fall back.
+        return False, []
+
+    symbols: "list[tuple[str, FilePosition]]" = []
+    for token in tokens:
+        if not _is_semtok_declaration(token):
+            continue
+        kind = semtok_kind_for_type(token.token_type)
+        fp = FilePosition(
+            path=file_path,
+            position=Position(line=token.line, character=token.character),
+        )
+        symbols.append((kind, fp))
+
+    return True, symbols
+
+
+def _enumerate_p1_file(
+    client: Lsproxy,
+    file_path: str,
+    stats: dict,
+) -> "list[tuple[str, FilePosition]]":
+    """Enumerate Phase 1 declaration symbols for a file: definitions_in_file()
+    (ast-grep)."""
+    try:
+        symbols = client.definitions_in_file(file_path)
+    except Exception as exc:
+        print(
+            f"enrich-lsp: WARNING: definitions_in_file failed for "
+            f"{file_path!r}: {exc}",
+            file=sys.stderr,
+        )
+        stats["errors"] += 1
+        return []
+
+    return [(symbol.kind, symbol.identifier_position) for symbol in symbols]
+
+
+def _enumerate_p2_file(
+    client: Lsproxy,
+    file_path: str,
+    stats: dict,
+) -> "list[tuple[str, FilePosition]]":
+    """Enumerate Phase 2 declaration symbols for a file:
+    document_symbols_in_file() (LSP), catching nested symbols (methods inside
+    classes etc.) missed by Phase 1."""
+    try:
+        doc_sym_resp = client.document_symbols_in_file(file_path)
+    except Exception as exc:
+        print(
+            f"enrich-lsp: WARNING: document_symbols_in_file failed for "
+            f"{file_path!r}: {exc}",
+            file=sys.stderr,
+        )
+        stats["errors"] += 1
+        return []
+
+    return list(flatten_lsp_symbols(doc_sym_resp.symbols))
 
 
 def enrich(client: Lsproxy, collection) -> None:
@@ -288,76 +761,64 @@ def enrich(client: Lsproxy, collection) -> None:
 
     stats = {
         "files": len(files),
-        # Phase 1 (definitions_in_file)
+        # Primary: semantic tokens
+        "semtok_files": 0,
+        "fallback_files": 0,
+        "symbols_semtok": 0,
+        "decl_missing_semtok": 0,
+        "refs_semtok": 0,
+        "ref_missing_semtok": 0,
+        # Fallback Phase 1 (definitions_in_file)
         "symbols_p1": 0,
         "decl_missing_p1": 0,
         "refs_p1": 0,
         "ref_missing_p1": 0,
-        # Phase 2 (document_symbols_in_file)
+        # Fallback Phase 2 (document_symbols_in_file)
         "symbols_p2": 0,
         "decl_missing_p2": 0,
         "refs_p2": 0,
         "ref_missing_p2": 0,
         # Combined
         "pairs": 0,
+        "skipped": 0,
         "errors": 0,
     }
 
     bulk_ops: list = []
 
-    # Tracks decl locs successfully processed in Phase 1 so Phase 2 can skip
-    # them and only handle symbols that Phase 1 missed.
+    # Tracks decl locs successfully processed so later phases skip them and only
+    # handle symbols that earlier phases missed.
     seen_decl_locs: set[str] = set()
 
     # -------------------------------------------------------------------------
-    # Phase 1: definitions_in_file() — top-level symbols via ast-grep
+    # Enumerate declaration symbols per file.  The primary mechanism is semantic
+    # tokens; a file that yields no semantic tokens (missing/broken semtok
+    # support, or a genuinely empty file) falls back to the Phase 1 + Phase 2
+    # mechanism for that file only.  Loc->id resolution and find_references are
+    # done in a later batched pass (see _process_phase), not here.
     # -------------------------------------------------------------------------
+    semtok_symbols: "list[tuple[str, FilePosition]]" = []
+    p1_symbols: "list[tuple[str, FilePosition]]" = []
+    p2_symbols: "list[tuple[str, FilePosition]]" = []
+
     for file_path in files:
-        try:
-            symbols = client.definitions_in_file(file_path)
-        except Exception as exc:
-            print(
-                f"enrich-lsp: WARNING: definitions_in_file failed for "
-                f"{file_path!r}: {exc}",
-                file=sys.stderr,
-            )
-            stats["errors"] += 1
+        handled, symbols = _enumerate_semtok_file(client, file_path, stats)
+        if handled:
+            stats["semtok_files"] += 1
+            semtok_symbols.extend(symbols)
             continue
 
-        for symbol in symbols:
-            stats["symbols_p1"] += 1
-            fp = symbol.identifier_position
-            found_loc = _process_symbol(
-                symbol.kind, fp, client, bulk_ops, stats, "p1"
-            )
-            if found_loc is not None:
-                seen_decl_locs.add(found_loc)
+        stats["fallback_files"] += 1
+        p1_symbols.extend(_enumerate_p1_file(client, file_path, stats))
+        p2_symbols.extend(_enumerate_p2_file(client, file_path, stats))
 
-    # -------------------------------------------------------------------------
-    # Phase 2: document_symbols_in_file() — all symbols via LSP, catches nested
-    # symbols (methods inside classes etc.) missed by Phase 1.
-    # -------------------------------------------------------------------------
-    for file_path in files:
-        try:
-            doc_sym_resp = client.document_symbols_in_file(file_path)
-        except Exception as exc:
-            print(
-                f"enrich-lsp: WARNING: document_symbols_in_file failed for "
-                f"{file_path!r}: {exc}",
-                file=sys.stderr,
-            )
-            stats["errors"] += 1
-            continue
-
-        for kind, fp in flatten_lsp_symbols(doc_sym_resp.symbols):
-            decl_loc = make_loc(fp.path, fp.position.line, fp.position.character)
-            if decl_loc in seen_decl_locs:
-                continue  # already enriched in Phase 1
-
-            stats["symbols_p2"] += 1
-            found_loc = _process_symbol(kind, fp, client, bulk_ops, stats, "p2")
-            if found_loc is not None:
-                seen_decl_locs.add(found_loc)
+    # Process each phase with batched loc->id lookups.  Phases run in order so
+    # the cross-phase seen_decl_locs dedup matches the original behaviour
+    # (semtok files are disjoint from fallback files; within the fallback set,
+    # all of Phase 1 runs before Phase 2 so Phase 2 skips locs Phase 1 handled).
+    _process_phase(client, "semtok", semtok_symbols, bulk_ops, stats, seen_decl_locs)
+    _process_phase(client, "p1", p1_symbols, bulk_ops, stats, seen_decl_locs)
+    _process_phase(client, "p2", p2_symbols, bulk_ops, stats, seen_decl_locs)
 
     if bulk_ops:
         collection.bulk_write(bulk_ops, ordered=False)
@@ -365,6 +826,11 @@ def enrich(client: Lsproxy, collection) -> None:
     print(
         f"enrich-lsp: done."
         f"  files={stats['files']}"
+        f" (semtok={stats['semtok_files']} fallback={stats['fallback_files']})"
+        f"  semtok: symbols={stats['symbols_semtok']}"
+        f" decl_missing={stats['decl_missing_semtok']}"
+        f" refs={stats['refs_semtok']}"
+        f" ref_missing={stats['ref_missing_semtok']}"
         f"  p1: symbols={stats['symbols_p1']}"
         f" decl_missing={stats['decl_missing_p1']}"
         f" refs={stats['refs_p1']}"
@@ -374,6 +840,7 @@ def enrich(client: Lsproxy, collection) -> None:
         f" refs={stats['refs_p2']}"
         f" ref_missing={stats['ref_missing_p2']}"
         f"  pairs={stats['pairs']}"
+        f"  skipped={stats['skipped']}"
         f"  errors={stats['errors']}",
         file=sys.stderr,
     )

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Generate old_id→new_id mapping from two linewise-correlated tree files."""
+
+import sys, re
+
+ID_RE = re.compile(r'\d+-\d+ ([0-9a-f]{40})')
+with open(sys.argv[1]) as old, open(sys.argv[2]) as new:
+    for old_line, new_line in zip(old, new):
+        old_m = ID_RE.search(old_line)
+        new_m = ID_RE.search(new_line)
+        if old_m and new_m:
+            print(f"{old_m.group(1)} {new_m.group(1)}")

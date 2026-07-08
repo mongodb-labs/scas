@@ -1,2 +1,2 @@
-scas _FindNode <<<'test1.java:0:7' \
+scas _FindNode <<<'shop/OrderService.java:2:7' \
 | scas _FilterNodes type identifier

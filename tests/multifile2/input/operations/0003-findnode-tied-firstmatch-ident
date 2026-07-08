@@ -1,0 +1,2 @@
+scas _FindNode <<<'sample_project_java/AStar.java:62:13' \
+| scas _FirstMatchingNode type identifier

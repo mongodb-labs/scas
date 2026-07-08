@@ -55,7 +55,17 @@ function files_dump_contents() {
             var dir = path.dirname(output_filename)
             fs.mkdirSync(dir, { recursive: true });
             //console.log(`regenerate: Writing ${filename}`);
-            const mode = path.extname(filename) === '' ? 0o777 : 0o666;
+            // Mark a file executable only if it is an extension-less, non-dotfile
+            // (checked on the basename, so nested dotfiles like shop/.classpath
+            // are excluded) whose content begins with a '#!' shebang.  This
+            // mirrors the parse op's logic (an extension-less file is only
+            // treated as a script when it has a recognised shebang), so
+            // extension-less config files (e.g. Gemfile) stay non-executable.
+            const base = path.basename(filename);
+            const is_executable = path.extname(filename) === ''
+                && ! base.startsWith('.')
+                && file_contents[filename].startsWith('#!');
+            const mode = is_executable ? 0o777 : 0o666;
             fs.writeFileSync(output_filename, file_contents[filename], { mode });
         }
 	}

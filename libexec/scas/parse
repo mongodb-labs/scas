@@ -35,7 +35,48 @@ def init():
         '.js': 'javascript',
         '.py': 'python',
         '.bash': 'bash',
+        '.csproj': 'csproj',
         #'.sh': 'shell',
+    }
+
+    # Files identified by their exact (base)name rather than an extension.
+    # These are project-configuration files that language servers may *need*
+    # in order to function (e.g. jdtls needs .project/.classpath or a build
+    # config), so they must round-trip through scas.  Checked BEFORE the
+    # extension map (so e.g. pom.xml matches 'maven', not a generic '.xml').
+    # To add support for another such file, add one entry here plus a parser
+    # entry below (only if the logical language is new).
+    global special_filenames
+    special_filenames = {
+        # Java project config (Eclipse)
+        '.project': 'javaproj',
+        '.classpath': 'javaproj',
+        # Java project config (Maven)
+        'pom.xml': 'maven',
+        # Java project config (Gradle)
+        'build.gradle': 'gradle',
+        'settings.gradle': 'gradle',
+        'build.gradle.kts': 'kotlin',
+        'settings.gradle.kts': 'kotlin',
+        # C# project config (MSBuild)
+        'Directory.Build.props': 'msbuild',
+        'Directory.Build.targets': 'msbuild',
+        'Directory.Packages.props': 'msbuild',
+        # TypeScript / JavaScript
+        'tsconfig.json': 'tsjson',
+        'jsconfig.json': 'tsjson',
+        'package.json': 'npmjson',
+        # Rust
+        'Cargo.toml': 'cargotoml',
+        # Python
+        'pyproject.toml': 'pytoml',
+        'setup.cfg': 'pycfg',
+        # Go
+        'go.mod': 'gomod',
+        # PHP
+        'composer.json': 'composerjson',
+        # Ruby
+        'Gemfile': 'gemfile',
     }
 
     global parsers
@@ -47,14 +88,35 @@ def init():
         'javascript': get_parser('javascript'),
         'python': get_parser('python'),
         'bash': get_parser('bash'),
+        'csproj': get_parser('xml'),
+        'javaproj': get_parser('xml'),
+        # Project-config logical languages (from special_filenames).  Several
+        # share an underlying grammar but keep distinct logical names so the
+        # node 'lang' field distinguishes e.g. Cargo.toml from pyproject.toml.
+        'maven': get_parser('xml'),
+        'gradle': get_parser('groovy'),
+        'kotlin': get_parser('kotlin'),
+        'msbuild': get_parser('xml'),
+        'tsjson': get_parser('json'),
+        'npmjson': get_parser('json'),
+        'cargotoml': get_parser('toml'),
+        'pytoml': get_parser('toml'),
+        'pycfg': get_parser('ini'),
+        'gomod': get_parser('gomod'),
+        'composerjson': get_parser('json'),
+        'gemfile': get_parser('ruby'),
         #'shell': get_parser('shell'),
     }
 
 
-def find_files(directory, extensions):
-    """Find all files in the given directory with the specified extensions, or no extension."""
+def find_files(directory, extensions, special_filenames):
+    """Find all candidate files: those with a known special name, a known
+    extension, or no extension (the latter for possible shebang detection)."""
     for root, _, files in os.walk(directory):
         for file in files:
+            if file in special_filenames:
+                yield os.path.join(root, file)
+                continue
             _, ext = os.path.splitext(file)
             if ext in extensions or ext == '':
                 yield os.path.join(root, file)
@@ -85,13 +147,13 @@ def get_comment(node, source_code):
     if node.type == 'comment':
         start_byte = node.start_byte
         end_byte = node.end_byte
-        return source_code[start_byte:end_byte].strip()
+        return source_code[start_byte:end_byte].decode('utf-8').strip()
     return None
 
 class WhitespaceNode:
     pass
 
-def node_to_dict(node, language, parent_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls):
+def node_to_dict(node, language, parent_id, base_dir, filename, source_code, line_char_prefix, seen_nodes, decl_references, function_calls):
     """Convert a Tree-sitter AST node to a dictionary with a unique ID and parent reference."""
     rel_filename = trim_path(filename, base_dir)
     node_id = get_node_id(node, rel_filename)
@@ -103,7 +165,7 @@ def node_to_dict(node, language, parent_id, base_dir, filename, source_code, see
 
     start_byte = node.start_byte
     end_byte = node.end_byte
-    text = source_code[start_byte:end_byte]
+    text = source_code[start_byte:end_byte].decode('utf-8')
 
     node_dict = {
         '_id': node_id,
@@ -113,11 +175,11 @@ def node_to_dict(node, language, parent_id, base_dir, filename, source_code, see
             'end_byte': end_byte,
             'start': {
                 'line': node.start_point[0],
-                'col': node.start_point[1],
+                'col': line_char_prefix[start_byte],
             },
             'end': {
                 'line': node.end_point[0],
-                'col': node.end_point[1],
+                'col': line_char_prefix[end_byte],
             },
         },
         'type': node.type,
@@ -161,13 +223,13 @@ def node_to_dict(node, language, parent_id, base_dir, filename, source_code, see
             whitespace_node.children = []
             whitespace_child_id = get_node_id(whitespace_node, rel_filename)
             children_ids.append(whitespace_child_id)
-            yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+            yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, line_char_prefix, seen_nodes, decl_references, function_calls)
         prev_child = child
 
         child_id = get_node_id(child, rel_filename)
         children_ids.append(child_id)
         #if child_id not in seen_nodes:
-        yield from node_to_dict(child, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+        yield from node_to_dict(child, language, node_id, base_dir, filename, source_code, line_char_prefix, seen_nodes, decl_references, function_calls)
 
     if prev_child is not None and prev_child.end_byte != node.end_byte:
         # trailing whitespace
@@ -180,7 +242,7 @@ def node_to_dict(node, language, parent_id, base_dir, filename, source_code, see
         whitespace_node.children = []
         whitespace_child_id = get_node_id(whitespace_node, rel_filename)
         children_ids.append(whitespace_child_id)
-        yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, seen_nodes, decl_references, function_calls)
+        yield from node_to_dict(whitespace_node, language, node_id, base_dir, filename, source_code, line_char_prefix, seen_nodes, decl_references, function_calls)
 
     node_dict['children'] = children_ids
     node_dict['is_leaf'] = len(children_ids) == 0
@@ -188,12 +250,27 @@ def node_to_dict(node, language, parent_id, base_dir, filename, source_code, see
         node_dict['text'] = text
     yield node_dict
 
+def compute_line_char_prefix(source_bytes):
+    """For each byte offset, the char-based column (Unicode chars since the
+    start of that byte's line). Length is len(source_bytes)+1 so end_byte is
+    always indexable."""
+    prefix = [0] * (len(source_bytes) + 1)
+    col = 0
+    for i, b in enumerate(source_bytes):
+        if b == 0x0A:             # '\n' -> next byte starts a new line
+            col = 0
+        elif (b & 0xC0) != 0x80:  # not a UTF-8 continuation byte -> a new char
+            col += 1
+        prefix[i + 1] = col
+    return prefix
+
 def parse_file(language, filepath):
     """Parse a file and return its AST."""
-    with open(filepath, 'r') as file:
-        source_code = file.read()
-    tree = parsers[language].parse(bytes(source_code, 'utf8'))
-    return tree, source_code
+    with open(filepath, 'rb') as file:
+        source_bytes = file.read()
+    tree = parsers[language].parse(source_bytes)
+    line_char_prefix = compute_line_char_prefix(source_bytes)
+    return tree, source_bytes, line_char_prefix
 
 shebang_map = {
     'python':   'python',
@@ -229,9 +306,15 @@ def get_language_from_shebang(filepath):
     return None
 
 def get_language_of_file(filename):
+    # Special filenames take priority over extensions (e.g. pom.xml is a Maven
+    # config, not a generic XML file).
+    basename = os.path.basename(filename)
+    if basename in special_filenames:
+        return special_filenames[basename]
     for extension, language in extensions.items():
         if filename.endswith(extension):
             return language
+    # Finally, an extension-less, non-special file may be a shebang script.
     _, ext = os.path.splitext(filename)
     if ext == '' and os.access(filename, os.X_OK):
         return get_language_from_shebang(filename)
@@ -268,7 +351,7 @@ class parse(OpBase):
         output_file = open(self.output_filename, 'w') if self.output_filename else sys.stdout
 
         # Find all relevant files
-        files = find_files(self.directory, extensions.keys())
+        files = find_files(self.directory, extensions.keys(), special_filenames)
 
         parse_time_total = 0
         output_time_total = 0
@@ -287,13 +370,13 @@ class parse(OpBase):
 
             # Stage 1: Parse the file
             start_time = time.time()
-            tree, source_code = parse_file(language, file)
+            tree, source_code, line_char_prefix = parse_file(language, file)
             parse_duration = time.time() - start_time
             parse_time_total += parse_duration
 
             # Stage 2: Convert AST to dicts and write to output
             start_time = time.time()
-            for node_dict in node_to_dict(tree.root_node, language, None, self.directory, file, source_code, seen_nodes, decl_references, function_calls):
+            for node_dict in node_to_dict(tree.root_node, language, None, self.directory, file, source_code, line_char_prefix, seen_nodes, decl_references, function_calls):
                 output_file.write(json.dumps(node_dict) + '\n')
             output_duration = time.time() - start_time
             output_time_total += output_duration

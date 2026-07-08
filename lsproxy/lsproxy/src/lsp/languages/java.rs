@@ -97,7 +97,12 @@ impl JdtlsClient {
         watch_events_rx: Receiver<DebouncedEvent>,
         additional_files: Vec<String>,
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-        let workspace_dir = Path::new("/usr/src/app/jdtls_workspace");
+        // Use a container-ephemeral path (NOT under /usr/src/app, which is a
+        // host-mounted volume) so jdtls's workspace index cache does not
+        // persist across runs.  A stale cache from a previous source-file
+        // layout causes jdtls to return no references; a fresh per-container
+        // cache forces it to re-index the current files every run.
+        let workspace_dir = Path::new("/tmp/jdtls_workspace");
         tokio::fs::create_dir_all(&workspace_dir).await?;
         tokio::fs::set_permissions(&workspace_dir, PermissionsExt::from_mode(0o777)).await?;
 
