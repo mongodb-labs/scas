@@ -39,7 +39,7 @@ class mcp_server(OpBase):
         from mcp.server.fastmcp import Context, FastMCP
         from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-        class ApplyOperationResult(BaseModel):
+        class ApplyResult(BaseModel):
             rc: int
             stdout: str
             stderr: str
@@ -110,7 +110,7 @@ class mcp_server(OpBase):
             operation: str,
             args: list[str] = [],
             ctx: Context = None,
-        ) -> Annotated[CallToolResult, ApplyOperationResult]:
+        ) -> Annotated[CallToolResult, ApplyResult]:
             """Apply a Source Code Algebraic System (SCAS) operation.
 
             SCAS provides a high-level operation-based method of modifying source
@@ -170,7 +170,7 @@ class mcp_server(OpBase):
 
             return CallToolResult(
                 content=content,
-                structuredContent=ApplyOperationResult(
+                structuredContent=ApplyResult(
                     rc=rc,
                     stdout=stdout_str,
                     stderr=stderr_str,
@@ -244,7 +244,7 @@ class mcp_server(OpBase):
             sourceLocation: str,
             args: list[str] = [],
             ctx: Context = None,
-        ) -> Annotated[CallToolResult, ApplyOperationResult]:
+        ) -> Annotated[CallToolResult, ApplyResult]:
             """Apply an as-yet non-existent Source Code Algebraic System (SCAS) operation.
 
             This is like applyOperation, except for operations which don't yet exist.
@@ -361,7 +361,7 @@ class mcp_server(OpBase):
 
             return CallToolResult(
                 content=content,
-                structuredContent=ApplyOperationResult(
+                structuredContent=ApplyResult(
                     rc=rc,
                     stdout=stdout_str,
                     stderr=stderr_str,
