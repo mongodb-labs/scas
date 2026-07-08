@@ -1,4 +1,4 @@
-use lsp_types::{Location, LocationLink};
+use lsp_types::{Location, LocationLink, SymbolKind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -681,4 +681,137 @@ pub struct RawLspResponse {
     /// The result returned by the language server.
     /// Structure depends on the LSP method that was called.
     pub result: Value,
+}
+
+/// Query parameters for the document symbols endpoint
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, IntoParams)]
+pub struct DocumentSymbolsRequest {
+    /// Path to the file (relative to workspace root)
+    #[schema(example = "src/main.py")]
+    pub file_path: String,
+}
+
+/// A symbol defined in a file, as returned by the language server's documentSymbol.
+///
+/// Symbols may be nested (e.g. methods inside a class); the `children` field holds
+/// any nested symbols.  All positions are 0-indexed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct LspSymbol {
+    /// The symbol name (e.g. the function or class name)
+    pub name: String,
+    /// The symbol kind as a lowercase string (e.g. "function", "class", "method", "variable").
+    /// Matches the vocabulary used by the `symbol.kind` field on definitions-in-file symbols.
+    pub kind: String,
+    /// Position of the symbol's name token (identifier), 0-indexed.
+    pub identifier_position: FilePosition,
+    /// Full range of the symbol body (e.g. entire function including body), 0-indexed.
+    pub file_range: FileRange,
+    /// Nested child symbols (e.g. methods inside a class).
+    #[serde(default)]
+    #[schema(no_recursion)]
+    pub children: Vec<LspSymbol>,
+}
+
+/// Response from the document symbols endpoint
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct DocumentSymbolsResponse {
+    /// All symbols defined in the file, including nested children
+    pub symbols: Vec<LspSymbol>,
+}
+
+/// Convert an LSP `SymbolKind` value to a lowercase string.
+///
+/// `lsp_types::SymbolKind` is a newtype (`struct SymbolKind(u32)`) with associated
+/// `const` values, so it cannot be used in a `match` expression.  We use an
+/// `if`/`else if` chain instead.
+///
+/// The returned strings match the `symbol.kind` vocabulary used by lsproxy's
+/// `definitions-in-file` endpoint (which uses ast-grep rule IDs), so that the
+/// same `DECL_TYPES_BY_KIND` lookup table works for both sources.
+pub fn symbol_kind_to_string(kind: SymbolKind) -> String {
+    if kind == SymbolKind::FILE {
+        "file"
+    } else if kind == SymbolKind::MODULE
+        || kind == SymbolKind::NAMESPACE
+        || kind == SymbolKind::PACKAGE
+    {
+        "module"
+    } else if kind == SymbolKind::CLASS {
+        "class"
+    } else if kind == SymbolKind::METHOD || kind == SymbolKind::CONSTRUCTOR {
+        "method"
+    } else if kind == SymbolKind::PROPERTY {
+        "property"
+    } else if kind == SymbolKind::FIELD {
+        "field"
+    } else if kind == SymbolKind::ENUM || kind == SymbolKind::ENUM_MEMBER {
+        "enum"
+    } else if kind == SymbolKind::INTERFACE {
+        "interface"
+    } else if kind == SymbolKind::FUNCTION {
+        "function"
+    } else if kind == SymbolKind::VARIABLE {
+        "variable"
+    } else if kind == SymbolKind::CONSTANT {
+        "constant"
+    } else if kind == SymbolKind::STRING {
+        "string"
+    } else if kind == SymbolKind::NUMBER {
+        "number"
+    } else if kind == SymbolKind::BOOLEAN {
+        "boolean"
+    } else if kind == SymbolKind::ARRAY {
+        "array"
+    } else if kind == SymbolKind::OBJECT {
+        "object"
+    } else if kind == SymbolKind::KEY {
+        "key"
+    } else if kind == SymbolKind::NULL {
+        "null"
+    } else if kind == SymbolKind::STRUCT {
+        "struct"
+    } else if kind == SymbolKind::EVENT {
+        "event"
+    } else if kind == SymbolKind::OPERATOR {
+        "operator"
+    } else if kind == SymbolKind::TYPE_PARAMETER {
+        "type"
+    } else {
+        "unknown"
+    }
+    .to_string()
+}
+
+/// A single semantic token with absolute (not delta-encoded) position.
+///
+/// All positions are 0-indexed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct DecodedSemanticToken {
+    /// 0-indexed line number of the token
+    pub line: u32,
+    /// 0-indexed character offset of the token start
+    pub character: u32,
+    /// Length of the token in characters
+    pub length: u32,
+    /// Token type string from the legend (e.g. "function", "variable", "type", "keyword")
+    pub token_type: String,
+    /// Token modifier strings from the legend (e.g. ["definition", "static"])
+    #[serde(default)]
+    pub token_modifiers: Vec<String>,
+}
+
+/// Query parameters for the semantic tokens endpoint
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema, IntoParams)]
+pub struct SemanticTokensRequest {
+    /// Path to the file (relative to workspace root)
+    #[schema(example = "src/main.py")]
+    pub file_path: String,
+}
+
+/// Response from GET /symbol/semantic-tokens
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SemanticTokensResponse {
+    /// Fully decoded semantic tokens with absolute 0-indexed positions.
+    /// Empty if the language server does not support semantic tokens.
+    pub tokens: Vec<DecodedSemanticToken>,
 }

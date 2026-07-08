@@ -34,7 +34,7 @@ Development is being done on Ubuntu 22.04, so YMMV in other environments.
 1. Python:
     ```
     sudo apt-get install python3.10
-    python3 -m pip install pymongo tree-sitter-language-pack==0.13.0 frozendict
+    python3 -m pip install pymongo tree-sitter-language-pack==0.13.0 frozendict httpx==0.28.1 pydantic==2.12.5
     ```
 2. Java:
     ```
@@ -59,6 +59,14 @@ Development is being done on Ubuntu 22.04, so YMMV in other environments.
     ```
     python3 -m pip install mcp
     ```
+8. podman (preferred), or docker
+    ```
+    sudo apt-get install podman
+    ```
+    or
+    ```
+    sudo apt-get install docker.io
+    ```
 
 
 Test suite
@@ -78,13 +86,18 @@ This will use the MongoDB instance/cluster specified by the connection string in
 Build
 ---
 
-Only `java-spoon` (used by `enrich-java`) needs to be built:
-```
-cd java-spoon/scas-java-spoon
-mvn package
-```
+1. `java-spoon` (used by `enrich-java`) needs to be built:
+    ```
+    cd java-spoon/scas-java-spoon
+    mvn package
+    ```
+    After building, ensure that there is a copy or symlink of the resulting `scas-java-spoon-1.0-SNAPSHOT-jar-with-dependencies.jar` file as `libexec/scas/scas-java-spoon.jar`.
 
-After building, ensure that there is a copy or symlink of the resulting `scas-java-spoon-1.0-SNAPSHOT-jar-with-dependencies.jar` file as `libexec/scas/scas-java-spoon.jar`.
+2. `lsproxy` (used by `enrich-lsp`) needs to be built:
+    ```
+    cd lsproxy
+    ./scripts/build.sh
+    ```
 
 
 Detailed usage

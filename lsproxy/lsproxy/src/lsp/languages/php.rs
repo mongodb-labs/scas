@@ -86,8 +86,9 @@ impl PhpactorClient {
             "language_server.trace": false,
         });
 
-        std::fs::write(&config_path, serde_json::to_string_pretty(&config_content)?)
-            .map_err(|e| Box::new(e) as Box<dyn std::error::Error + Send + Sync>)?;
+        if let Err(e) = std::fs::write(&config_path, serde_json::to_string_pretty(&config_content)?) {
+            warn!("Could not write .phpactor.json (read-only workspace?): {}", e);
+        }
 
         // Dump autoload if it exists for better performance
         let mut child = Command::new("composer")

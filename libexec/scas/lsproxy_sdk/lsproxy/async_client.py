@@ -5,12 +5,16 @@ import asyncio
 from typing import List, Optional
 
 from .models import (
+    DecodedSemanticToken,
     DefinitionResponse,
+    DocumentSymbolsResponse,
     FileRange,
+    LspSymbol,
     ReadSourceCodeResponse,
     ReferencesResponse,
     GetDefinitionRequest,
     GetReferencesRequest,
+    SemanticTokensResponse,
     Symbol,
     FindIdentifierRequest,
     IdentifierResponse,
@@ -60,6 +64,48 @@ class AsyncLsproxy:
             for symbol_dict in json.loads(response.text)
         ]
         return symbols
+
+    async def document_symbols_in_file(self, file_path: str) -> DocumentSymbolsResponse:
+        """Get all symbols in a file using the language server's documentSymbol.
+
+        Unlike definitions_in_file (which uses ast-grep and only returns
+        top-level symbols), this queries the language server directly and
+        returns a hierarchical tree of all symbols including nested ones such
+        as methods inside classes.
+
+        Returns an empty DocumentSymbolsResponse if the language server does
+        not support textDocument/documentSymbol.
+
+        Args:
+            file_path: Path to the file, relative to the workspace root.
+
+        Returns:
+            DocumentSymbolsResponse containing the symbol tree.
+        """
+        response = await self._request(
+            "GET", "/symbol/document-symbols", params={"file_path": file_path}
+        )
+        return DocumentSymbolsResponse.model_validate_json(response.text)
+
+    async def semantic_tokens_in_file(self, file_path: str) -> SemanticTokensResponse:
+        """Get semantic tokens for a file from the language server.
+
+        Returns fully decoded tokens with absolute 0-indexed positions,
+        resolved using the legend negotiated during initialize.
+
+        Returns a SemanticTokensResponse with an empty token list if the
+        language server does not support semantic tokens.
+
+        Args:
+            file_path: Path to the file, relative to the workspace root.
+
+        Returns:
+            SemanticTokensResponse containing the decoded token list.
+        """
+        response = await self._request(
+            "GET", "/symbol/semantic-tokens", params={"file_path": file_path}
+        )
+        return SemanticTokensResponse.model_validate_json(response.text)
 
     async def find_definition(self, request: GetDefinitionRequest) -> DefinitionResponse:
         """Get the definition of a symbol at a specific position in a file."""

@@ -86,12 +86,16 @@ impl LspClient for ClangdClient {
 
             let json = serde_json::to_string_pretty(&commands)?;
 
-            write(Path::new(root_path).join("compile_commands.json"), json).await?;
-
-            debug!(
-                "Generated compile_commands.json with {} entries",
-                commands.len()
-            );
+            match write(Path::new(root_path).join("compile_commands.json"), json).await {
+                Ok(_) => debug!(
+                    "Generated compile_commands.json with {} entries",
+                    commands.len()
+                ),
+                Err(e) => debug!(
+                    "Could not write compile_commands.json (read-only workspace?): {}",
+                    e
+                ),
+            };
         }
         Ok(())
     }

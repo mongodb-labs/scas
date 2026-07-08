@@ -7,10 +7,13 @@ use async_trait::async_trait;
 use log::{debug, error, warn};
 use lsp_types::{
     ClientCapabilities, DidOpenTextDocumentParams, DocumentSymbolClientCapabilities,
-    GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, InitializeResult, Location,
-    PartialResultParams, Position, PublishDiagnosticsClientCapabilities, ReferenceContext,
-    ReferenceParams, TagSupport, TextDocumentClientCapabilities, TextDocumentIdentifier,
-    TextDocumentItem, TextDocumentPositionParams, Url, WorkDoneProgressParams, WorkspaceFolder,
+    DocumentSymbolParams, DocumentSymbolResponse, GotoDefinitionParams, GotoDefinitionResponse,
+    InitializeParams, InitializeResult, Location, PartialResultParams, Position,
+    PublishDiagnosticsClientCapabilities, ReferenceContext, ReferenceParams,
+    SemanticTokens, SemanticTokensClientCapabilities, SemanticTokensClientCapabilitiesRequests,
+    SemanticTokensFullOptions, SemanticTokensParams, TagSupport, TextDocumentClientCapabilities,
+    TextDocumentIdentifier, TextDocumentItem, TextDocumentPositionParams, TokenFormat, Url,
+    WorkDoneProgressParams, WorkspaceFolder,
 };
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -78,6 +81,20 @@ pub trait LspClient: Send {
                 data_support: Some(false),
                 version_support: Some(false),
             }),
+            semantic_tokens: Some(SemanticTokensClientCapabilities {
+                dynamic_registration: Some(false),
+                requests: SemanticTokensClientCapabilitiesRequests {
+                    range: Some(false),
+                    full: Some(SemanticTokensFullOptions::Bool(true)),
+                },
+                // Empty vec means "accept whatever token types/modifiers the server offers"
+                token_types: vec![],
+                token_modifiers: vec![],
+                formats: vec![TokenFormat::RELATIVE],
+                overlapping_token_support: Some(false),
+                multiline_token_support: Some(false),
+                ..Default::default()
+            }),
             ..Default::default()
         });
 
@@ -140,18 +157,28 @@ pub trait LspClient: Send {
             loop {
                 if let Ok(raw_response) = process.receive().await {
                     if let Ok(message) = json_rpc.parse_message(&raw_response) {
-                        if let Some(id) = message.id {
-                            debug!("Received response for request {}", id);
-                            if let Ok(Some(sender)) = pending_requests.remove_request(id).await {
+                        if let Some(ref id_value) = message.id {
+                            debug!("Received message with id {}", id_value);
+                            // Our own requests always use u64 IDs.  Try to
+                            // extract a u64 for the pending request lookup.
+                            // Server-initiated requests may use string IDs
+                            // which won't match any pending request.
+                            let numeric_id = id_value.as_u64();
+                            let pending_sender = if let Some(nid) = numeric_id {
+                                pending_requests.remove_request(nid).await.ok().flatten()
+                            } else {
+                                None
+                            };
+                            if let Some(sender) = pending_sender {
                                 if sender.send(message.clone()).is_err() {
-                                    error!("Failed to send response for request {}", id);
+                                    error!("Failed to send response for request {}", id_value);
                                 }
                             } else {
                                 debug!(
                                     "Responding to server message {} - Message: {:?}",
-                                    id, message
+                                    id_value, message
                                 );
-                                let response = json_rpc.create_success_response(id);
+                                let response = json_rpc.create_success_response(id_value.clone());
 
                                 let message = format!(
                                     "Content-Length: {}\r\n\r\n{}",
@@ -343,6 +370,127 @@ pub trait LspClient: Send {
         };
         debug!("Received references response");
         Ok(ref_resp)
+    }
+
+    async fn text_document_document_symbol(
+        &mut self,
+        file_path: &str,
+    ) -> Result<DocumentSymbolResponse, Box<dyn Error + Send + Sync>> {
+        debug!("Requesting document symbols for {}", file_path);
+
+        let needs_open = {
+            let workspace_documents = self.get_workspace_documents();
+            workspace_documents.get_did_open_configuration() == DidOpenConfiguration::Lazy
+                && !workspace_documents.is_did_open_document(file_path)
+        };
+
+        if needs_open {
+            let document_text = self
+                .get_workspace_documents()
+                .read_text_document(&PathBuf::from(file_path), None)
+                .await?;
+
+            let language_id = self
+                .get_language_id_for_file(file_path)
+                .map(language_to_lsp_id)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| detect_language_string(file_path).unwrap_or_default());
+
+            self.text_document_did_open(TextDocumentItem {
+                uri: Url::from_file_path(file_path).unwrap(),
+                language_id,
+                version: 1,
+                text: document_text,
+            })
+            .await?;
+
+            self.get_workspace_documents()
+                .add_did_open_document(file_path);
+        }
+
+        let params = DocumentSymbolParams {
+            text_document: TextDocumentIdentifier {
+                uri: Url::from_file_path(file_path).map_err(|_| "Invalid file path")?,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        };
+
+        let result = self
+            .send_request(
+                "textDocument/documentSymbol",
+                Some(serde_json::to_value(params)?),
+            )
+            .await?;
+
+        let sym_resp: DocumentSymbolResponse = if result.is_null() {
+            DocumentSymbolResponse::Flat(Vec::new())
+        } else {
+            serde_json::from_value(result)?
+        };
+
+        debug!("Received document symbols response");
+        Ok(sym_resp)
+    }
+
+    async fn text_document_semantic_tokens(
+        &mut self,
+        file_path: &str,
+    ) -> Result<Option<SemanticTokens>, Box<dyn Error + Send + Sync>> {
+        debug!("Requesting semantic tokens for {}", file_path);
+
+        let needs_open = {
+            let workspace_documents = self.get_workspace_documents();
+            workspace_documents.get_did_open_configuration() == DidOpenConfiguration::Lazy
+                && !workspace_documents.is_did_open_document(file_path)
+        };
+
+        if needs_open {
+            let document_text = self
+                .get_workspace_documents()
+                .read_text_document(&PathBuf::from(file_path), None)
+                .await?;
+
+            let language_id = self
+                .get_language_id_for_file(file_path)
+                .map(language_to_lsp_id)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| detect_language_string(file_path).unwrap_or_default());
+
+            self.text_document_did_open(TextDocumentItem {
+                uri: Url::from_file_path(file_path).unwrap(),
+                language_id,
+                version: 1,
+                text: document_text,
+            })
+            .await?;
+
+            self.get_workspace_documents()
+                .add_did_open_document(file_path);
+        }
+
+        let params = SemanticTokensParams {
+            text_document: TextDocumentIdentifier {
+                uri: Url::from_file_path(file_path).map_err(|_| "Invalid file path")?,
+            },
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        };
+
+        let result = self
+            .send_request(
+                "textDocument/semanticTokens/full",
+                Some(serde_json::to_value(params)?),
+            )
+            .await?;
+
+        if result.is_null() {
+            return Ok(None);
+        }
+
+        let tokens: SemanticTokens = serde_json::from_value(result)?;
+        debug!("Received semantic tokens response ({} tokens)", tokens.data.len());
+        Ok(Some(tokens))
     }
 
     fn get_process(&mut self) -> &mut ProcessHandler;

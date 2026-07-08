@@ -12,6 +12,10 @@ from .models import (
     GetReferencesRequest,
     GetReferencedSymbolsRequest,
     ReferencedSymbolsResponse,
+    LspSymbol,
+    DocumentSymbolsResponse,
+    DecodedSemanticToken,
+    SemanticTokensResponse,
 )
 
 __version__ = "0.3.1"
@@ -30,4 +34,8 @@ __all__ = [
     "GetReferencesRequest",
     "GetReferencedSymbolsRequest",
     "ReferencedSymbolsResponse",
+    "LspSymbol",
+    "DocumentSymbolsResponse",
+    "DecodedSemanticToken",
+    "SemanticTokensResponse",
 ]

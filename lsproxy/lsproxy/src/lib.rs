@@ -23,15 +23,16 @@ mod lsp;
 pub mod utils;
 
 use crate::api_types::{
-    get_mount_dir, set_global_mount_dir, CodeContext, DefinitionResponse, ErrorResponse,
-    FilePosition, FileRange, FileSymbolsRequest, GetDefinitionRequest, GetReferencedSymbolsRequest,
-    GetReferencesRequest, HealthResponse, Position, RawLspRequest, RawLspResponse,
+    get_mount_dir, set_global_mount_dir, CodeContext, DecodedSemanticToken, DefinitionResponse,
+    DocumentSymbolsRequest, DocumentSymbolsResponse, ErrorResponse, FilePosition, FileRange,
+    FileSymbolsRequest, GetDefinitionRequest, GetReferencedSymbolsRequest, GetReferencesRequest,
+    HealthResponse, LspSymbol, Position, RawLspRequest, RawLspResponse,
     ReferenceWithSymbolDefinitions, ReferencedSymbolsResponse, ReferencesResponse,
-    SupportedLanguages, Symbol, SymbolResponse,
+    SemanticTokensRequest, SemanticTokensResponse, SupportedLanguages, Symbol, SymbolResponse,
 };
 use crate::handlers::{
-    definitions_in_file, find_definition, find_referenced_symbols, find_references, health_check,
-    list_files, lsp_raw,
+    definitions_in_file, document_symbols, find_definition, find_referenced_symbols,
+    find_references, health_check, list_files, lsp_raw, semantic_tokens,
 };
 use crate::lsp::manager::Manager;
 // use crate::utils::doc_utils::make_code_sample;
@@ -77,10 +78,18 @@ pub fn check_mount_dir() -> std::io::Result<()> {
             IdentifierResponse,
             RawLspRequest,
             RawLspResponse,
+            DocumentSymbolsRequest,
+            DocumentSymbolsResponse,
+            LspSymbol,
+            SemanticTokensRequest,
+            SemanticTokensResponse,
+            DecodedSemanticToken,
         )
     ),
     paths(
         crate::handlers::definitions_in_file,
+        crate::handlers::document_symbols,
+        crate::handlers::semantic_tokens,
         crate::handlers::find_definition,
         crate::handlers::find_references,
         crate::handlers::health_check,
@@ -231,6 +240,10 @@ pub async fn run_server_with_port_and_host(
                     api_scope.service(resource(path).route(post().to(find_identifier))),
                 ("/symbol/definitions-in-file", Some(Method::Get)) =>
                     api_scope.service(resource(path).route(get().to(definitions_in_file))),
+                ("/symbol/document-symbols", Some(Method::Get)) =>
+                    api_scope.service(resource(path).route(get().to(document_symbols))),
+                ("/symbol/semantic-tokens", Some(Method::Get)) =>
+                    api_scope.service(resource(path).route(get().to(semantic_tokens))),
                 ("/workspace/list-files", Some(Method::Get)) =>
                     api_scope.service(resource(path).route(get().to(list_files))),
                 ("/workspace/read-source-code", Some(Method::Post)) =>

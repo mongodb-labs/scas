@@ -9,7 +9,7 @@ use tokio::sync::broadcast::{channel, Receiver, Sender};
 use tokio::sync::Mutex;
 
 pub trait JsonRpc: Send + Sync {
-    fn create_success_response(&self, id: u64) -> String;
+    fn create_success_response(&self, id: Value) -> String;
     fn create_request(&self, method: &str, params: Option<Value>) -> (u64, String);
     fn create_notification(&self, method: &str, params: Value) -> String;
     fn parse_message(&self, data: &str) -> Result<JsonRpcMessage, JsonRpcError>;
@@ -18,7 +18,12 @@ pub trait JsonRpc: Send + Sync {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct JsonRpcMessage {
     pub jsonrpc: String,
-    pub id: Option<u64>,
+    /// JSON-RPC id — may be a number or a string per the spec.
+    /// We store it as a generic Value so that both `{"id": 1}` and `{"id": "1"}`
+    /// can be deserialized.  For our own requests we always use u64 IDs, but
+    /// server-initiated requests (e.g. `client/registerCapability`) may use
+    /// string IDs.
+    pub id: Option<Value>,
     pub method: Option<String>,
     pub params: Option<Value>,
     pub result: Option<Value>,
@@ -59,7 +64,7 @@ impl JsonRpcHandler {
 }
 
 impl JsonRpc for JsonRpcHandler {
-    fn create_success_response(&self, id: u64) -> String {
+    fn create_success_response(&self, id: Value) -> String {
         serde_json::json!({
             "jsonrpc": "2.0",
             "id": id,

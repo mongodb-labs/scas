@@ -1,4 +1,4 @@
-use crate::api_types::{get_mount_dir, Identifier, SupportedLanguages, Symbol};
+use crate::api_types::{get_mount_dir, DecodedSemanticToken, Identifier, SupportedLanguages, Symbol};
 use crate::ast_grep::client::AstGrepClient;
 use crate::ast_grep::types::AstGrepMatch;
 use crate::lsp::client::LspClient;
@@ -16,7 +16,10 @@ use crate::utils::workspace_documents::{
     RUBY_FILE_PATTERNS, RUST_FILE_PATTERNS, TYPESCRIPT_AND_JAVASCRIPT_FILE_PATTERNS,
 };
 use log::{debug, error, warn};
-use lsp_types::{GotoDefinitionResponse, Location, Position, Range};
+use lsp_types::{
+    DocumentSymbolResponse, GotoDefinitionResponse, InitializeResult, Location, Position, Range,
+    SemanticTokensLegend, SemanticTokensServerCapabilities,
+};
 use notify::RecursiveMode;
 use notify_debouncer_mini::{new_debouncer, DebounceEventResult, DebouncedEvent};
 use std::collections::HashMap;
@@ -30,6 +33,9 @@ use tokio::sync::Mutex;
 
 pub struct Manager {
     lsp_clients: HashMap<SupportedLanguages, Arc<Mutex<Box<dyn LspClient>>>>,
+    /// Semantic token legends returned by each language server during initialize.
+    /// Used to decode the integer token-type/modifier indices in semantic token responses.
+    semantic_token_legends: HashMap<SupportedLanguages, SemanticTokensLegend>,
     watch_events_sender: Sender<DebouncedEvent>,
     ast_grep: AstGrepClient,
     language_overrides: HashMap<String, SupportedLanguages>,
@@ -64,6 +70,7 @@ impl Manager {
         let ast_grep = AstGrepClient {};
         Ok(Self {
             lsp_clients: HashMap::new(),
+            semantic_token_legends: HashMap::new(),
             watch_events_sender: event_sender,
             ast_grep,
             language_overrides,
@@ -207,10 +214,15 @@ impl Manager {
                         .map_err(|e| e.to_string())?,
                 ),
             };
-            client
+            let init_result = client
                 .initialize(workspace_path.to_string())
                 .await
                 .map_err(|e| e.to_string())?;
+            if let Some(legend) = extract_semantic_tokens_legend(&init_result) {
+                debug!("Storing semantic token legend for {:?} ({} types, {} modifiers)",
+                    lsp, legend.token_types.len(), legend.token_modifiers.len());
+                self.semantic_token_legends.insert(lsp, legend);
+            }
             debug!("Setting up workspace");
             client
                 .setup_workspace(workspace_path)
@@ -463,6 +475,89 @@ impl Manager {
         Ok(definitions)
     }
 
+    pub async fn document_symbols_in_file(
+        &self,
+        file_path: &str,
+    ) -> Result<DocumentSymbolResponse, LspManagerError> {
+        let workspace_files = self.list_files().await.map_err(|e| {
+            LspManagerError::InternalError(format!("Workspace file retrieval failed: {}", e))
+        })?;
+        if !workspace_files.contains(&file_path.to_string()) {
+            return Err(LspManagerError::FileNotFound(file_path.to_string()));
+        }
+
+        let full_path = get_mount_dir().join(file_path);
+        let full_path_str = full_path.to_str().unwrap_or_default();
+
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            detect_language_with_override(full_path_str, None).map_err(
+                |e| LspManagerError::InternalError(format!("Language detection failed: {}", e)),
+            )?
+        };
+
+        let client = self
+            .get_client(lsp_type)
+            .ok_or(LspManagerError::LspClientNotFound(lsp_type))?;
+        let mut locked_client = client.lock().await;
+
+        locked_client
+            .text_document_document_symbol(full_path_str)
+            .await
+            .map_err(|e| {
+                LspManagerError::InternalError(format!("Document symbol retrieval failed: {}", e))
+            })
+    }
+
+    pub async fn semantic_tokens_in_file(
+        &self,
+        file_path: &str,
+    ) -> Result<Option<Vec<DecodedSemanticToken>>, LspManagerError> {
+        let workspace_files = self.list_files().await.map_err(|e| {
+            LspManagerError::InternalError(format!("Workspace file retrieval failed: {}", e))
+        })?;
+        if !workspace_files.contains(&file_path.to_string()) {
+            return Err(LspManagerError::FileNotFound(file_path.to_string()));
+        }
+
+        let full_path = get_mount_dir().join(file_path);
+        let full_path_str = full_path.to_str().unwrap_or_default();
+
+        let lsp_type = if let Some(lang_override) = self.get_language_override(file_path) {
+            lang_override
+        } else {
+            detect_language_with_override(full_path_str, None).map_err(
+                |e| LspManagerError::InternalError(format!("Language detection failed: {}", e)),
+            )?
+        };
+
+        // If we have no legend for this language the server didn't advertise
+        // semantic token support during initialize, so return None immediately
+        // without bothering the language server.
+        let legend = match self.semantic_token_legends.get(&lsp_type) {
+            Some(l) => l,
+            None => return Ok(None),
+        };
+
+        let client = self
+            .get_client(lsp_type)
+            .ok_or(LspManagerError::LspClientNotFound(lsp_type))?;
+        let mut locked_client = client.lock().await;
+
+        let raw = locked_client
+            .text_document_semantic_tokens(full_path_str)
+            .await
+            .map_err(|e| {
+                LspManagerError::InternalError(format!("Semantic token retrieval failed: {}", e))
+            })?;
+
+        match raw {
+            None => Ok(None),
+            Some(tokens) => Ok(Some(decode_semantic_tokens(&tokens, legend))),
+        }
+    }
+
     pub async fn list_files(&self) -> Result<Vec<String>, LspManagerError> {
         let mut files = std::collections::HashSet::new();
         for client in self.lsp_clients.values() {
@@ -528,6 +623,76 @@ impl Manager {
             })?;
         Ok(ast_grep_result.into_iter().map(|s| s.into()).collect())
     }
+}
+
+/// Extract the `SemanticTokensLegend` from an `InitializeResult`, if the server
+/// advertised semantic token support.
+fn extract_semantic_tokens_legend(init: &InitializeResult) -> Option<SemanticTokensLegend> {
+    match &init.capabilities.semantic_tokens_provider {
+        Some(SemanticTokensServerCapabilities::SemanticTokensOptions(opts)) => {
+            Some(opts.legend.clone())
+        }
+        Some(SemanticTokensServerCapabilities::SemanticTokensRegistrationOptions(opts)) => {
+            Some(opts.semantic_tokens_options.legend.clone())
+        }
+        None => None,
+    }
+}
+
+/// Decode a `lsp_types::SemanticTokens` (delta-encoded) into a flat list of
+/// `DecodedSemanticToken`s with absolute 0-indexed positions.
+///
+/// The LSP wire format stores tokens as runs of 5 `u32` values where each
+/// `delta_line`/`delta_start` is relative to the previous token, not absolute.
+fn decode_semantic_tokens(
+    raw: &lsp_types::SemanticTokens,
+    legend: &SemanticTokensLegend,
+) -> Vec<DecodedSemanticToken> {
+    let mut abs_line: u32 = 0;
+    let mut abs_start: u32 = 0;
+    let mut result = Vec::with_capacity(raw.data.len());
+
+    for tok in &raw.data {
+        // When delta_line > 0 we move to a new line and delta_start is the
+        // absolute character offset on that line.  When delta_line == 0 we
+        // stay on the same line and delta_start is relative to the previous
+        // token's start.
+        if tok.delta_line > 0 {
+            abs_line += tok.delta_line;
+            abs_start = tok.delta_start;
+        } else {
+            abs_start += tok.delta_start;
+        }
+
+        let token_type = legend
+            .token_types
+            .get(tok.token_type as usize)
+            .map(|t| t.as_str().to_string())
+            .unwrap_or_else(|| tok.token_type.to_string());
+
+        let mut token_modifiers: Vec<String> = Vec::new();
+        let mut bits = tok.token_modifiers_bitset;
+        let mut bit_index: usize = 0;
+        while bits != 0 {
+            if bits & 1 != 0 {
+                if let Some(modifier) = legend.token_modifiers.get(bit_index) {
+                    token_modifiers.push(modifier.as_str().to_string());
+                }
+            }
+            bits >>= 1;
+            bit_index += 1;
+        }
+
+        result.push(DecodedSemanticToken {
+            line: abs_line,
+            character: abs_start,
+            length: tok.length,
+            token_type,
+            token_modifiers,
+        });
+    }
+
+    result
 }
 
 #[derive(Debug)]

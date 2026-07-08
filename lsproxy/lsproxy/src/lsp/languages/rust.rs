@@ -3,7 +3,8 @@ use std::{error::Error, path::Path, process::Stdio};
 use async_trait::async_trait;
 use lsp_types::{
     ClientCapabilities, DocumentSymbolClientCapabilities, InitializeParams,
-    TextDocumentClientCapabilities,
+    SemanticTokensClientCapabilities, SemanticTokensClientCapabilitiesRequests,
+    SemanticTokensFullOptions, TextDocumentClientCapabilities, TokenFormat,
 };
 use notify_debouncer_mini::DebouncedEvent;
 use tokio::process::Command;
@@ -33,6 +34,19 @@ impl LspClient for RustAnalyzerClient {
         capabilities.text_document = Some(TextDocumentClientCapabilities {
             document_symbol: Some(DocumentSymbolClientCapabilities {
                 hierarchical_document_symbol_support: Some(true),
+                ..Default::default()
+            }),
+            semantic_tokens: Some(SemanticTokensClientCapabilities {
+                dynamic_registration: Some(false),
+                requests: SemanticTokensClientCapabilitiesRequests {
+                    range: Some(false),
+                    full: Some(SemanticTokensFullOptions::Bool(true)),
+                },
+                token_types: vec![],
+                token_modifiers: vec![],
+                formats: vec![TokenFormat::RELATIVE],
+                overlapping_token_support: Some(false),
+                multiline_token_support: Some(false),
                 ..Default::default()
             }),
             ..Default::default()

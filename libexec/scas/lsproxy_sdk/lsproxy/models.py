@@ -322,3 +322,78 @@ class ReadSourceCodeRequest(BaseModel):
     """Request to read source code from a file with an optional range."""
     path: str = Field(..., description="Path to the file, relative to the workspace root")
     range: Optional[Range] = Field(None, description="Optional range within the file to read")
+
+
+class LspSymbol(BaseModel):
+    """A symbol returned by the language server's textDocument/documentSymbol.
+
+    Symbols may be nested (e.g. methods inside a class); the ``children``
+    field holds any nested symbols recursively.  All positions are 0-indexed.
+    """
+
+    name: str = Field(..., description="The symbol name (e.g. the function or class name).")
+    kind: str = Field(
+        ...,
+        description=(
+            "The symbol kind as a lowercase string "
+            "(e.g. 'function', 'class', 'method', 'variable'). "
+            "Matches the vocabulary used by the symbol.kind field on "
+            "definitions-in-file symbols."
+        ),
+    )
+    identifier_position: FilePosition = Field(
+        ..., description="Position of the symbol's name token (identifier), 0-indexed."
+    )
+    file_range: FileRange = Field(
+        ..., description="Full range of the symbol body (e.g. entire function), 0-indexed."
+    )
+    children: List["LspSymbol"] = Field(
+        default_factory=list,
+        description="Nested child symbols (e.g. methods inside a class).",
+    )
+
+
+# Required so that the self-referential annotation is resolved.
+LspSymbol.model_rebuild()
+
+
+class DocumentSymbolsResponse(BaseModel):
+    """Response from GET /symbol/document-symbols."""
+
+    symbols: List[LspSymbol] = Field(
+        ..., description="All symbols defined in the file, including nested children."
+    )
+
+
+class DecodedSemanticToken(BaseModel):
+    """A single semantic token with absolute (not delta-encoded) position.
+
+    All positions are 0-indexed.
+    """
+
+    line: int = Field(..., description="0-indexed line number of the token.", ge=0)
+    character: int = Field(..., description="0-indexed character offset of the token start.", ge=0)
+    length: int = Field(..., description="Length of the token in characters.", ge=0)
+    token_type: str = Field(
+        ...,
+        description=(
+            "Token type string from the legend "
+            "(e.g. 'function', 'variable', 'type', 'keyword')."
+        ),
+    )
+    token_modifiers: List[str] = Field(
+        default_factory=list,
+        description="Token modifier strings from the legend (e.g. ['definition', 'static']).",
+    )
+
+
+class SemanticTokensResponse(BaseModel):
+    """Response from GET /symbol/semantic-tokens."""
+
+    tokens: List[DecodedSemanticToken] = Field(
+        ...,
+        description=(
+            "Fully decoded semantic tokens with absolute 0-indexed positions. "
+            "Empty if the language server does not support semantic tokens."
+        ),
+    )
