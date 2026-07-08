@@ -81,7 +81,9 @@ RUN cargo install cargo-llvm-cov --version 0.8.5
 RUN rustup component add llvm-tools-preview
 
 # Install jedi python language server, ast grep for tree sitter (pinned versions)
-RUN pip install jedi-language-server==0.46.0 ast-grep-cli==0.42.1
+# basedpyright is the default Python LSP (richer semantic tokens, proper declaration
+# modifiers); jedi-language-server is kept for fallback via LSPROXY_PYTHON_SERVER=jedi.
+RUN pip install jedi-language-server==0.46.0 ast-grep-cli==0.42.1 basedpyright==1.39.8
 
 # Install global npm packages (pinned versions)
 RUN npm install -g typescript-language-server@5.1.3 typescript@6.0.2

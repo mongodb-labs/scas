@@ -19,6 +19,7 @@ package com.mongodb.mdbr.scas;
 import spoon.SpoonModelBuilder;
 import spoon.reflect.*;
 import spoon.reflect.cu.*;
+import spoon.reflect.cu.position.*;
 import spoon.reflect.code.*;
 import spoon.reflect.declaration.*;
 import spoon.reflect.factory.Factory;
@@ -400,8 +401,10 @@ public class App {
 
         List<String> invocationLocs = new LinkedList<>();
         List<String> invocationDeclarationLocs = new LinkedList<>();
-        List<String> variableReadLocs = new LinkedList<>();
-        List<String> variableReadDeclarationLocs = new LinkedList<>();
+        List<String> variableAccessLocs = new LinkedList<>();
+        List<String> variableAccessDeclarationLocs = new LinkedList<>();
+        List<String> typeRefLocs = new LinkedList<>();
+        List<String> typeRefDeclarationLocs = new LinkedList<>();
 
         List<WriteModel<Document>> operations = new ArrayList<>();
 
@@ -436,10 +439,21 @@ public class App {
 
         @Override
         public <T> void visitCtVariableRead(CtVariableRead<T> variableRead) {
-            CtVariableReference<T> reference = variableRead.getVariable();
+            handleVariableAccess(variableRead);
+            super.visitCtVariableRead(variableRead);
+        }
+
+        @Override
+        public <T> void visitCtVariableWrite(CtVariableWrite<T> variableWrite) {
+            handleVariableAccess(variableWrite);
+            super.visitCtVariableWrite(variableWrite);
+        }
+
+        private <T> void handleVariableAccess(CtVariableAccess<T> variableAccess) {
+            CtVariableReference<T> reference = variableAccess.getVariable();
             CtVariable<T> declaration = reference.getDeclaration();
             String variableName = reference.getSimpleName();
-            verbose("CtVariableRead " + variableName + " " + getLoc(variableRead));
+            verbose("CtVariableAccess " + variableName + " " + getLoc(variableAccess));
 
             if (declaration == null) {
                 verbose("    no known declaration, so nothing to do");
@@ -465,12 +479,77 @@ public class App {
 
                 verbose("    declaration " + declarationLoc);
 
-                variableReadLocs.add(getLoc(variableRead).toString());
-                variableReadDeclarationLocs.add(declarationLoc.toString());
+                variableAccessLocs.add(getLoc(variableAccess).toString());
+                variableAccessDeclarationLocs.add(declarationLoc.toString());
             }
 
             verbose();
-            super.visitCtVariableRead(variableRead);
+        }
+
+        @Override
+        public <T> void visitCtTypeReference(CtTypeReference<T> reference) {
+            handleTypeReference(reference, getLoc(reference));
+            super.visitCtTypeReference(reference);
+        }
+
+        @Override
+        public <T> void visitCtConstructorCall(CtConstructorCall<T> constructorCall) {
+            // For `new X(...)`, the use site is the whole constructor-call expression
+            // (tree-sitter's object_creation_expression), but it resolves to the type X's
+            // declaration.  Use the constructor-call position as the reference loc rather
+            // than the nested type reference, whose position can be implicit/invalid.
+            handleTypeReference(constructorCall.getType(), getLoc(constructorCall));
+            super.visitCtConstructorCall(constructorCall);
+        }
+
+        private <T> void handleTypeReference(CtTypeReference<T> reference, Loc useSiteLoc) {
+            if (reference == null || reference.isImplicit()) {
+                return;
+            }
+            if ( ! useSiteLoc.isValid()) {
+                return;
+            }
+
+            String typeName = reference.getSimpleName();
+            verbose("CtTypeReference " + typeName + " " + useSiteLoc);
+
+            CtType<T> declaration = reference.getDeclaration();
+            if (declaration == null) {
+                // Not in the analyzed sources (e.g. JDK/library type), so there is no
+                // in-repo declaration node to link to.
+                verbose("    no known declaration, so nothing to do");
+                return;
+            }
+
+            Loc declarationLoc = getTypeNameLoc(declaration);
+            if ( ! declarationLoc.isValid()) {
+                verbose("    declaration has no valid position, so nothing to do");
+                return;
+            }
+
+            verbose("    declaration " + declarationLoc);
+
+            typeRefLocs.add(useSiteLoc.toString());
+            typeRefDeclarationLocs.add(declarationLoc.toString());
+
+            verbose();
+        }
+
+        // Build a Loc spanning just the *name* identifier token of a type declaration
+        // (e.g. `Delivery` in `class Delivery { ... }`), rather than the whole
+        // declaration.  This lets _FindNode ascend from the name token to the
+        // class_declaration/interface_declaration container, matching enrich-lsp.
+        private Loc getTypeNameLoc(CtType<?> type) {
+            SourcePosition pos = type.getPosition();
+            if (pos != null && pos.isValidPosition() && pos instanceof CompoundSourcePosition) {
+                CompoundSourcePosition cp = (CompoundSourcePosition) pos;
+                CompilationUnit cu = cp.getCompilationUnit();
+                SourcePosition namePos = factory.Core().createSourcePosition(
+                    cu, cp.getNameStart(), cp.getNameEnd(), cu.getLineSeparatorPositions());
+                return new Loc(namePos);
+            }
+            // Fallback: use the whole declaration position.
+            return getLoc(type);
         }
 
         private void updateNode(String id, Bson update) {
@@ -522,24 +601,44 @@ public class App {
                     processRefsAndDeclsIds(invocationIds, invocationDeclarationIds);
                 }
 
-                if (variableReadLocs.size() > 0 && variableReadDeclarationLocs.size() > 0) {
-                    verbose("  getting " + variableReadLocs.size() + " variableReadIds...");
-                    var variableReadIds = Op
-                        .input(String.join("\n", variableReadLocs))
+                if (variableAccessLocs.size() > 0 && variableAccessDeclarationLocs.size() > 0) {
+                    verbose("  getting " + variableAccessLocs.size() + " variableAccessIds...");
+                    var variableAccessIds = Op
+                        .input(String.join("\n", variableAccessLocs))
                         .op("_FindNode")
                         .op("_FilterNodes", "lang", "java")
                         .op("_FirstMatchingNode", "type", "identifier")
                         .parsed();
 
-                    verbose("  getting " + variableReadDeclarationLocs.size() + " variableReadDeclarationIds...");
-                    var variableReadDeclarationIds = Op
-                        .input(String.join("\n", variableReadDeclarationLocs))
+                    verbose("  getting " + variableAccessDeclarationLocs.size() + " variableAccessDeclarationIds...");
+                    var variableAccessDeclarationIds = Op
+                        .input(String.join("\n", variableAccessDeclarationLocs))
                         .op("_FindNode")
                         .op("_FilterNodes", "lang", "java")
                         .op("_FirstMatchingNode", "type", "identifier", "variable_declarator")
                         .parsed();
 
-                    processRefsAndDeclsIds(variableReadIds, variableReadDeclarationIds);
+                    processRefsAndDeclsIds(variableAccessIds, variableAccessDeclarationIds);
+                }
+
+                if (typeRefLocs.size() > 0 && typeRefDeclarationLocs.size() > 0) {
+                    verbose("  getting " + typeRefLocs.size() + " typeRefIds...");
+                    var typeRefIds = Op
+                        .input(String.join("\n", typeRefLocs))
+                        .op("_FindNode")
+                        .op("_FilterNodes", "lang", "java")
+                        .op("_FirstMatchingNode", "type", "identifier", "type_identifier", "object_creation_expression")
+                        .parsed();
+
+                    verbose("  getting " + typeRefDeclarationLocs.size() + " typeRefDeclarationIds...");
+                    var typeRefDeclarationIds = Op
+                        .input(String.join("\n", typeRefDeclarationLocs))
+                        .op("_FindNode")
+                        .op("_FilterNodes", "lang", "java")
+                        .op("_FirstMatchingNode", "type", "class_declaration")
+                        .parsed();
+
+                    processRefsAndDeclsIds(typeRefIds, typeRefDeclarationIds);
                 }
 
                 if (operations.size() > 0) {

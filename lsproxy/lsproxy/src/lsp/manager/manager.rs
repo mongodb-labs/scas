@@ -3,8 +3,8 @@ use crate::ast_grep::client::AstGrepClient;
 use crate::ast_grep::types::AstGrepMatch;
 use crate::lsp::client::LspClient;
 use crate::lsp::languages::{
-    CSharpClient, ClangdClient, GoplsClient, JdtlsClient, JediClient, PhpactorClient, RubyClient,
-    RustAnalyzerClient, TypeScriptLanguageClient,
+    BasedpyrightClient, CSharpClient, ClangdClient, GoplsClient, JdtlsClient, JediClient,
+    PhpactorClient, RubyClient, RustAnalyzerClient, TypeScriptLanguageClient,
 };
 use crate::utils::file_utils::uri_to_relative_path_string;
 use crate::utils::file_utils::{
@@ -164,11 +164,27 @@ impl Manager {
             debug!("Starting {:?} LSP", lsp);
             
             let mut client: Box<dyn LspClient> = match lsp {
-                SupportedLanguages::Python => Box::new(
-                    JediClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
-                        .await
-                        .map_err(|e| e.to_string())?,
-                ),
+                SupportedLanguages::Python => {
+                    let server = std::env::var("LSPROXY_PYTHON_SERVER")
+                        .unwrap_or_else(|_| "basedpyright".to_string());
+                    match server.as_str() {
+                        "jedi" => Box::new(
+                            JediClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
+                                .await
+                                .map_err(|e| e.to_string())?,
+                        ),
+                        other => {
+                            if other != "basedpyright" {
+                                warn!("Unknown LSPROXY_PYTHON_SERVER={:?}, using basedpyright", other);
+                            }
+                            Box::new(
+                                BasedpyrightClient::new(workspace_path, self.watch_events_sender.subscribe(), self.get_override_files_for_language(lsp))
+                                    .await
+                                    .map_err(|e| e.to_string())?,
+                            )
+                        }
+                    }
+                },
                 SupportedLanguages::TypeScriptJavaScript => Box::new(
                     TypeScriptLanguageClient::new(
                         workspace_path,

@@ -55,10 +55,17 @@ import pymongo
 # diagnose why jdtls omits some call-site references.  No effect on enrichment.
 _DEBUG_REFS = bool(os.environ.get("SCAS_LSP_DEBUG_REFS"))
 
+# TEMPORARY DEBUG: when SCAS_LSP_DEBUG_DECLS is set, every declaration found by
+# the semantic-tokens enumeration is logged with its loc, kind, token type, and
+# token modifiers.  Output is emitted during enumeration, before any processing
+# errors can appear.  No effect on enrichment.
+_DEBUG_DECLS = bool(os.environ.get("SCAS_LSP_DEBUG_DECLS"))
+
 from scaslib import OpChain
 from lsproxy_sdk import (
     DocumentSymbolsResponse,
     FilePosition,
+    GetDefinitionRequest,
     Lsproxy,
     GetReferencesRequest,
     LspSymbol,
@@ -268,8 +275,14 @@ def _is_semtok_declaration(token) -> bool:
     matches one of the special-case rules below (e.g. a Java package clause,
     which the language server reports as a 'namespace' token *without* the
     'declaration' modifier).
+
+    Tokens with the 'documentation' modifier are always excluded: these refer to
+    symbol mentions inside doc-comment text, not actual declarations in code.
     """
-    if "declaration" in token.token_modifiers:
+    if "documentation" in token.token_modifiers:
+        return False
+
+    if "declaration" in token.token_modifiers or "definition" in token.token_modifiers:
         return True
 
     # Special-case rules: (predicate over the token) -> treat as a declaration.
@@ -277,8 +290,12 @@ def _is_semtok_declaration(token) -> bool:
         # Package/namespace clause (not an import).  jdtls reports the package
         # name as a 'namespace' token with no 'declaration' modifier.  Import
         # references carry the 'importDeclaration' modifier, which we exclude.
+        # But, C++ uses this for the "std" part of "std::list" or "std::cout"
+        # and so on.  Those usages come with the "defaultLibrary" modifier, so
+        # we exclude that as well.
         lambda t: t.token_type == "namespace"
-        and "importDeclaration" not in t.token_modifiers,
+        and "importDeclaration" not in t.token_modifiers
+        and "defaultLibrary" not in t.token_modifiers,
     )
     return any(rule(token) for rule in special_cases)
 
@@ -394,17 +411,26 @@ def _resolve_locs(locs) -> "dict[str, list[tuple[str, str]]]":
 def _first_matching_id(
     loc_nodes: "list[tuple[str, str]]",
     node_types,
+    fallback_to_deepest: bool = False,
 ) -> "list[str]":
     """Given a loc's deepest-first [(id, type), ...] list and a collection of
-    acceptable node types, return [first_id_whose_type_is_acceptable] or [].
+    acceptable node types, return [first_id_whose_type_is_acceptable].
 
     Equivalent to the old `_FirstMatchingNode type <types...> --limit=1`: picks
     the first (deepest) matching node.  Returns a 0-or-1-element list to match
-    the id-list shape expected by callers."""
+    the id-list shape expected by callers.
+
+    If *fallback_to_deepest* is True and none of the nodes' types are
+    acceptable, fall back to the deepest resolved node (the first entry, since
+    the list is deepest-first) rather than returning nothing.  Returns [] only
+    when there are no resolved nodes at all (the loc isn't in any parsed file).
+    """
     acceptable = set(node_types)
     for nid, ntype in loc_nodes:
         if ntype in acceptable:
             return [nid]
+    if fallback_to_deepest and loc_nodes:
+        return [loc_nodes[0][0]]
     return []
 
 
@@ -579,6 +605,7 @@ def _process_phase(
     bulk_ops: list,
     stats: dict,
     seen_decl_locs: set,
+    doc_locs: "set[str]",
 ) -> None:
     """Enrich all (kind, fp) declaration symbols for a single phase.
 
@@ -597,6 +624,10 @@ def _process_phase(
     Symbols whose declaration loc is already in *seen_decl_locs* are skipped;
     successfully-resolved decl locs are added to it (so a later phase only
     handles what earlier phases missed).
+
+    *doc_locs* is the set of locs that carry the semantic-token 'documentation'
+    modifier; any find_references result that lands on one of these locs is
+    suppressed after the REFS debug output has already been emitted.
     """
     # --- step 1: batch-resolve declaration locs ------------------------------
     # Skip locs already handled by an earlier phase, and process each decl loc
@@ -623,8 +654,15 @@ def _process_phase(
     ref_locs: "list[str]" = []
 
     for kind, fp, decl_loc in pending:
+        # Prefer a node whose type matches the kind's expected declaration
+        # types, but fall back to the deepest resolved node at the loc if none
+        # match (e.g. an enhanced-for loop variable, which is not modelled as a
+        # variable_declarator).  Only truly empty (loc not in any parsed file)
+        # is treated as a miss.
         decl_ids = _first_matching_id(
-            decl_nodes_map.get(decl_loc, []), decl_types_for_kind(kind)
+            decl_nodes_map.get(decl_loc, []),
+            decl_types_for_kind(kind),
+            fallback_to_deepest=True,
         )
         if not decl_ids:
             print(
@@ -657,10 +695,19 @@ def _process_phase(
             ):
                 continue
 
-            stats[f"refs_{phase}"] += 1
             ref_loc = make_loc(
                 ref_fp.path, ref_fp.position.line, ref_fp.position.character
             )
+
+            # Skip references that land on a loc the semantic-token pass
+            # identified as a 'documentation' token (i.e. a mention inside a
+            # doc-comment, not a real code reference).  This check is done here,
+            # outside _fetch_references, so that REFS debug output (emitted
+            # inside _fetch_references) still shows these locs.
+            if ref_loc in doc_locs:
+                continue
+
+            stats[f"refs_{phase}"] += 1
             link_intentions.append((decl_ids, kind, ref_loc))
             ref_locs.append(ref_loc)
 
@@ -669,7 +716,7 @@ def _process_phase(
 
     for decl_ids, kind, ref_loc in link_intentions:
         ref_ids = _first_matching_id(
-            ref_nodes_map.get(ref_loc, []), ref_types_for_kind(kind)
+            ref_nodes_map.get(ref_loc, []), ref_types_for_kind(kind), fallback_to_deepest=True,
         )
         if not ref_ids:
             print(
@@ -700,18 +747,227 @@ def _process_phase(
                 )
 
 
+# ---------------------------------------------------------------------------
+# Definition-link pass (semtok_def): find_definition for non-decl occurrences
+# ---------------------------------------------------------------------------
+
+def _process_definition_links(
+    client: Lsproxy,
+    phase: str,
+    candidates: "list[tuple[str, FilePosition]]",
+    bulk_ops: list,
+    stats: dict,
+    seen_decl_locs: set,
+    doc_locs: "set[str]",
+) -> None:
+    """Enrich non-declaration semtok occurrences by calling find_definition for
+    each to discover (and link to) their canonical declaration site.
+
+    This is the inverse of _process_phase's find_references direction: rather
+    than starting from a known declaration and fanning out to all references,
+    we start from each reference occurrence (a non-declaration semtok token)
+    and call find_definition to learn where its declaration is.
+
+    Batching strategy (mirrors _process_phase's three-step discipline):
+      1. Per-occurrence find_definition HTTP call to resolve decl locs.
+      2. Batch-resolve all distinct decl locs → AST node ids.
+      3. Batch-resolve all occurrence (ref) locs → AST node ids, then link.
+
+    Skips:
+      - Occurrences whose loc is already in *seen_decl_locs* (handled by the
+        decl-driven semtok phase or an earlier phase).
+      - Occurrences in *doc_locs* (documentation token positions).
+      - Duplicate occurrence locs (first seen wins).
+      - Self-references (occurrence loc == resolved definition loc).
+      - Any loc that fails to resolve an AST node id (out-of-workspace paths,
+        unparsed files) — these produce a WARNING, same as other phases.
+    """
+    # --- step 1: dedup candidates and call find_definition per occurrence ----
+    pending_occ_locs: set = set()
+    # link_intentions: list of (decl_loc, token_type, occ_loc, occ_fp)
+    link_intentions: "list[tuple[str, str, str, FilePosition]]" = []
+
+    for token_type, fp in candidates:
+        occ_loc = make_loc(fp.path, fp.position.line, fp.position.character)
+
+        # Skip locs already handled as declarations, already in doc_locs, or
+        # already processed within this phase.
+        if occ_loc in seen_decl_locs or occ_loc in doc_locs or occ_loc in pending_occ_locs:
+            continue
+        pending_occ_locs.add(occ_loc)
+        stats[f"symbols_{phase}"] += 1
+
+        try:
+            def_resp = client.find_definition(
+                GetDefinitionRequest(position=fp)
+            )
+        except Exception as exc:
+            if _DEBUG_REFS:
+                print(
+                    f"enrich-lsp: DEFLINK: ({phase}) find_definition failed for "
+                    f"{occ_loc!r} type={token_type!r}: {exc}",
+                    file=sys.stderr,
+                )
+            stats[f"errors"] += 1
+            continue
+
+        definitions = def_resp.definitions if def_resp else []
+        if not definitions:
+            stats[f"decl_missing_{phase}"] += 1
+            continue
+
+        # Take the first definition as the canonical declaration.
+        decl_fp = definitions[0]
+        decl_loc = make_loc(decl_fp.path, decl_fp.position.line, decl_fp.position.character)
+
+        if _DEBUG_REFS:
+            print(
+                f"enrich-lsp: DEFLINK: ({phase}) type={token_type!r} "
+                f"occ={occ_loc!r} → decl={decl_loc!r}",
+                file=sys.stderr,
+            )
+
+        # Skip self-references: the occurrence IS the declaration.
+        if occ_loc == decl_loc:
+            continue
+
+        link_intentions.append((decl_loc, token_type, occ_loc, fp))
+
+    if not link_intentions:
+        return
+
+    # --- step 2: batch-resolve all distinct decl locs → AST node ids ---------
+    decl_locs_for_resolve = list({decl_loc for decl_loc, _, _, _ in link_intentions})
+    decl_nodes_map = _resolve_locs(decl_locs_for_resolve)
+
+    # --- step 3: batch-resolve all occurrence locs → AST node ids, then link --
+    occ_locs_for_resolve = list({occ_loc for _, _, occ_loc, _ in link_intentions})
+    occ_nodes_map = _resolve_locs(occ_locs_for_resolve)
+
+    for decl_loc, token_type, occ_loc, _fp in link_intentions:
+        kind = semtok_kind_for_type(token_type)
+
+        decl_ids = _first_matching_id(
+            decl_nodes_map.get(decl_loc, []),
+            decl_types_for_kind(kind),
+            fallback_to_deepest=True,
+        )
+        if not decl_ids:
+            # Suppress the warning when the declaration loc points outside the
+            # workspace (e.g. /usr/lib/python3.x/... from stdlib).  These locs
+            # are expected to have no SCAS AST node and are not actionable.
+            # A loc is considered out-of-tree if its path component is absolute
+            # (starts with '/') or contains a parent-directory traversal
+            # ('/..' or '../').
+            path_part = decl_loc.split(":")[0]
+            is_out_of_tree = (
+                path_part.startswith("/")
+                or "/.." in path_part
+                or path_part.startswith("../")
+            )
+            if not is_out_of_tree:
+                print(
+                    f"enrich-lsp: WARNING: ({phase}) no AST node found for declaration "
+                    f"at {decl_loc!r} (type={token_type!r}, resolved from occ {occ_loc!r})",
+                    file=sys.stderr,
+                )
+            stats[f"decl_missing_{phase}"] += 1
+            continue
+
+        ref_ids = _first_matching_id(
+            occ_nodes_map.get(occ_loc, []),
+            ref_types_for_kind(kind),
+            fallback_to_deepest=True,
+        )
+        if not ref_ids:
+            print(
+                f"enrich-lsp: WARNING: ({phase}) no AST node found for occurrence "
+                f"at {occ_loc!r}",
+                file=sys.stderr,
+            )
+            stats[f"ref_missing_{phase}"] += 1
+            continue
+
+        for decl_id in decl_ids:
+            for ref_id in ref_ids:
+                if ref_id == decl_id:
+                    continue
+                stats["pairs"] += 1
+                bulk_ops.append(
+                    pymongo.UpdateOne(
+                        {"_id": ref_id},
+                        {"$addToSet": {"declarations": decl_id}},
+                    )
+                )
+                bulk_ops.append(
+                    pymongo.UpdateOne(
+                        {"_id": decl_id},
+                        {"$addToSet": {"references": ref_id}},
+                    )
+                )
+
+        # Mark the resolved decl loc as seen so a later phase doesn't
+        # re-process it as a fresh declaration.
+        seen_decl_locs.add(decl_loc)
+
+
+# Token types that are never worth resolving with find_definition: language
+# keywords have no declaration site in user code.  (Everything else, including
+# decorators, namespace/import tokens, property accesses, self/cls parameters,
+# etc., is forwarded to find_definition; out-of-workspace results simply fail
+# to resolve an AST id and are reported as warnings.)
+_DEFLINK_EXCLUDED_TYPES: "frozenset[str]" = frozenset({"keyword"})
+
+# Token modifiers that mark a token as not worth resolving.  Tokens carrying
+# any of these modifiers reference built-in / standard-library symbols that
+# will never have an in-workspace AST node.  'documentation' is also excluded
+# but is handled separately (its locs are tracked in doc_locs).
+_DEFLINK_EXCLUDED_MODIFIERS: "frozenset[str]" = frozenset({"defaultLibrary", "builtin"})
+
+
+def _is_deflink_candidate(token) -> bool:
+    """Return True if a non-declaration token should be forwarded to
+    find_definition to discover (and link to) its declaration site.
+
+    Excludes:
+      - 'keyword' token types (no user-code declaration).
+      - Tokens with 'defaultLibrary' or 'builtin' modifiers (stdlib; will
+        never resolve to an in-workspace AST node).
+      - 'documentation' tokens (handled separately via doc_locs).
+    Everything else is a candidate: variable occurrences, parameter
+    mentions, function/method/class references, property accesses, etc.
+    """
+    if "documentation" in token.token_modifiers:
+        return False
+    if token.token_type in _DEFLINK_EXCLUDED_TYPES:
+        return False
+    if any(m in _DEFLINK_EXCLUDED_MODIFIERS for m in token.token_modifiers):
+        return False
+    return True
+
+
 def _enumerate_semtok_file(
     client: Lsproxy,
     file_path: str,
     stats: dict,
-) -> "tuple[bool, list[tuple[str, FilePosition]]]":
-    """Enumerate the declaration symbols for a file via semantic tokens.
+) -> "tuple[bool, list[tuple[str, FilePosition]], set[str], list[tuple[str, FilePosition]]]":
+    """Enumerate declaration symbols and definition-link candidates for a file
+    via semantic tokens.
 
-    Returns (handled, symbols) where *handled* is True if semantic tokens were
-    available (so the file is owned by the semtok phase), or False if the
-    language server returned no semantic tokens (missing/broken semtok support,
-    or a genuinely empty file), in which case the caller should fall back to the
-    Phase 1/2 mechanism.  *symbols* is the list of (kind, fp) declarations.
+    Returns (handled, symbols, doc_locs, deflink_candidates) where:
+      *handled*            True if semantic tokens were available (so the file
+                           is owned by the semtok phase), False if the server
+                           returned no tokens (missing/broken semtok support, or
+                           a genuinely empty file) — in which case the caller
+                           should fall back to the Phase 1/2 mechanism.
+      *symbols*            (kind, fp) declaration tuples accepted by
+                           _is_semtok_declaration; passed to _process_phase.
+      *doc_locs*           Locs carrying the 'documentation' modifier; used to
+                           suppress find_references results that land in docs.
+      *deflink_candidates* (token_type, fp) tuples for non-declaration tokens
+                           that should be resolved via find_definition to link
+                           them to their declaration site.  Only populated when
+                           *handled* is True.
     """
     try:
         resp = client.semantic_tokens_in_file(file_path)
@@ -721,25 +977,51 @@ def _enumerate_semtok_file(
             f"{file_path!r}: {exc}",
             file=sys.stderr,
         )
-        return False, []
+        return False, [], set(), []
 
     tokens = resp.tokens
     if not tokens:
         # No semantic tokens: treat as unsupported and let the caller fall back.
-        return False, []
+        return False, [], set(), []
 
     symbols: "list[tuple[str, FilePosition]]" = []
-    for token in tokens:
-        if not _is_semtok_declaration(token):
-            continue
-        kind = semtok_kind_for_type(token.token_type)
-        fp = FilePosition(
-            path=file_path,
-            position=Position(line=token.line, character=token.character),
-        )
-        symbols.append((kind, fp))
+    doc_locs: "set[str]" = set()
+    deflink_candidates: "list[tuple[str, FilePosition]]" = []
 
-    return True, symbols
+    for token in tokens:
+        accepted = _is_semtok_declaration(token)
+        candidate = (not accepted) and _is_deflink_candidate(token)
+
+        if _DEBUG_DECLS:
+            kind_for_log = semtok_kind_for_type(token.token_type)
+            status = "decl" if accepted else ("deflink" if candidate else "skip")
+            print(
+                f"enrich-lsp: DECLS: file={file_path!r} "
+                f"loc={make_loc(file_path, token.line, token.character)!r} "
+                f"kind={kind_for_log!r} token_type={token.token_type!r} "
+                f"modifiers={list(token.token_modifiers)} "
+                f"accepted={accepted} status={status}",
+                file=sys.stderr,
+            )
+
+        if accepted:
+            kind = semtok_kind_for_type(token.token_type)
+            fp = FilePosition(
+                path=file_path,
+                position=Position(line=token.line, character=token.character),
+            )
+            symbols.append((kind, fp))
+        elif candidate:
+            fp = FilePosition(
+                path=file_path,
+                position=Position(line=token.line, character=token.character),
+            )
+            deflink_candidates.append((token.token_type, fp))
+        else:
+            if "documentation" in token.token_modifiers:
+                doc_locs.add(make_loc(file_path, token.line, token.character))
+
+    return True, symbols, doc_locs, deflink_candidates
 
 
 def _enumerate_p1_file(
@@ -759,6 +1041,17 @@ def _enumerate_p1_file(
         )
         stats["errors"] += 1
         return []
+
+    if _DEBUG_DECLS:
+        for symbol in symbols:
+            fp = symbol.identifier_position
+            print(
+                f"enrich-lsp: DECLS(p1): file={file_path!r} "
+                f"loc={make_loc(fp.path, fp.position.line, fp.position.character)!r} "
+                f"kind={symbol.kind!r} name={symbol.name!r} "
+                f"range={symbol.file_range!r}",
+                file=sys.stderr,
+            )
 
     return [(symbol.kind, symbol.identifier_position) for symbol in symbols]
 
@@ -782,6 +1075,22 @@ def _enumerate_p2_file(
         stats["errors"] += 1
         return []
 
+    if _DEBUG_DECLS:
+        def _log_lsp_symbols(syms: list, depth: int = 0) -> None:
+            indent = "  " * depth
+            for sym in syms:
+                fp = sym.identifier_position
+                print(
+                    f"enrich-lsp: DECLS(p2): file={file_path!r} "
+                    f"loc={make_loc(fp.path, fp.position.line, fp.position.character)!r} "
+                    f"kind={sym.kind!r} name={sym.name!r} "
+                    f"range={sym.file_range!r} depth={depth}",
+                    file=sys.stderr,
+                )
+                if sym.children:
+                    _log_lsp_symbols(sym.children, depth + 1)
+        _log_lsp_symbols(doc_sym_resp.symbols)
+
     return list(flatten_lsp_symbols(doc_sym_resp.symbols))
 
 
@@ -790,23 +1099,27 @@ def enrich(client: Lsproxy, collection) -> None:
 
     stats = {
         "files": len(files),
-        # Primary: semantic tokens
+        # Primary: semantic tokens (decl-driven: find_references from each decl)
         "semtok_files": 0,
         "fallback_files": 0,
         "symbols_semtok": 0,
         "decl_missing_semtok": 0,
         "refs_semtok": 0,
         "ref_missing_semtok": 0,
-        # Fallback Phase 1 (definitions_in_file)
+        # Fallback Phase 1 (definitions_in_file, ast-grep)
         "symbols_p1": 0,
         "decl_missing_p1": 0,
         "refs_p1": 0,
         "ref_missing_p1": 0,
-        # Fallback Phase 2 (document_symbols_in_file)
+        # Fallback Phase 2 (document_symbols_in_file, LSP documentSymbol)
         "symbols_p2": 0,
         "decl_missing_p2": 0,
         "refs_p2": 0,
         "ref_missing_p2": 0,
+        # semtok_def: ref-driven find_definition for non-declaration semtok tokens
+        "symbols_semtok_def": 0,
+        "decl_missing_semtok_def": 0,
+        "ref_missing_semtok_def": 0,
         # Combined
         "pairs": 0,
         "skipped": 0,
@@ -829,12 +1142,16 @@ def enrich(client: Lsproxy, collection) -> None:
     semtok_symbols: "list[tuple[str, FilePosition]]" = []
     p1_symbols: "list[tuple[str, FilePosition]]" = []
     p2_symbols: "list[tuple[str, FilePosition]]" = []
+    deflink_candidates: "list[tuple[str, FilePosition]]" = []
+    doc_locs: "set[str]" = set()
 
     for file_path in files:
-        handled, symbols = _enumerate_semtok_file(client, file_path, stats)
+        handled, symbols, file_doc_locs, file_deflink = _enumerate_semtok_file(client, file_path, stats)
         if handled:
             stats["semtok_files"] += 1
             semtok_symbols.extend(symbols)
+            doc_locs.update(file_doc_locs)
+            deflink_candidates.extend(file_deflink)
             continue
 
         stats["fallback_files"] += 1
@@ -845,9 +1162,14 @@ def enrich(client: Lsproxy, collection) -> None:
     # the cross-phase seen_decl_locs dedup matches the original behaviour
     # (semtok files are disjoint from fallback files; within the fallback set,
     # all of Phase 1 runs before Phase 2 so Phase 2 skips locs Phase 1 handled).
-    _process_phase(client, "semtok", semtok_symbols, bulk_ops, stats, seen_decl_locs)
-    _process_phase(client, "p1", p1_symbols, bulk_ops, stats, seen_decl_locs)
-    _process_phase(client, "p2", p2_symbols, bulk_ops, stats, seen_decl_locs)
+    _process_phase(client, "semtok", semtok_symbols, bulk_ops, stats, seen_decl_locs, doc_locs)
+    _process_phase(client, "p1", p1_symbols, bulk_ops, stats, seen_decl_locs, doc_locs)
+    _process_phase(client, "p2", p2_symbols, bulk_ops, stats, seen_decl_locs, doc_locs)
+    # semtok_def: ref-driven pass — call find_definition for each non-declaration
+    # semtok occurrence to link it to its canonical declaration site.  Runs last
+    # so that any locs already established as declarations by earlier phases are
+    # skipped (seen_decl_locs guards this).
+    _process_definition_links(client, "semtok_def", deflink_candidates, bulk_ops, stats, seen_decl_locs, doc_locs)
 
     if bulk_ops:
         collection.bulk_write(bulk_ops, ordered=False)
@@ -868,6 +1190,9 @@ def enrich(client: Lsproxy, collection) -> None:
         f" decl_missing={stats['decl_missing_p2']}"
         f" refs={stats['refs_p2']}"
         f" ref_missing={stats['ref_missing_p2']}"
+        f"  semtok_def: occurrences={stats['symbols_semtok_def']}"
+        f" decl_missing={stats['decl_missing_semtok_def']}"
+        f" ref_missing={stats['ref_missing_semtok_def']}"
         f"  pairs={stats['pairs']}"
         f"  skipped={stats['skipped']}"
         f"  errors={stats['errors']}",
