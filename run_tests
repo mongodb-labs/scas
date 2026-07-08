@@ -119,8 +119,6 @@ function run_job {
 		# So just do both approaches here, and make sure they both work.
 		echo $plus 'scas import <(scas parse '"$input_source_dir"')'
 		scas import <(scas parse "$input_source_dir")
-		echo $plus scas enrich "$input_source_dir"
-		scas enrich "$input_source_dir"
 		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
 		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_direct.json"
 
@@ -128,21 +126,24 @@ function run_job {
 		scas parse "$input_source_dir" "$output_dir/parsed.json"
 		echo $plus scas import "$output_dir/parsed.json"
 		scas import "$output_dir/parsed.json"
-		echo $plus scas enrich "$input_source_dir"
-		scas enrich "$input_source_dir"
 		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
 		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile.json"
 
 		echo $plus git --no-pager diff --color=always --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
 		git --no-pager diff --color=always --no-index "$output_dir/mongodump_direct.json" "$output_dir/mongodump_viafile.json"
 
+		echo $plus scas enrich "$input_source_dir"
+		scas enrich "$input_source_dir"
+		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_enrich.json"
+		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_enrich.json"
+
 		# make sure that enriching again is idempotent
 		echo $plus scas enrich "$input_source_dir"
 		scas enrich "$input_source_dir"
-		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
-		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_viafile_reenrich.json"
-		echo $plus git --no-pager diff --color=always --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
-		git --no-pager diff --color=always --no-index "$output_dir/mongodump_viafile.json" "$output_dir/mongodump_viafile_reenrich.json"
+		echo $plus mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_reenrich.json"
+		mongoexport --quiet --uri "$SCAS_DB" --collection "$SCAS_COLL" --sort='{_id:1}' --assertExists --out "$output_dir/mongodump_reenrich.json"
+		echo $plus git --no-pager diff --color=always --no-index "$output_dir/mongodump_enrich.json" "$output_dir/mongodump_reenrich.json"
+		git --no-pager diff --color=always --no-index "$output_dir/mongodump_enrich.json" "$output_dir/mongodump_reenrich.json"
 
 
 		# FIXME: foreach node N, foreach node R in N.refs, check that N._id is present in R.decls

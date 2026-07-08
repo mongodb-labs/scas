@@ -95,6 +95,15 @@ function scaslib_init {
             ;;
     esac
 
+    if [ "$requires_db" = 1 ]; then
+        # can't actually connect to the db, like scaslib.py does, but can check that $SCAS_COLL is set and non-empty
+        if [ "${SCAS_COLL-}" = '' ]; then
+            echo -e "$name: ERROR: SCAS_COLL environment variable is not set\n" 1>&2
+            scas help "$name" 1>&2
+            exit 1
+        fi
+    fi
+
     set -e
     set -o pipefail
     shopt -s lastpipe
