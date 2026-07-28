@@ -48,7 +48,9 @@ class mcp_server(OpBase):
         # These operations, along with mcp-server itself and the
         # parse/import/enrich setup operations, are not appropriate
         # for an agent to run via MCP.
-        ignore_ops = ['mcp-server', 'parse', 'import', 'enrich']
+        # FIXME: want to also ignore 'apply' for listops (and maybe help),
+        # but not when actually running scas inside applyPipeline.
+        ignore_ops = ['mcp-server', 'parse', 'import', 'run', 'enrich']
         try:
             result = subprocess.run(
                 ['scas', 'listops', '--names-only', 'enrich-'],
