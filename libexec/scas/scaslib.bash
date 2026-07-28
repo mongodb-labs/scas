@@ -284,6 +284,182 @@ function scaslib_pipeline_is_line_comment_start {
     return 1
 }
 
+# Process the given input args as a pipeline, and return the pipeline in a
+# "canonical" form.
+#
+# Args:
+#   $1 = name of an output array variable, which will hold the canonicalized
+#        pipeline args (the op name and args of each stage, flattened, with all
+#        comments removed and no bracket/separator tokens)
+#   $2 = name of an output array variable, which will hold the group offsets:
+#        one entry per pipeline stage, being the index into the canonical args
+#        array at which that stage's op name begins
+#   $3 = name of an output array variable, which will hold the remaining args
+#        after the pipeline (same as the second output of scaslib_parse_pipeline)
+#   $4.. = the input pipeline to process
+#
+# Unlike scaslib_parse_pipeline:
+#   - the input MUST begin with a bracket start token (scaslib_pipeline_is_start);
+#     a non-bracketed pipeline is an error
+#   - comments are processed (for the purpose of locating the pipeline bounds)
+#     but are NOT included in the output
+#   - ops are NOT resolved via scaslib_resolve_op (so the pipeline may refer to
+#     ops that do not exist)
+function scaslib_canonical_pipeline {
+    if [ "$1" != canonical ]; then
+        local -na canonical="$1"
+    fi; shift
+    if [ "$1" != offsets ]; then
+        local -na offsets="$1"
+    fi; shift
+    if [ "$1" != remaining_args ]; then
+        local -na remaining_args="$1"
+    fi; shift
+
+    canonical=()
+    offsets=()
+    remaining_args=()
+
+    # append the accumulated stage tokens as a new group
+    function __canonical_flush_group {
+        offsets+=("${#canonical[@]}")
+        canonical+=("${current[@]}")
+        current=()
+    }
+
+    local token="$1"
+    if ! scaslib_pipeline_is_start "$token"; then
+        echo "scas: ERROR: pipeline must begin with a start token (one of: ${scaslib_pipeline_start[*]})" 1>&2
+        unset -f __canonical_flush_group
+        return 1
+    fi
+
+    # bracketed style pipeline
+    shift
+    local -a bracket_stack=("$token")  # stack to track nested bracket types
+    local level=1
+    local collecting=y
+    local current=()
+    while [ $# -gt 0 ]; do
+        token="$1"; shift
+
+        # Check for comment start tokens
+        local comment_base_token
+        if comment_base_token="$(scaslib_pipeline_is_comment_start "$token")"; then
+            # Skip comment section - track all brackets of the same type (comment and regular)
+            local comment_start_token="$token"
+            local comment_end_token="${scaslib_pipeline_end[$comment_base_token]}"
+            local comment_level=1
+            while [ $# -gt 0 ] && [ $comment_level -gt 0 ]; do
+                token="$1"; shift
+                if [ "$token" = "$comment_start_token" ] || [ "$token" = "$comment_base_token" ]; then
+                    # Both [[# and [[ increment level (same for {{ and {{#)
+                    comment_level=$(($comment_level + 1))
+                elif [ "$token" = "$comment_end_token" ]; then
+                    comment_level=$(($comment_level - 1))
+                fi
+                # All other tokens are ignored as comment content
+            done
+            if [ $comment_level -gt 0 ]; then
+                echo "scas: ERROR: missing comment closing token \"$comment_end_token\"" 1>&2
+                unset -f __canonical_flush_group
+                return 1
+            fi
+            continue
+        fi
+
+        # Check for line comment start token
+        if scaslib_pipeline_is_line_comment_start "$token"; then
+            # Skip until next // or matching closing bracket at current level
+            local expected_closing="${scaslib_pipeline_end[${bracket_stack[-1]}]}"
+            local comment_bracket_level=0
+            while [ $# -gt 0 ]; do
+                token="$1"; shift
+
+                # Track bracket nesting within the line comment
+                local comment_base_token
+                if scaslib_pipeline_is_start "$token" || comment_base_token="$(scaslib_pipeline_is_comment_start "$token")"; then
+                    comment_bracket_level=$(($comment_bracket_level + 1))
+                elif scaslib_pipeline_is_end "$token"; then
+                    if [ $comment_bracket_level -gt 0 ]; then
+                        comment_bracket_level=$(($comment_bracket_level - 1))
+                    elif [ "$token" = "$expected_closing" ]; then
+                        # Found matching closing bracket at our level - put it back and break
+                        set -- "$token" "$@"
+                        break
+                    fi
+                elif [ "$token" = "$scaslib_pipeline_next" ] && [ $comment_bracket_level -eq 0 ]; then
+                    # Found pipeline separator at our level - process it normally
+                    if [ $level -eq 1 ]; then
+                        __canonical_flush_group
+                        break
+                    fi
+                fi
+                # All other tokens are ignored as line comment content
+            done
+            continue
+        fi
+
+        if scaslib_pipeline_is_start "$token"; then
+            bracket_stack+=("$token")
+            level=$(($level + 1))
+            current+=("$token")
+        elif [ "$token" = "$scaslib_pipeline_next" ]; then
+            if [ $level -eq 1 ]; then
+                __canonical_flush_group
+                continue
+            fi
+            current+=("$token")
+        elif scaslib_pipeline_is_end "$token"; then
+            # Check if closing bracket matches the most recent opening bracket
+            local expected_closing="${scaslib_pipeline_end[${bracket_stack[-1]}]}"
+            if [ "$token" != "$expected_closing" ]; then
+                echo "scas: ERROR: mismatched pipeline brackets: expected \"$expected_closing\" but found \"$token\"" 1>&2
+                unset -f __canonical_flush_group
+                return 1
+            fi
+
+            # Remove the most recent opening bracket from stack
+            unset bracket_stack[-1]
+            level=$(($level - 1))
+            if [ $level -eq 0 ]; then
+                __canonical_flush_group
+                if [ "$1" = "$scaslib_pipeline_join" ]; then
+                    if scaslib_pipeline_is_start "$2"; then
+                        # keep going with the appended pipeline
+                        bracket_stack=("$2")
+                        level=$(($level + 1))
+                        shift 2
+                        continue
+                    else
+                        # the entire rest is a single op
+                        shift
+                        collecting=
+                        current+=("$@")
+                        __canonical_flush_group
+                        break
+                    fi
+                else
+                    # we're done
+                    collecting=
+                    remaining_args=("$@")
+                    break
+                fi
+                continue
+            fi
+            current+=("$token")
+        else
+            current+=("$token")
+        fi
+    done
+    unset -f __canonical_flush_group
+    if [ -n "$collecting" ]; then
+        local expected_closing="${scaslib_pipeline_end[${bracket_stack[-1]}]}"
+        echo "scas: ERROR: missing pipeline stage closing braces \"$expected_closing\"" 1>&2
+        return 1
+    fi
+}
+
 function scaslib_parse_pipeline {
     if [ "$1" != pipeline ]; then
         local -n pipeline="$1"
