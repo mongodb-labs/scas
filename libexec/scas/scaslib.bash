@@ -460,6 +460,55 @@ function scaslib_canonical_pipeline {
     fi
 }
 
+# Convert a canonical pipeline (as produced by scaslib_canonical_pipeline) into a
+# string that can be executed via eval.
+#
+# Args:
+#   $1 = name of an output string variable, which will hold the eval-able pipeline
+#   $2 = name of the input canonical args array (op names + args, flattened)
+#   $3 = name of the input group offsets array (one entry per stage, being the
+#        index into the canonical args array where that stage's op name begins)
+#
+# Each stage's op name is resolved via scaslib_resolve_op, every arg is quoted
+# with printf '%q ', and stages are joined with " | ".
+function scaslib_canonical_pipeline_to_eval {
+    if [ "$1" != pipeline ]; then
+        local -n pipeline="$1"
+    fi; shift
+    if [ "$1" != canonical ]; then
+        local -na canonical="$1"
+    fi; shift
+    if [ "$1" != offsets ]; then
+        local -na offsets="$1"
+    fi; shift
+
+    pipeline=''
+    local ngroups="${#offsets[@]}"
+    local g
+    for (( g = 0; g < ngroups; g++ )); do
+        local start="${offsets[$g]}"
+        local end
+        if [ $(( g + 1 )) -lt "$ngroups" ]; then
+            end="${offsets[$(( g + 1 ))]}"
+        else
+            end="${#canonical[@]}"
+        fi
+        local group=("${canonical[@]:start:end - start}")
+        if group[0]="$(scaslib_resolve_op "${group[0]}")";
+           capture_failure_in rc; then
+            return $rc
+        fi
+        local section
+        printf -v section '%q ' "${group[@]}"
+        section="${section% }"
+        if [ -z "$pipeline" ]; then
+            pipeline="$section"
+        else
+            pipeline+=" | $section"
+        fi
+    done
+}
+
 function scaslib_parse_pipeline {
     if [ "$1" != pipeline ]; then
         local -n pipeline="$1"

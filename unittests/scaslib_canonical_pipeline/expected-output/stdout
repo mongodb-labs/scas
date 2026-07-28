@@ -1,378 +1,486 @@
 Testing: Basic square brackets
 Args: [[ op1 arg1 ]]
 Expected rc: 0
-Expected canonical: 'op1 arg1'
+Expected canonical args: 'op1 arg1'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Basic curly brackets
 Args: {{ op1 arg1 }}
 Expected rc: 0
-Expected canonical: 'op1 arg1'
+Expected canonical args: 'op1 arg1'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Square brackets with pipeline
 Args: [[ op1 arg1 // op2 arg2 ]]
 Expected rc: 0
-Expected canonical: 'op1 arg1 | op2 arg2'
+Expected canonical args: 'op1 arg1 op2 arg2'
+Expected canonical offsets: '0 2'
+Expected eval: 'op1 arg1 | op2 arg2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Curly brackets with pipeline
 Args: {{ op1 arg1 // op2 arg2 }}
 Expected rc: 0
-Expected canonical: 'op1 arg1 | op2 arg2'
+Expected canonical args: 'op1 arg1 op2 arg2'
+Expected canonical offsets: '0 2'
+Expected eval: 'op1 arg1 | op2 arg2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Nested square brackets
 Args: [[ op1 [[ op2 arg2 ]] ]]
 Expected rc: 0
-Expected canonical: 'op1 [[ op2 arg2 ]]'
+Expected canonical args: 'op1 [[ op2 arg2 ]]'
+Expected canonical offsets: '0'
+Expected eval: 'op1 \[\[ op2 arg2 \]\]'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Nested curly brackets
 Args: {{ op1 {{ op2 arg2 }} }}
 Expected rc: 0
-Expected canonical: 'op1 {{ op2 arg2 }}'
+Expected canonical args: 'op1 {{ op2 arg2 }}'
+Expected canonical offsets: '0'
+Expected eval: 'op1 \{\{ op2 arg2 \}\}'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Square nested in curly
 Args: {{ op1 [[ op2 arg2 ]] }}
 Expected rc: 0
-Expected canonical: 'op1 [[ op2 arg2 ]]'
+Expected canonical args: 'op1 [[ op2 arg2 ]]'
+Expected canonical offsets: '0'
+Expected eval: 'op1 \[\[ op2 arg2 \]\]'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Curly nested in square
 Args: [[ op1 {{ op2 arg2 }} ]]
 Expected rc: 0
-Expected canonical: 'op1 {{ op2 arg2 }}'
+Expected canonical args: 'op1 {{ op2 arg2 }}'
+Expected canonical offsets: '0'
+Expected eval: 'op1 \{\{ op2 arg2 \}\}'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Square open, curly close
 Args: [[ op1 arg1 }}
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Curly open, square close
 Args: {{ op1 arg1 ]]
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Complex nested mismatch
 Args: [[ op1 {{ op2 arg2 ]] }}
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Non-bracketed pipeline
 Args: op1 arg1
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Empty input
 Args: 
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Pipeline join square to square
 Args: [[ op1 ]] ++ [[ op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Pipeline join square to curly
 Args: [[ op1 ]] ++ {{ op2 }}
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Pipeline join with args
 Args: [[ op1 a b ]] ++ [[ op2 c d ]]
 Expected rc: 0
-Expected canonical: 'op1 a b | op2 c d'
+Expected canonical args: 'op1 a b op2 c d'
+Expected canonical offsets: '0 3'
+Expected eval: 'op1 a b | op2 c d'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Pipeline join rest is single op
 Args: [[ op1 ]] ++ op2 arg2
 Expected rc: 0
-Expected canonical: 'op1 | op2 arg2'
+Expected canonical args: 'op1 op2 arg2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2 arg2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Basic square bracket comment
 Args: [[ op1 [[# this is a comment ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Basic curly bracket comment
 Args: {{ op1 {{# this is a comment }} op2 }}
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Comment at beginning
 Args: [[ [[# initial comment ]] op1 arg1 ]]
 Expected rc: 0
-Expected canonical: 'op1 arg1'
+Expected canonical args: 'op1 arg1'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Comment at end
 Args: [[ op1 arg1 [[# final comment ]] ]]
 Expected rc: 0
-Expected canonical: 'op1 arg1'
+Expected canonical args: 'op1 arg1'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Multiple comments
 Args: [[ op1 [[# comment1 ]] arg1 {{# comment2 }} op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 arg1 op2'
+Expected canonical args: 'op1 arg1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Empty comment
 Args: [[ op1 [[# ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Comment between ops
 Args: [[ op1 [[# separator comment ]] // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Nested square comments
 Args: [[ op1 [[# outer [[# inner ]] comment ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Mixed nested comments
 Args: [[ op1 [[# outer {{# inner }} comment ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Square brackets in square comment
 Args: [[ op1 [[# this has [[ nested ]] brackets ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Curly brackets in curly comment
 Args: {{ op1 {{# this has {{ nested }} brackets }} op2 }}
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Mixed brackets in square comment
 Args: [[ op1 [[# has {{ curly }} and [[ square ]] ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Mixed brackets in curly comment
 Args: {{ op1 {{# has [[ square ]] and {{ curly }} }} op2 }}
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Deep nesting in comment
 Args: [[ op1 [[# [[ {{ [[ }} ]] ]] ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Pipeline ops and brackets in comment
 Args: [[ op1 [[# // [[ fake ]] // {{ pipeline }} ]] op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0'
+Expected eval: 'op1 op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment until //
 Args: [[ op1 //# this is ignored // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment until end
 Args: [[ op1 //# this is ignored until end ]]
 Expected rc: 0
-Expected canonical: 'op1'
+Expected canonical args: 'op1'
+Expected canonical offsets: '0'
+Expected eval: 'op1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with brackets
 Args: [[ op1 //# has [[ brackets ]] and {{ stuff }} // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment in curly
 Args: {{ op1 //# comment content }}
 Expected rc: 0
-Expected canonical: 'op1'
+Expected canonical args: 'op1'
+Expected canonical offsets: '0'
+Expected eval: 'op1'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment nested
 Args: [[ op1 [[ op2 //# nested comment ]] op3 ]]
 Expected rc: 0
-Expected canonical: 'op1 [[ op2 ]] op3'
+Expected canonical args: 'op1 [[ op2 ]] op3'
+Expected canonical offsets: '0'
+Expected eval: 'op1 \[\[ op2 \]\] op3'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Multiple line comments
 Args: [[ op1 //# comment1 // op2 //# comment2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Mixed comment types
 Args: [[ op1 [[# block comment ]] //# line comment // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Empty line comment
 Args: [[ op1 //# // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with pipeline in square brackets
 Args: [[ op1 //# comment has [[ fake // pipeline ]] inside // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with pipeline in curly brackets
 Args: [[ op1 //# comment has {{ fake // pipeline }} inside // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with nested pipelines
 Args: [[ op1 //# has [[ op // op ]] and {{ op // op }} // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with deep nested pipeline
 Args: [[ op1 //# deep [[ nest {{ with // pipeline }} here ]] // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment multiple nested pipelines
 Args: [[ op1 //# [[ a // b ]] {{ c // d }} [[ e // f ]] // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with square bracket comment inside
 Args: [[ op1 //# comment has [[# nested block ]] inside // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with curly bracket comment inside
 Args: [[ op1 //# comment has {{# nested block }} inside // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with mixed bracket comments
 Args: [[ op1 //# has [[# square ]] and {{# curly }} // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Line comment with nested bracket comments
 Args: [[ op1 //# outer [[# has {{# inner }} block ]] // op2 ]]
 Expected rc: 0
-Expected canonical: 'op1 | op2'
+Expected canonical args: 'op1 op2'
+Expected canonical offsets: '0 1'
+Expected eval: 'op1 | op2'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Unclosed comment
 Args: [[ op1 [[# unclosed comment ]]
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: INVALID: Unclosed comment with brackets
 Args: [[ op1 [[# has [[ nested ]] but no close
 Expected rc: 1
-Expected canonical: ''
+Expected canonical args: ''
+Expected canonical offsets: ''
+Expected eval: ''
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Non-existent ops are fine
 Args: [[ nosuchop foo // alsomissing bar ]]
 Expected rc: 0
-Expected canonical: 'nosuchop foo | alsomissing bar'
+Expected canonical args: 'nosuchop foo alsomissing bar'
+Expected canonical offsets: '0 2'
+Expected eval: 'nosuchop foo | alsomissing bar'
 Expected remaining_args: ''
 SUCCESS
 
 Testing: Remaining args after square pipeline
 Args: [[ op1 arg1 ]] extra args here
 Expected rc: 0
-Expected canonical: 'op1 arg1'
+Expected canonical args: 'op1 arg1'
+Expected canonical offsets: '0'
+Expected eval: 'op1 arg1'
 Expected remaining_args: 'extra args here'
 SUCCESS
 
 Testing: Remaining args after curly pipeline
 Args: {{ op1 }} trailing
 Expected rc: 0
-Expected canonical: 'op1'
+Expected canonical args: 'op1'
+Expected canonical offsets: '0'
+Expected eval: 'op1'
 Expected remaining_args: 'trailing'
 SUCCESS
 

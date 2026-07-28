@@ -2,63 +2,32 @@
 
 . libexec/scas/scaslib.bash
 
-# scaslib_canonical_pipeline must NOT resolve ops, so make scaslib_resolve_op
-# blow up if it is ever called - this guards against accidental resolution.
+# Mock for testing: just return the operation name as-is (same as the
+# scaslib_parse_pipeline unittest).  scaslib_canonical_pipeline itself must
+# never call this - only scaslib_canonical_pipeline_to_eval should.
 function scaslib_resolve_op {
-    echo "scas: ERROR: scaslib_resolve_op should not be called by scaslib_canonical_pipeline" 1>&2
-    return 99
+    echo "$1"
 }
 
 failures=0
 trap 'echo "$failures FAILURES"; exit $failures' EXIT
 
-# Render a canonical pipeline (canonical args + offsets) into a compact,
-# human-readable string of the form: "op1 arg | op2 arg | ...".
-# This lets us assert on both the flattened args and the group boundaries at once.
-function render_canonical {
-    local -n _canonical="$1"
-    local -n _offsets="$2"
-    local out=''
-    local g
-    local ngroups="${#_offsets[@]}"
-    for (( g = 0; g < ngroups; g++ )); do
-        local start="${_offsets[$g]}"
-        local end
-        if [ $(( g + 1 )) -lt "$ngroups" ]; then
-            end="${_offsets[$(( g + 1 ))]}"
-        else
-            end="${#_canonical[@]}"
-        fi
-        local group=''
-        local i
-        for (( i = start; i < end; i++ )); do
-            if [ -z "$group" ]; then
-                group="${_canonical[$i]}"
-            else
-                group="$group ${_canonical[$i]}"
-            fi
-        done
-        if [ -z "$out" ]; then
-            out="$group"
-        else
-            out="$out | $group"
-        fi
-    done
-    echo -n "$out"
-}
-
 # Test function
 function test_canonical_pipeline {
     local test_name="$1"; shift
     local expected_rc="$1"; shift
-    local expected_rendered="$1"; shift
+    local expected_canonical_args="$1"; shift
+    local expected_canonical_offsets="$1"; shift
+    local expected_eval="$1"; shift
     local expected_remaining_args="$1"; shift
     local args=("$@")
 
     echo "Testing: $test_name"
     echo "Args: ${args[*]}"
     echo "Expected rc: $expected_rc"
-    echo "Expected canonical: '$expected_rendered'"
+    echo "Expected canonical args: '$expected_canonical_args'"
+    echo "Expected canonical offsets: '$expected_canonical_offsets'"
+    echo "Expected eval: '$expected_eval'"
     echo "Expected remaining_args: '$expected_remaining_args'"
 
     local canonical
@@ -68,17 +37,35 @@ function test_canonical_pipeline {
     scaslib_canonical_pipeline canonical offsets remaining_args "${args[@]}"
     rc=$?
 
-    local rendered
-    rendered="$(render_canonical canonical offsets)"
+    local eval_string
+    local eval_rc=0
+    if [ $rc -eq 0 ]; then
+        scaslib_canonical_pipeline_to_eval eval_string canonical offsets
+        eval_rc=$?
+    fi
 
     local this_failures=0
     if [ $rc -ne $expected_rc ]; then
         echo "FAILURE: rc $rc does not match expected rc $expected_rc"
         let this_failures++
     fi
-    if [ $rc -eq 0 ] && [ "$rendered" != "$expected_rendered" ]; then
-        echo "FAILURE: canonical '$rendered' does not match expected canonical '$expected_rendered'"
-        let this_failures++
+    if [ $rc -eq 0 ]; then
+        if [ "${canonical[*]}" != "$expected_canonical_args" ]; then
+            echo "FAILURE: canonical args '${canonical[*]}' does not match expected '$expected_canonical_args'"
+            let this_failures++
+        fi
+        if [ "${offsets[*]}" != "$expected_canonical_offsets" ]; then
+            echo "FAILURE: canonical offsets '${offsets[*]}' does not match expected '$expected_canonical_offsets'"
+            let this_failures++
+        fi
+        if [ $eval_rc -ne 0 ]; then
+            echo "FAILURE: scaslib_canonical_pipeline_to_eval returned rc $eval_rc"
+            let this_failures++
+        fi
+        if [ "$eval_string" != "$expected_eval" ]; then
+            echo "FAILURE: eval '$eval_string' does not match expected eval '$expected_eval'"
+            let this_failures++
+        fi
     fi
     if [ "${remaining_args[*]}" != "${expected_remaining_args[*]}" ]; then
         echo "FAILURE: remaining '${remaining_args[*]}' does not match expected remaining '${expected_remaining_args[*]}'"
@@ -93,90 +80,92 @@ function test_canonical_pipeline {
     echo
 }
 
-# Basic bracketed pipelines
-test_canonical_pipeline 'Basic square brackets' 0 'op1 arg1' '' '[[' 'op1' 'arg1' ']]'
-test_canonical_pipeline 'Basic curly brackets' 0 'op1 arg1' '' '{{' 'op1' 'arg1' '}}'
+#                       test name                             rc  canonical args           offsets  eval                        remaining  input...
 
-test_canonical_pipeline 'Square brackets with pipeline' 0 'op1 arg1 | op2 arg2' '' '[[' 'op1' 'arg1' '//' 'op2' 'arg2' ']]'
-test_canonical_pipeline 'Curly brackets with pipeline' 0 'op1 arg1 | op2 arg2' '' '{{' 'op1' 'arg1' '//' 'op2' 'arg2' '}}'
+# Basic bracketed pipelines
+test_canonical_pipeline 'Basic square brackets'              0 'op1 arg1'                '0'    'op1 arg1'                  '' '[[' 'op1' 'arg1' ']]'
+test_canonical_pipeline 'Basic curly brackets'               0 'op1 arg1'                '0'    'op1 arg1'                  '' '{{' 'op1' 'arg1' '}}'
+
+test_canonical_pipeline 'Square brackets with pipeline'      0 'op1 arg1 op2 arg2'       '0 2'  'op1 arg1 | op2 arg2'       '' '[[' 'op1' 'arg1' '//' 'op2' 'arg2' ']]'
+test_canonical_pipeline 'Curly brackets with pipeline'       0 'op1 arg1 op2 arg2'       '0 2'  'op1 arg1 | op2 arg2'       '' '{{' 'op1' 'arg1' '//' 'op2' 'arg2' '}}'
 
 # Nested brackets are preserved verbatim in the canonical args (not resolved)
-test_canonical_pipeline 'Nested square brackets' 0 'op1 [[ op2 arg2 ]]' '' '[[' 'op1' '[[' 'op2' 'arg2' ']]' ']]'
-test_canonical_pipeline 'Nested curly brackets' 0 'op1 {{ op2 arg2 }}' '' '{{' 'op1' '{{' 'op2' 'arg2' '}}' '}}'
+test_canonical_pipeline 'Nested square brackets'             0 'op1 [[ op2 arg2 ]]'      '0'    'op1 \[\[ op2 arg2 \]\]'    '' '[[' 'op1' '[[' 'op2' 'arg2' ']]' ']]'
+test_canonical_pipeline 'Nested curly brackets'              0 'op1 {{ op2 arg2 }}'      '0'    'op1 \{\{ op2 arg2 \}\}'    '' '{{' 'op1' '{{' 'op2' 'arg2' '}}' '}}'
 
-test_canonical_pipeline 'Square nested in curly' 0 'op1 [[ op2 arg2 ]]' '' '{{' 'op1' '[[' 'op2' 'arg2' ']]' '}}'
-test_canonical_pipeline 'Curly nested in square' 0 'op1 {{ op2 arg2 }}' '' '[[' 'op1' '{{' 'op2' 'arg2' '}}' ']]'
+test_canonical_pipeline 'Square nested in curly'             0 'op1 [[ op2 arg2 ]]'      '0'    'op1 \[\[ op2 arg2 \]\]'    '' '{{' 'op1' '[[' 'op2' 'arg2' ']]' '}}'
+test_canonical_pipeline 'Curly nested in square'             0 'op1 {{ op2 arg2 }}'      '0'    'op1 \{\{ op2 arg2 \}\}'    '' '[[' 'op1' '{{' 'op2' 'arg2' '}}' ']]'
 
 # Invalid bracket matching
-test_canonical_pipeline 'INVALID: Square open, curly close' 1 '' '' '[[' 'op1' 'arg1' '}}'
-test_canonical_pipeline 'INVALID: Curly open, square close' 1 '' '' '{{' 'op1' 'arg1' ']]'
-test_canonical_pipeline 'INVALID: Complex nested mismatch' 1 '' '' '[[' 'op1' '{{' 'op2' 'arg2' ']]' '}}'
+test_canonical_pipeline 'INVALID: Square open, curly close'  1 '' '' '' '' '[[' 'op1' 'arg1' '}}'
+test_canonical_pipeline 'INVALID: Curly open, square close'  1 '' '' '' '' '{{' 'op1' 'arg1' ']]'
+test_canonical_pipeline 'INVALID: Complex nested mismatch'   1 '' '' '' '' '[[' 'op1' '{{' 'op2' 'arg2' ']]' '}}'
 
 # Non-bracketed input is an error for canonical (unlike scaslib_parse_pipeline)
-test_canonical_pipeline 'INVALID: Non-bracketed pipeline' 1 '' '' 'op1' 'arg1'
-test_canonical_pipeline 'INVALID: Empty input' 1 '' ''
+test_canonical_pipeline 'INVALID: Non-bracketed pipeline'    1 '' '' '' '' 'op1' 'arg1'
+test_canonical_pipeline 'INVALID: Empty input'               1 '' '' '' ''
 
 # Pipeline join
-test_canonical_pipeline 'Pipeline join square to square' 0 'op1 | op2' '' '[[' 'op1' ']]' '++' '[[' 'op2' ']]'
-test_canonical_pipeline 'Pipeline join square to curly' 0 'op1 | op2' '' '[[' 'op1' ']]' '++' '{{' 'op2' '}}'
-test_canonical_pipeline 'Pipeline join with args' 0 'op1 a b | op2 c d' '' '[[' 'op1' 'a' 'b' ']]' '++' '[[' 'op2' 'c' 'd' ']]'
-test_canonical_pipeline 'Pipeline join rest is single op' 0 'op1 | op2 arg2' '' '[[' 'op1' ']]' '++' 'op2' 'arg2'
+test_canonical_pipeline 'Pipeline join square to square'     0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' ']]' '++' '[[' 'op2' ']]'
+test_canonical_pipeline 'Pipeline join square to curly'      0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' ']]' '++' '{{' 'op2' '}}'
+test_canonical_pipeline 'Pipeline join with args'            0 'op1 a b op2 c d'         '0 3'  'op1 a b | op2 c d'         '' '[[' 'op1' 'a' 'b' ']]' '++' '[[' 'op2' 'c' 'd' ']]'
+test_canonical_pipeline 'Pipeline join rest is single op'    0 'op1 op2 arg2'            '0 1'  'op1 | op2 arg2'            '' '[[' 'op1' ']]' '++' 'op2' 'arg2'
 
 # Comment syntax - comments are processed but excluded from the output
-test_canonical_pipeline 'Basic square bracket comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'this' 'is' 'a' 'comment' ']]' 'op2' ']]'
-test_canonical_pipeline 'Basic curly bracket comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'this' 'is' 'a' 'comment' '}}' 'op2' '}}'
+test_canonical_pipeline 'Basic square bracket comment'       0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' 'this' 'is' 'a' 'comment' ']]' 'op2' ']]'
+test_canonical_pipeline 'Basic curly bracket comment'        0 'op1 op2'                 '0'    'op1 op2'                   '' '{{' 'op1' '{{#' 'this' 'is' 'a' 'comment' '}}' 'op2' '}}'
 
-test_canonical_pipeline 'Comment at beginning' 0 'op1 arg1' '' '[[' '[[#' 'initial' 'comment' ']]' 'op1' 'arg1' ']]'
-test_canonical_pipeline 'Comment at end' 0 'op1 arg1' '' '[[' 'op1' 'arg1' '[[#' 'final' 'comment' ']]' ']]'
+test_canonical_pipeline 'Comment at beginning'               0 'op1 arg1'                '0'    'op1 arg1'                  '' '[[' '[[#' 'initial' 'comment' ']]' 'op1' 'arg1' ']]'
+test_canonical_pipeline 'Comment at end'                     0 'op1 arg1'                '0'    'op1 arg1'                  '' '[[' 'op1' 'arg1' '[[#' 'final' 'comment' ']]' ']]'
 
-test_canonical_pipeline 'Multiple comments' 0 'op1 arg1 op2' '' '[[' 'op1' '[[#' 'comment1' ']]' 'arg1' '{{#' 'comment2' '}}' 'op2' ']]'
+test_canonical_pipeline 'Multiple comments'                  0 'op1 arg1 op2'            '0'    'op1 arg1 op2'              '' '[[' 'op1' '[[#' 'comment1' ']]' 'arg1' '{{#' 'comment2' '}}' 'op2' ']]'
 
-test_canonical_pipeline 'Empty comment' 0 'op1 op2' '' '[[' 'op1' '[[#' ']]' 'op2' ']]'
+test_canonical_pipeline 'Empty comment'                      0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' ']]' 'op2' ']]'
 
-test_canonical_pipeline 'Comment between ops' 0 'op1 | op2' '' '[[' 'op1' '[[#' 'separator' 'comment' ']]' '//' 'op2' ']]'
+test_canonical_pipeline 'Comment between ops'                0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '[[#' 'separator' 'comment' ']]' '//' 'op2' ']]'
 
 # Nested comments
-test_canonical_pipeline 'Nested square comments' 0 'op1 op2' '' '[[' 'op1' '[[#' 'outer' '[[#' 'inner' ']]' 'comment' ']]' 'op2' ']]'
-test_canonical_pipeline 'Mixed nested comments' 0 'op1 op2' '' '[[' 'op1' '[[#' 'outer' '{{#' 'inner' '}}' 'comment' ']]' 'op2' ']]'
+test_canonical_pipeline 'Nested square comments'             0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' 'outer' '[[#' 'inner' ']]' 'comment' ']]' 'op2' ']]'
+test_canonical_pipeline 'Mixed nested comments'              0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' 'outer' '{{#' 'inner' '}}' 'comment' ']]' 'op2' ']]'
 
 # Regular brackets inside comments
-test_canonical_pipeline 'Square brackets in square comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'this' 'has' '[[' 'nested' ']]' 'brackets' ']]' 'op2' ']]'
-test_canonical_pipeline 'Curly brackets in curly comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'this' 'has' '{{' 'nested' '}}' 'brackets' '}}' 'op2' '}}'
-test_canonical_pipeline 'Mixed brackets in square comment' 0 'op1 op2' '' '[[' 'op1' '[[#' 'has' '{{' 'curly' '}}' 'and' '[[' 'square' ']]' ']]' 'op2' ']]'
-test_canonical_pipeline 'Mixed brackets in curly comment' 0 'op1 op2' '' '{{' 'op1' '{{#' 'has' '[[' 'square' ']]' 'and' '{{' 'curly' '}}' '}}' 'op2' '}}'
-test_canonical_pipeline 'Deep nesting in comment' 0 'op1 op2' '' '[[' 'op1' '[[#' '[[' '{{' '[[' '}}' ']]' ']]' ']]' 'op2' ']]'
-test_canonical_pipeline 'Pipeline ops and brackets in comment' 0 'op1 op2' '' '[[' 'op1' '[[#' '//' '[[' 'fake' ']]' '//' '{{' 'pipeline' '}}' ']]' 'op2' ']]'
+test_canonical_pipeline 'Square brackets in square comment'  0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' 'this' 'has' '[[' 'nested' ']]' 'brackets' ']]' 'op2' ']]'
+test_canonical_pipeline 'Curly brackets in curly comment'    0 'op1 op2'                 '0'    'op1 op2'                   '' '{{' 'op1' '{{#' 'this' 'has' '{{' 'nested' '}}' 'brackets' '}}' 'op2' '}}'
+test_canonical_pipeline 'Mixed brackets in square comment'   0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' 'has' '{{' 'curly' '}}' 'and' '[[' 'square' ']]' ']]' 'op2' ']]'
+test_canonical_pipeline 'Mixed brackets in curly comment'    0 'op1 op2'                 '0'    'op1 op2'                   '' '{{' 'op1' '{{#' 'has' '[[' 'square' ']]' 'and' '{{' 'curly' '}}' '}}' 'op2' '}}'
+test_canonical_pipeline 'Deep nesting in comment'            0 'op1 op2'                 '0'    'op1 op2'                   '' '[[' 'op1' '[[#' '[[' '{{' '[[' '}}' ']]' ']]' ']]' 'op2' ']]'
+test_canonical_pipeline 'Pipeline ops and brackets in comment' 0 'op1 op2'               '0'    'op1 op2'                   '' '[[' 'op1' '[[#' '//' '[[' 'fake' ']]' '//' '{{' 'pipeline' '}}' ']]' 'op2' ']]'
 
 # Line comment syntax
-test_canonical_pipeline 'Line comment until //' 0 'op1 | op2' '' '[[' 'op1' '//#' 'this' 'is' 'ignored' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment until end' 0 'op1' '' '[[' 'op1' '//#' 'this' 'is' 'ignored' 'until' 'end' ']]'
-test_canonical_pipeline 'Line comment with brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[' 'brackets' ']]' 'and' '{{' 'stuff' '}}' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment in curly' 0 'op1' '' '{{' 'op1' '//#' 'comment' 'content' '}}'
-test_canonical_pipeline 'Line comment nested' 0 'op1 [[ op2 ]] op3' '' '[[' 'op1' '[[' 'op2' '//#' 'nested' 'comment' ']]' 'op3' ']]'
-test_canonical_pipeline 'Multiple line comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment1' '//' 'op2' '//#' 'comment2' ']]'
-test_canonical_pipeline 'Mixed comment types' 0 'op1 | op2' '' '[[' 'op1' '[[#' 'block' 'comment' ']]' '//#' 'line' 'comment' '//' 'op2' ']]'
-test_canonical_pipeline 'Empty line comment' 0 'op1 | op2' '' '[[' 'op1' '//#' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment until //'              0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'this' 'is' 'ignored' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment until end'             0 'op1'                     '0'    'op1'                       '' '[[' 'op1' '//#' 'this' 'is' 'ignored' 'until' 'end' ']]'
+test_canonical_pipeline 'Line comment with brackets'         0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'has' '[[' 'brackets' ']]' 'and' '{{' 'stuff' '}}' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment in curly'              0 'op1'                     '0'    'op1'                       '' '{{' 'op1' '//#' 'comment' 'content' '}}'
+test_canonical_pipeline 'Line comment nested'                0 'op1 [[ op2 ]] op3'       '0'    'op1 \[\[ op2 \]\] op3'     '' '[[' 'op1' '[[' 'op2' '//#' 'nested' 'comment' ']]' 'op3' ']]'
+test_canonical_pipeline 'Multiple line comments'             0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'comment1' '//' 'op2' '//#' 'comment2' ']]'
+test_canonical_pipeline 'Mixed comment types'                0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '[[#' 'block' 'comment' ']]' '//#' 'line' 'comment' '//' 'op2' ']]'
+test_canonical_pipeline 'Empty line comment'                 0 'op1 op2'                 '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' '//' 'op2' ']]'
 
 # Line comment with pipelines inside brackets
-test_canonical_pipeline 'Line comment with pipeline in square brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '[[' 'fake' '//' 'pipeline' ']]' 'inside' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with pipeline in curly brackets' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '{{' 'fake' '//' 'pipeline' '}}' 'inside' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with nested pipelines' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[' 'op' '//' 'op' ']]' 'and' '{{' 'op' '//' 'op' '}}' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with deep nested pipeline' 0 'op1 | op2' '' '[[' 'op1' '//#' 'deep' '[[' 'nest' '{{' 'with' '//' 'pipeline' '}}' 'here' ']]' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment multiple nested pipelines' 0 'op1 | op2' '' '[[' 'op1' '//#' '[[' 'a' '//' 'b' ']]' '{{' 'c' '//' 'd' '}}' '[[' 'e' '//' 'f' ']]' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with pipeline in square brackets' 0 'op1 op2'      '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'comment' 'has' '[[' 'fake' '//' 'pipeline' ']]' 'inside' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with pipeline in curly brackets'  0 'op1 op2'      '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'comment' 'has' '{{' 'fake' '//' 'pipeline' '}}' 'inside' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with nested pipelines'  0 'op1 op2'                '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'has' '[[' 'op' '//' 'op' ']]' 'and' '{{' 'op' '//' 'op' '}}' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with deep nested pipeline' 0 'op1 op2'             '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'deep' '[[' 'nest' '{{' 'with' '//' 'pipeline' '}}' 'here' ']]' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment multiple nested pipelines' 0 'op1 op2'             '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' '[[' 'a' '//' 'b' ']]' '{{' 'c' '//' 'd' '}}' '[[' 'e' '//' 'f' ']]' '//' 'op2' ']]'
 
 # Line comment with bracketed comments inside
-test_canonical_pipeline 'Line comment with square bracket comment inside' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '[[#' 'nested' 'block' ']]' 'inside' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with curly bracket comment inside' 0 'op1 | op2' '' '[[' 'op1' '//#' 'comment' 'has' '{{#' 'nested' 'block' '}}' 'inside' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with mixed bracket comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'has' '[[#' 'square' ']]' 'and' '{{#' 'curly' '}}' '//' 'op2' ']]'
-test_canonical_pipeline 'Line comment with nested bracket comments' 0 'op1 | op2' '' '[[' 'op1' '//#' 'outer' '[[#' 'has' '{{#' 'inner' '}}' 'block' ']]' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with square bracket comment inside' 0 'op1 op2'    '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'comment' 'has' '[[#' 'nested' 'block' ']]' 'inside' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with curly bracket comment inside' 0 'op1 op2'     '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'comment' 'has' '{{#' 'nested' 'block' '}}' 'inside' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with mixed bracket comments' 0 'op1 op2'           '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'has' '[[#' 'square' ']]' 'and' '{{#' 'curly' '}}' '//' 'op2' ']]'
+test_canonical_pipeline 'Line comment with nested bracket comments' 0 'op1 op2'          '0 1'  'op1 | op2'                 '' '[[' 'op1' '//#' 'outer' '[[#' 'has' '{{#' 'inner' '}}' 'block' ']]' '//' 'op2' ']]'
 
 # Comment error cases
-test_canonical_pipeline 'INVALID: Unclosed comment' 1 '' '' '[[' 'op1' '[[#' 'unclosed' 'comment' ']]'
-test_canonical_pipeline 'INVALID: Unclosed comment with brackets' 1 '' '' '[[' 'op1' '[[#' 'has' '[[' 'nested' ']]' 'but' 'no' 'close'
+test_canonical_pipeline 'INVALID: Unclosed comment'          1 '' '' '' '' '[[' 'op1' '[[#' 'unclosed' 'comment' ']]'
+test_canonical_pipeline 'INVALID: Unclosed comment with brackets' 1 '' '' '' '' '[[' 'op1' '[[#' 'has' '[[' 'nested' ']]' 'but' 'no' 'close'
 
-# Ops need not exist: canonical must not resolve them (scaslib_resolve_op errors if called)
-test_canonical_pipeline 'Non-existent ops are fine' 0 'nosuchop foo | alsomissing bar' '' '[[' 'nosuchop' 'foo' '//' 'alsomissing' 'bar' ']]'
+# Ops need not exist: canonical must not resolve them
+test_canonical_pipeline 'Non-existent ops are fine'          0 'nosuchop foo alsomissing bar' '0 2' 'nosuchop foo | alsomissing bar' '' '[[' 'nosuchop' 'foo' '//' 'alsomissing' 'bar' ']]'
 
 # Remaining args after the pipeline
-test_canonical_pipeline 'Remaining args after square pipeline' 0 'op1 arg1' 'extra args here' '[[' 'op1' 'arg1' ']]' 'extra' 'args' 'here'
-test_canonical_pipeline 'Remaining args after curly pipeline' 0 'op1' 'trailing' '{{' 'op1' '}}' 'trailing'
+test_canonical_pipeline 'Remaining args after square pipeline' 0 'op1 arg1'              '0'    'op1 arg1'                  'extra args here' '[[' 'op1' 'arg1' ']]' 'extra' 'args' 'here'
+test_canonical_pipeline 'Remaining args after curly pipeline'  0 'op1'                   '0'    'op1'                       'trailing' '{{' 'op1' '}}' 'trailing'
