@@ -1,0 +1,146 @@
+#!/usr/bin/env bash-scas
+
+. libexec/scas/scaslib.bash
+
+# Mock for testing: any op whose name starts with "known" resolves; anything
+# else fails.  (Returns the op name as-is, like the other pipeline unittests.)
+function scaslib_resolve_op {
+    case "$1" in
+        known*) echo "$1"; return 0 ;;
+        *) echo "scas: ERROR: unknown operation \"$1\"" 1>&2; return 1 ;;
+    esac
+}
+
+failures=0
+trap 'echo "$failures FAILURES"; exit $failures' EXIT
+
+# Test scaslib_canonical_pipeline_to_args, and verify that re-parsing the
+# serialized args via scaslib_canonical_pipeline yields the original canonical
+# pipeline (round-trip).
+function test_to_args {
+    local test_name="$1"; shift
+    local expected_args="$1"; shift
+    # remaining args are the canonical args; the offsets are passed via the
+    # global test_offsets array (set by the caller) since they can't easily be
+    # squeezed into positional params alongside a varargs canonical array
+    local canonical=("$@")
+    local offsets=("${test_offsets[@]}")
+
+    echo "Testing: $test_name"
+    echo "Canonical args: '${canonical[*]}'"
+    echo "Canonical offsets: '${offsets[*]}'"
+
+    local args
+    scaslib_canonical_pipeline_to_args args canonical offsets
+    echo "Serialized args: '${args[*]}'"
+    echo "Expected args: '$expected_args'"
+
+    local this_failures=0
+    if [ "${args[*]}" != "$expected_args" ]; then
+        echo "FAILURE: serialized args '${args[*]}' does not match expected '$expected_args'"
+        let this_failures++
+    fi
+
+    # round-trip: parse the serialized args back into a canonical pipeline
+    local rt_canonical rt_offsets rt_remaining
+    if scaslib_canonical_pipeline rt_canonical rt_offsets rt_remaining "${args[@]}"; then
+        if [ "${rt_canonical[*]}" != "${canonical[*]}" ]; then
+            echo "FAILURE: round-trip canonical '${rt_canonical[*]}' does not match original '${canonical[*]}'"
+            let this_failures++
+        fi
+        if [ "${rt_offsets[*]}" != "${offsets[*]}" ]; then
+            echo "FAILURE: round-trip offsets '${rt_offsets[*]}' does not match original '${offsets[*]}'"
+            let this_failures++
+        fi
+        if [ "${#rt_remaining[@]}" -ne 0 ]; then
+            echo "FAILURE: round-trip left remaining args '${rt_remaining[*]}'"
+            let this_failures++
+        fi
+    else
+        echo "FAILURE: round-trip parse failed"
+        let this_failures++
+    fi
+
+    if [ $this_failures -eq 0 ]; then
+        echo "SUCCESS"
+    else
+        echo "FAILURE"
+        let failures++
+    fi
+    echo
+}
+
+# Test scaslib_canonical_pipeline_ops_resolvable.
+function test_resolvable {
+    local test_name="$1"; shift
+    local expected_rc="$1"; shift
+    local canonical=("$@")
+    local offsets=("${test_offsets[@]}")
+
+    echo "Testing resolvable: $test_name"
+    echo "Canonical args: '${canonical[*]}'"
+    echo "Canonical offsets: '${offsets[*]}'"
+    echo "Expected rc: $expected_rc"
+
+    scaslib_canonical_pipeline_ops_resolvable canonical offsets
+    local rc=$?
+    echo "Actual rc: $rc"
+
+    if [ $rc -eq $expected_rc ]; then
+        echo "SUCCESS"
+    else
+        echo "FAILURE: rc $rc does not match expected $expected_rc"
+        let failures++
+    fi
+    echo
+}
+
+# --- serialization / round-trip ---
+
+test_offsets=(0)
+test_to_args 'Single stage, op only' \
+    '[[ known1 ]]' \
+    'known1'
+
+test_offsets=(0)
+test_to_args 'Single stage with args' \
+    '[[ known1 a b ]]' \
+    'known1' 'a' 'b'
+
+test_offsets=(0 1)
+test_to_args 'Two stages, ops only' \
+    '[[ known1 // known2 ]]' \
+    'known1' 'known2'
+
+test_offsets=(0 3)
+test_to_args 'Two stages with args' \
+    '[[ known1 a b // known2 c ]]' \
+    'known1' 'a' 'b' 'known2' 'c'
+
+test_offsets=(0 2 3)
+test_to_args 'Three stages' \
+    '[[ known1 x // known2 // known3 y z ]]' \
+    'known1' 'x' 'known2' 'known3' 'y' 'z'
+
+# nested brackets within a stage arg survive round-trip
+test_offsets=(0)
+test_to_args 'Stage with nested brackets in args' \
+    '[[ known1 [[ inner ]] ]]' \
+    'known1' '[[' 'inner' ']]'
+
+# --- resolvable check ---
+
+test_offsets=(0)
+test_resolvable 'Single resolvable op' 0 'known1' 'arg'
+
+test_offsets=(0 2)
+test_resolvable 'All ops resolvable' 0 'known1' 'a' 'known2' 'b'
+
+test_offsets=(0)
+test_resolvable 'Single unresolvable op' 1 'nosuchop' 'arg'
+
+test_offsets=(0 2)
+test_resolvable 'One op unresolvable' 1 'known1' 'a' 'nosuchop' 'b'
+
+test_offsets=(0 1 2)
+test_resolvable 'Last op unresolvable' 1 'known1' 'known2' 'nosuchop'

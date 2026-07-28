@@ -529,6 +529,74 @@ function scaslib_canonical_pipeline_to_eval {
     done
 }
 
+# Re-serialize a canonical pipeline (as produced by scaslib_canonical_pipeline)
+# back into a pipeline-format array, ie. suitable for passing as input to
+# scaslib_canonical_pipeline.
+#
+# Args:
+#   $1 = name of an output array variable, which will hold the serialized
+#        pipeline args, enclosed by the first start/end bracket tokens with the
+#        pipeline separator between stages
+#   $2 = name of the input canonical args array (op names + args, flattened)
+#   $3 = name of the input group offsets array (one entry per stage, being the
+#        index into the canonical args array where that stage's op name begins)
+function scaslib_canonical_pipeline_to_args {
+    if [ "$1" != args ]; then
+        local -n args="$1"
+    fi; shift
+    if [ "$1" != canonical ]; then
+        local -n canonical="$1"
+    fi; shift
+    if [ "$1" != offsets ]; then
+        local -n offsets="$1"
+    fi; shift
+
+    local start_token="${scaslib_pipeline_start[0]}"
+    local end_token="${scaslib_pipeline_end[$start_token]}"
+
+    args=("$start_token")
+    local ngroups="${#offsets[@]}"
+    local g
+    for (( g = 0; g < ngroups; g++ )); do
+        if [ $g -gt 0 ]; then
+            args+=("$scaslib_pipeline_next")
+        fi
+        local start="${offsets[$g]}"
+        local end
+        if [ $(( g + 1 )) -lt "$ngroups" ]; then
+            end="${offsets[$(( g + 1 ))]}"
+        else
+            end="${#canonical[@]}"
+        fi
+        args+=("${canonical[@]:start:end - start}")
+    done
+    args+=("$end_token")
+}
+
+# Check that every op named in a canonical pipeline (as produced by
+# scaslib_canonical_pipeline) is resolvable via scaslib_resolve_op.  Returns
+# success (0) if all ops resolve, or failure otherwise.
+#
+# Args:
+#   $1 = name of the input canonical args array (op names + args, flattened)
+#   $2 = name of the input group offsets array (one entry per stage, being the
+#        index into the canonical args array where that stage's op name begins)
+function scaslib_canonical_pipeline_ops_resolvable {
+    if [ "$1" != canonical ]; then
+        local -n canonical="$1"
+    fi; shift
+    if [ "$1" != offsets ]; then
+        local -n offsets="$1"
+    fi; shift
+
+    local g
+    for g in "${offsets[@]}"; do
+        scaslib_resolve_op "${canonical[$g]}" > /dev/null \
+            || return $?
+    done
+    return 0
+}
+
 function scaslib_parse_pipeline {
     if [ "$1" != pipeline ]; then
         local -n pipeline="$1"

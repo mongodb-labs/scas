@@ -1,0 +1,78 @@
+Testing: Single stage, op only
+Canonical args: 'known1'
+Canonical offsets: '0'
+Serialized args: '[[ known1 ]]'
+Expected args: '[[ known1 ]]'
+SUCCESS
+
+Testing: Single stage with args
+Canonical args: 'known1 a b'
+Canonical offsets: '0'
+Serialized args: '[[ known1 a b ]]'
+Expected args: '[[ known1 a b ]]'
+SUCCESS
+
+Testing: Two stages, ops only
+Canonical args: 'known1 known2'
+Canonical offsets: '0 1'
+Serialized args: '[[ known1 // known2 ]]'
+Expected args: '[[ known1 // known2 ]]'
+SUCCESS
+
+Testing: Two stages with args
+Canonical args: 'known1 a b known2 c'
+Canonical offsets: '0 3'
+Serialized args: '[[ known1 a b // known2 c ]]'
+Expected args: '[[ known1 a b // known2 c ]]'
+SUCCESS
+
+Testing: Three stages
+Canonical args: 'known1 x known2 known3 y z'
+Canonical offsets: '0 2 3'
+Serialized args: '[[ known1 x // known2 // known3 y z ]]'
+Expected args: '[[ known1 x // known2 // known3 y z ]]'
+SUCCESS
+
+Testing: Stage with nested brackets in args
+Canonical args: 'known1 [[ inner ]]'
+Canonical offsets: '0'
+Serialized args: '[[ known1 [[ inner ]] ]]'
+Expected args: '[[ known1 [[ inner ]] ]]'
+SUCCESS
+
+Testing resolvable: Single resolvable op
+Canonical args: 'known1 arg'
+Canonical offsets: '0'
+Expected rc: 0
+Actual rc: 0
+SUCCESS
+
+Testing resolvable: All ops resolvable
+Canonical args: 'known1 a known2 b'
+Canonical offsets: '0 2'
+Expected rc: 0
+Actual rc: 0
+SUCCESS
+
+Testing resolvable: Single unresolvable op
+Canonical args: 'nosuchop arg'
+Canonical offsets: '0'
+Expected rc: 1
+Actual rc: 1
+SUCCESS
+
+Testing resolvable: One op unresolvable
+Canonical args: 'known1 a nosuchop b'
+Canonical offsets: '0 2'
+Expected rc: 1
+Actual rc: 1
+SUCCESS
+
+Testing resolvable: Last op unresolvable
+Canonical args: 'known1 known2 nosuchop'
+Canonical offsets: '0 1 2'
+Expected rc: 1
+Actual rc: 1
+SUCCESS
+
+0 FAILURES
