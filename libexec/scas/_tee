@@ -30,10 +30,9 @@ pipelines=()
 args=("$@")
 
 while [ ${#args[@]} -gt 0 ]; do
-    if scaslib_parse_pipeline pipeline remaining_args "${args[@]}"; then
-        : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-    else
-        exit $?
+    if scaslib_parse_pipeline pipeline remaining_args "${args[@]}";
+       capture_failure_in rc; then
+        exit $rc
     fi
     pipelines+=("$pipeline")
     args=("${remaining_args[@]}")

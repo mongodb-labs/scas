@@ -192,10 +192,9 @@ export SCAS_DB="${SCAS_DB:-mongodb://localhost/scas}"
 
 . "${ __scaslib_resolve_scaslib;}"
 
-if scaslib_parse_pipeline pipeline remaining_args "$@"; then
-    : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-else
-    exit $?
+if scaslib_parse_pipeline pipeline remaining_args "$@";
+   capture_failure_in rc; then
+    exit $rc
 fi
 if [ ${#remaining_args[@]} -gt 0 ]; then
     echo "scas: ERROR: extraneous arguments: ${remaining_args[*]}" 1>&2

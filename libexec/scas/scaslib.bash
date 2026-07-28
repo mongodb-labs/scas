@@ -19,6 +19,13 @@ function debug {
     } 1>&2
 }
 
+function capture_failure_in {
+    local __status=$?
+    local -n __rc_ref=$1
+    __rc_ref=$__status
+    (( __status != 0 ))
+}
+
 function scaslib_init {
     # Expects these to have been set accordingly:
     #   brief_desc='one line description of the operation'
@@ -346,10 +353,9 @@ function scaslib_parse_pipeline {
                     elif [ "$token" = "$scaslib_pipeline_next" ] && [ $comment_bracket_level -eq 0 ]; then
                         # Found pipeline separator at our level - process it normally
                         if [ $level -eq 1 ]; then
-                            if current[0]="$(scaslib_resolve_op "${current[0]}")"; then
-                                : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-                            else
-                                return $?
+                            if current[0]="$(scaslib_resolve_op "${current[0]}")";
+                               capture_failure_in rc; then
+                                return $rc
                             fi
                             local quoted
                             printf -v quoted '%q ' "${current[@]}"
@@ -370,10 +376,9 @@ function scaslib_parse_pipeline {
             elif [ "$token" = "$scaslib_pipeline_next" ]; then
                 # FIXME: DRY (and other places around here, and merge collecting and level)
                 if [ $level -eq 1 ]; then
-                    if current[0]="$(scaslib_resolve_op "${current[0]}")"; then
-                        : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-                    else
-                        return $?
+                    if current[0]="$(scaslib_resolve_op "${current[0]}")";
+                       capture_failure_in rc; then
+                        return $rc
                     fi
                     local quoted
                     printf -v quoted '%q ' "${current[@]}"
@@ -394,10 +399,9 @@ function scaslib_parse_pipeline {
                 unset bracket_stack[-1]
                 level=$(($level - 1))
                 if [ $level -eq 0 ]; then
-                    if current[0]="$(scaslib_resolve_op "${current[0]}")"; then
-                        : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-                    else
-                        return $?
+                    if current[0]="$(scaslib_resolve_op "${current[0]}")";
+                       capture_failure_in rc; then
+                        return $rc
                     fi
                     local quoted
                     printf -v quoted '%q ' "${current[@]}"
@@ -416,10 +420,9 @@ function scaslib_parse_pipeline {
                             shift
                             collecting=
                             current+=("$@")
-                            if current[0]="$(scaslib_resolve_op "${current[0]}")"; then
-                                : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-                            else
-                                return $?
+                            if current[0]="$(scaslib_resolve_op "${current[0]}")";
+                               capture_failure_in rc; then
+                                return $rc
                             fi
                             local quoted
                             printf -v quoted '%q ' "${current[@]}"
@@ -455,10 +458,9 @@ function scaslib_parse_pipeline {
     else
         # non-bracketed pipeline - just take all the args
         local current=("$@")
-        if current[0]="$(scaslib_resolve_op "${current[0]}")"; then
-            : # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-        else
-            return $?
+        if current[0]="$(scaslib_resolve_op "${current[0]}")";
+           capture_failure_in rc; then
+            return $rc
         fi
         printf -v pipeline '%q ' "${current[@]}"
         pipeline="${pipeline% }"

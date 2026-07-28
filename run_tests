@@ -174,11 +174,10 @@ function run_job {
 
 				# run the operation and check its output
 				local op_failed=n
+				local rc
 				echo $plus bash "$op_file" '>' "$op_output_file"
-				if bash "$op_file" > "$op_output_file"; then
-					: # necessary to do it this way around (instead of "if ! ...") so that $? is preserved correctly below
-				else
-					echo "ERROR: op file $op_file failed ($?)" 1>&2
+				if bash "$op_file" > "$op_output_file"; rc=$?; ((rc != 0)); then
+					echo "ERROR: op file $op_file failed ($rc)" 1>&2
 					local op_failed=y
 				fi
 				if [ ! -e "$op_expected_output_file" ]; then
