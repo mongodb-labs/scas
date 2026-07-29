@@ -1,0 +1,59 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='the default handling after applying a pipeline: adding any nodes with unset locs, regenerating locs and files, and running any given pipeline (defaulting to just ShowLocs)'
+input_format='ids'
+output_format='any'
+cmdline_args='[<pipeline>]'
+args_desc=(
+           '<pipeline>: optional, a <pipeline> to run (defaults to ShowLocs)'
+           'See `scas help` for info on how to specify <pipeline>s.'
+           )
+requires_db=1  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+if [ $# -eq 0 ]; then
+    # by default, for the ids which were changed, output the new loc ranges (so those sections of the files can be highlighted)
+    set -- {{ ShowLocs }}
+fi
+
+scaslib_canonical_pipeline pipeline_args pipeline_offsets remaining_args "$@" \
+    || exit $?
+
+scaslib_canonical_pipeline_ops_resolvable pipeline_args pipeline_offsets \
+    || exit $?
+
+scaslib_canonical_pipeline_to_args pipeline pipeline_args pipeline_offsets \
+    || exit $?
+
+# some ops might not correctly output all the nodes which were changed.
+# rather than trying to fix them all and make sure they're always correct,
+# it's probably easier/better to augment the output with any nodes that have had their locs cleared.
+scas {{ \
+         {{# some ops might not correctly output all the nodes which were changed. }} \
+         {{# rather than trying to fix them all and make sure they're always correct, }} \
+         {{# it's probably easier/better to augment the output with any nodes that have had their locs cleared. }} \
+         _tee {{ _cat }} {{ _GetAllUnsetLocNodes }} // _gather // _dedupe \
+     // \
+         _tee {{ \
+             {{# regenerate the source }} \
+             {{# FIXME: don't assume we're running from the base repo dir }} \
+             {{# FIXME: this is pretty slow.  profile and optimise it. }} \
+             regenerate --partial --locs --files . \
+         }} "${pipeline[@]}" \
+     }}
+
