@@ -16,7 +16,7 @@
 
 brief_desc='run a complete operation, including saving the op in the history, regenerating source files, etc'
 input_format='locs'
-output_format='none'
+output_format='locs'
 cmdline_args='<operation_spec>'
 args_desc=('<operation_spec>: either an operation with arguments, or a <pipeline>'
            'See `scas help` for info on how to specify pipelines.'
