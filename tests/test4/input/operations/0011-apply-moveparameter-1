@@ -1,0 +1,21 @@
+# Test the `apply` operation: it runs a <target_pipeline> to identify the input
+# node(s), applies an <apply_pipeline> to them, then runs a <post_pipeline> on
+# the result.
+#
+# The target pipeline mirrors what `run` does internally: echo the 1-indexed
+# source loc, adjust it to the 0-indexed locs stored in the db (_AdjustLocs
+# -1 -1), find the node(s) spanning it, and take the deepest.  The apply
+# pipeline moves the `Customer customer` parameter of calculateDiscount() one
+# position later (MoveParameter 1).
+#
+# We supply an explicit post_pipeline of `{{ ShowLocs }}`, which outputs the
+# (1-indexed) loc ranges of the changed nodes.  Unlike the default post pipeline
+# (_defaultPostApply), this does NOT regenerate any source files, so it leaves
+# the working tree untouched while still verifying that a custom post_pipeline
+# is applied to apply's output.  The harness's own regenerate step then confirms
+# the underlying db change is correct.
+
+scas apply \
+    {{ _echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
+    {{ MoveParameter 1 }} \
+    {{ ShowLocs }}

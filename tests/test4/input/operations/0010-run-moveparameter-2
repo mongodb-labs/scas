@@ -1,0 +1,25 @@
+# Test the `run` operation again, moving the parameter back (MoveParameter -1),
+# which restores the previous parameter ordering.
+#
+# After 0009 moved it, the `Customer customer` parameter of calculateDiscount()
+# is now at shop/OrderService.java:8:53; MoveParameter -1 moves it one position
+# earlier.
+#
+# As in 0009, `run` regenerates source files relative to the current working
+# directory, so execute it from inside a throwaway temp dir.  We let `run` emit
+# its loc output, then validate the regenerated files by printing their
+# contents, then clean up.
+
+set -e
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# run from within the temp dir (run regenerates changed source files into `.`)
+( cd "$tmp" && scas run MoveParameter -1 <<<"shop/OrderService.java:8:53" )
+
+# output the regenerated source file(s) so we can validate them
+for f in $(cd "$tmp" && find . -type f | sort); do
+    echo "===== $f ====="
+    cat "$tmp/$f"
+done

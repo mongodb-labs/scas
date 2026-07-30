@@ -1,0 +1,27 @@
+# Test the `run` operation: given a source loc (1-indexed) on stdin, it finds
+# the targeted node, applies the given operation, regenerates the affected
+# source files (relative to the current working directory), and outputs the new
+# loc range(s) of the changed node(s).
+#
+# The initial `Customer customer` parameter of calculateDiscount() is at
+# shop/OrderService.java:8:46, and MoveParameter 1 moves it one position later.
+#
+# Since `run` regenerates source files relative to the current working
+# directory, execute it from inside a throwaway temp dir so it can't clobber
+# anything.  We let `run` emit its loc output (captured as this operation's
+# output and validated against the expected-output file), then additionally
+# validate the regenerated files by printing their contents, then clean up.
+
+set -e
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# run from within the temp dir (run regenerates changed source files into `.`)
+( cd "$tmp" && scas run MoveParameter 1 <<<"shop/OrderService.java:8:46" )
+
+# output the regenerated source file(s) so we can validate them
+for f in $(cd "$tmp" && find . -type f | sort); do
+    echo "===== $f ====="
+    cat "$tmp/$f"
+done

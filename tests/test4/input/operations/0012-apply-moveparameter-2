@@ -1,0 +1,18 @@
+# Test the `apply` operation again, moving the parameter back
+# (MoveParameter -1), which restores the previous parameter ordering.
+#
+# 0011 reordered the parameters in the db but used a `{{ ShowLocs }}`
+# post_pipeline, so it did NOT regenerate the source locs.  The db locs
+# therefore still reflect the pre-0011 layout, in which the `Customer customer`
+# parameter of calculateDiscount() spans shop/OrderService.java:8:37-8:54 (see
+# 0011's output).  We target it via 8:46 (which lies within that range); the
+# apply pipeline moves it one position earlier (MoveParameter -1); and the
+# `{{ ShowLocs }}` post_pipeline again outputs the resulting loc ranges without
+# regenerating any source files.  (MoveParameter operates on the tree structure,
+# not on locs, so the stale locs do not affect the reordering; the harness's own
+# regenerate step confirms the final source is correct.)
+
+scas apply \
+    {{ _echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
+    {{ MoveParameter -1 }} \
+    {{ ShowLocs }}

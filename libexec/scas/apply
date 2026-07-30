@@ -79,12 +79,16 @@ scaslib_canonical_pipeline_to_args post_pipeline post_pipeline_args post_pipelin
 # run the pipeline
 # FIXME: it's not clear if the output from the target pipeline needs to be preserved in the history.
 # it probably does, because re-running the target_pipeline afterwards will not necessarily result in the same target nodes.
+rc=0
 target="${;scas {{ _null }} ++ "${target_pipeline[@]}";}"
 tgt_rc=$?
 if [ $tgt_rc -eq 0 ]; then
     if output="${;scas {{ _echo "$target" }} ++ "${apply_pipeline[@]}" ++ "${post_pipeline[@]}" ;}"; then
 
         # success
+
+        # output the result of the pipeline
+        echo "$output"
 
         # FIXME: commit the txn
 
