@@ -118,12 +118,12 @@ class mcp_server(OpBase):
 
         @mcp.tool(
             annotations=ToolAnnotations(
-                title="Apply Pipeline",
+                title="Apply SCAS operation(s) to the codebase",
                 destructiveHint=True,
                 openWorldHint=True,
             ),
         )
-        async def applyPipeline(
+        async def apply(
             args: list[str],
             ctx: Context = None,
         ) -> Annotated[CallToolResult, ScasResult]:
@@ -132,23 +132,16 @@ class mcp_server(OpBase):
             SCAS provides a high-level operation-based method of modifying source
             code, as opposed to traditional text-based methods.
 
-            args is a list of string arguments passed directly to the `scas`
-            command.  (Global options to `scas` are not supported.)
-
-            Most operations require input (node IDs or locs).  Use a pipeline
-            with _echo to provide input.  For example, to rename an identifier:
-
-                args=["[[", "_echo", "file.java:7:20", "//",
-                       "run", "Rename", "newName", "]]"]
-
-            This is equivalent to: scas [[ _echo file.java:7:20 // run Rename newName ]]
+            args is a list of string arguments passed directly to the `apply`
+            operation.  It expects a targeting pipeline, followed by the main
+            apply pipeline, optionally followed by a post-processing pipeline.
 
             Returns structured output with fields: rc (exit code), stdout, stderr.
             """
-            if args and args[0].startswith('-'):
+            if args and not (args[0].startswith('[[') or args[0].startswith('{{')):
                 raise ValueError(f"global options are not permitted: {args[0]}")
 
-            if os.environ.get('SCAS_ENABLE_MANUAL_APPLY_PIPELINE'):
+            if os.environ.get('SCAS_ENABLE_MANUAL_APPLY'):
                 return await applyNewOperation('<pipeline>', '<existing>', [], '<none>', args, ctx)
 
             if not os.environ.get('SCAS_COLL'):
@@ -157,8 +150,9 @@ class mcp_server(OpBase):
             rc, stdout_str, stderr_str = await run_with_progress(
                 ctx, progress_interval(),
                 run_scas(
-                    "[[", "_null", "]]", "++",
+                    "[[", "apply",
                     *args,
+                    "]]",
                 ),
                 message="applying pipeline",
             )
