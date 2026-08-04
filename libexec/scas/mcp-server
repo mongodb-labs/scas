@@ -29,10 +29,8 @@ class mcp_server(OpBase):
 
     def main(self):
         import asyncio
-        import glob
         import re
         import subprocess
-        import tempfile
         from typing import Annotated
 
         from pydantic import BaseModel
@@ -341,92 +339,27 @@ class mcp_server(OpBase):
                     "(0-indexed line/col numbers)"
                 )
 
-            # Create the exchange directory.
-            base_dir = os.environ.get('SCAS_EXCHANGE_DIR', tempfile.gettempdir())
-            os.makedirs(base_dir, exist_ok=True)
-
-            # Use a zero-padded incrementing index in the prefix so the exchange
-            # dirs sort in creation order (easier to debug than random names).
-            # Skip any index that already has a matching dir, and let mkdtemp
-            # handle the unique suffix and any races against concurrent calls.
-            n = 0
-            while True:
-                index = f"{n:04d}"
-                if not glob.glob(
-                    os.path.join(base_dir, f"applyNewOperation-{index}-*")
-                ):
-                    try:
-                        exchange_dir = tempfile.mkdtemp(
-                            prefix=f"applyNewOperation-{index}-", dir=base_dir,
-                        )
-                        break
-                    except FileExistsError:
-                        pass
-                n += 1
-
-            # Write each input parameter to its own file.
-            def write_param(name, value):
-                path = os.path.join(exchange_dir, name)
+            # Hand the request off to an external system via the __exchange op,
+            # which writes each parameter to a file, waits for the external
+            # system to signal completion, and reports back its stdout, stderr,
+            # and exit code (which become ours).
+            def as_file(value):
                 if isinstance(value, list):
-                    text = "\n".join(value) + ("\n" if value else "")
-                else:
-                    text = value + "\n"
-                with open(path, 'w') as f:
-                    f.write(text)
+                    return "\n".join(value) + ("\n" if value else "")
+                return value + "\n"
 
-            write_param("newOperation", newOperation)
-            write_param("description", description)
-            write_param("argsDescriptions", argsDescriptions)
-            write_param("sourceLocation", sourceLocation)
-            write_param("args", args)
-
-            # Wait for the semaphore file, emitting periodic progress
-            # notifications so clients that honor them keep their timeout clock
-            # reset (these calls can legitimately take a long time).
-            done_path = os.path.join(exchange_dir, "DONE")
-            poll_interval = float(os.environ.get('SCAS_EXCHANGE_POLL_INTERVAL', '1'))
-            progress_interval = float(
-                os.environ.get('SCAS_EXCHANGE_PROGRESS_INTERVAL', '15')
+            rc, stdout_str, stderr_str = await run_with_progress(
+                ctx, progress_interval(),
+                run_scas(
+                    "__exchange",
+                    "newOperation", as_file(newOperation),
+                    "description", as_file(description),
+                    "argsDescriptions", as_file(argsDescriptions),
+                    "sourceLocation", as_file(sourceLocation),
+                    "args", as_file(args),
+                ),
+                message="waiting for external operation",
             )
-
-            progress = 0
-            elapsed_since_progress = 0.0
-            while not os.path.exists(done_path):
-                await asyncio.sleep(poll_interval)
-                elapsed_since_progress += poll_interval
-                if ctx is not None and elapsed_since_progress >= progress_interval:
-                    elapsed_since_progress = 0.0
-                    progress += 1
-                    try:
-                        # progress must strictly increase per the MCP spec; no
-                        # total since the duration is unbounded.  This is a no-op
-                        # if the client didn't supply a progress token.
-                        await ctx.report_progress(
-                            progress=progress,
-                            message="waiting for external operation",
-                        )
-                    except Exception:
-                        pass
-
-            # Read result files.
-            def read_result(name, default=None):
-                path = os.path.join(exchange_dir, name)
-                if not os.path.exists(path):
-                    return default
-                with open(path, 'r') as f:
-                    return f.read()
-
-            stdout_str = read_result("stdout") or ""
-            stderr_str = read_result("stderr") or ""
-
-            rc_raw = read_result("rc")
-            if rc_raw is None:
-                rc = 1
-            else:
-                try:
-                    rc = int(rc_raw.strip())
-                except ValueError:
-                    rc = 1
 
             content = []
             if stdout_str:
