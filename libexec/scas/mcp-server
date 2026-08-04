@@ -83,6 +83,16 @@ class mcp_server(OpBase):
             """Seconds between progress notifications for slow MCP tool calls."""
             return float(os.environ.get('SCAS_MCP_PROGRESS_INTERVAL', '15'))
 
+        def as_file(value):
+            """Render a tool parameter as the contents of an __exchange file.
+
+            Single strings get a trailing newline; lists are newline-delimited
+            (with a trailing newline when non-empty, empty when the list is).
+            """
+            if isinstance(value, list):
+                return "\n".join(value) + ("\n" if value else "")
+            return value + "\n"
+
         async def run_with_progress(ctx, interval, coro, message):
             """Await coro while emitting periodic progress notifications.
 
@@ -206,7 +216,33 @@ class mcp_server(OpBase):
             """
 
             if os.environ.get('SCAS_ENABLE_MANUAL_APPLY_OPERATION'):
-                return await applyNewOperation(operation, '<existing>', [], sourceLocation, args, ctx)
+                rc, stdout_str, stderr_str = await run_with_progress(
+                    ctx, progress_interval(),
+                    run_scas(
+                        "__exchange",
+                        "newOperation", as_file(operation),
+                        "argsDescriptions", as_file([]),
+                        "sourceLocation", as_file(sourceLocation),
+                        "args", as_file(args),
+                    ),
+                    message="waiting for external operation",
+                )
+                content = []
+                if stdout_str:
+                    content.append(TextContent(type="text", text=stdout_str))
+                if stderr_str:
+                    content.append(
+                        TextContent(type="text", text="stderr:\n" + stderr_str)
+                    )
+                return CallToolResult(
+                    content=content,
+                    structuredContent=ApplyResult(
+                        rc=rc,
+                        stdout=stdout_str,
+                        stderr=stderr_str,
+                    ).model_dump(),
+                    isError=(rc != 0),
+                )
 
             if not os.environ.get('SCAS_COLL'):
                 raise RuntimeError("SCAS_COLL environment variable is not set")
@@ -343,11 +379,6 @@ class mcp_server(OpBase):
             # which writes each parameter to a file, waits for the external
             # system to signal completion, and reports back its stdout, stderr,
             # and exit code (which become ours).
-            def as_file(value):
-                if isinstance(value, list):
-                    return "\n".join(value) + ("\n" if value else "")
-                return value + "\n"
-
             rc, stdout_str, stderr_str = await run_with_progress(
                 ctx, progress_interval(),
                 run_scas(
