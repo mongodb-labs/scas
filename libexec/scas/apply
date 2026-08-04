@@ -74,6 +74,12 @@ scaslib_canonical_pipeline_to_args apply_pipeline apply_pipeline_args apply_pipe
 scaslib_canonical_pipeline_to_args post_pipeline post_pipeline_args post_pipeline_offsets \
     || exit $?
 
+
+if [ "$SCAS_ENABLE_MANUAL_APPLY" -a "$SCAS_EXCHANGE_DIR" ]; then
+    exec scas __exchange apply target_pipeline "${target_pipeline[*]}" apply_pipeline "${apply_pipeline[*]}" post_pipeline "${post_pipeline[*]}"
+fi
+
+
 # FIXME: start the txn
 
 # run the pipeline

@@ -149,9 +149,6 @@ class mcp_server(OpBase):
             if args and not (args[0].startswith('[[') or args[0].startswith('{{')):
                 raise ValueError(f"global options are not permitted: {args[0]}")
 
-            if os.environ.get('SCAS_ENABLE_MANUAL_APPLY'):
-                return await applyNewOperation('<pipeline>', '<existing>', [], '<none>', args, ctx)
-
             if not os.environ.get('SCAS_COLL'):
                 raise RuntimeError("SCAS_COLL environment variable is not set")
 
