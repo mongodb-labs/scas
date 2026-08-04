@@ -219,7 +219,7 @@ class mcp_server(OpBase):
                 rc, stdout_str, stderr_str = await run_with_progress(
                     ctx, progress_interval(),
                     run_scas(
-                        "__exchange",
+                        "__exchange", "applyOperation",
                         "newOperation", as_file(operation),
                         "argsDescriptions", as_file([]),
                         "sourceLocation", as_file(sourceLocation),
@@ -382,7 +382,7 @@ class mcp_server(OpBase):
             rc, stdout_str, stderr_str = await run_with_progress(
                 ctx, progress_interval(),
                 run_scas(
-                    "__exchange",
+                    "__exchange", "applyNewOperation",
                     "newOperation", as_file(newOperation),
                     "description", as_file(description),
                     "argsDescriptions", as_file(argsDescriptions),

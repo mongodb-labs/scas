@@ -17,8 +17,9 @@
 brief_desc='(test-only) exchange work with an external system via the filesystem'
 input_format='none'
 output_format='none'
-cmdline_args='[<key> <value>]...'
-args_desc=('<key>: the name of a file to create in the exchange directory'
+cmdline_args='<exchange_name> [<key> <value>]...'
+args_desc=('<exchange_name>: the name of the exchange operation'
+           '<key>: the name of a file to create in the exchange directory'
            '<value>: the contents to write to that file'
            )
 requires_db=0  # 0 = false, 1 = true
@@ -29,6 +30,15 @@ exec scas --lib "$0" ${1+"$@"}
 if [ -z "${SCAS_EXCHANGE_DIR:-}" ]; then
     exit 0
 fi
+
+if [ $# -lt 1 ]; then
+    echo "$name: Error: missing <name>" 1>&2
+    scas help "$name" 1>&2
+    exit 1
+fi
+
+exchange_name="$1"
+shift
 
 if [ $(( $# % 2 )) -ne 0 ]; then
     echo "$name: Error: expected an even number of args (key value pairs)" 1>&2
@@ -45,8 +55,8 @@ mkdir -p "$SCAS_EXCHANGE_DIR"
 n=0
 while true; do
     index="$(printf '%04d' "$n")"
-    if ! compgen -G "$SCAS_EXCHANGE_DIR/$index-*" > /dev/null; then
-        if exchange_dir="$(mktemp -d "$SCAS_EXCHANGE_DIR/$index-XXXXXX" 2>/dev/null)"; then
+    if ! compgen -G "$SCAS_EXCHANGE_DIR/$index-$exchange_name-*" > /dev/null; then
+        if exchange_dir="$(mktemp -d "$SCAS_EXCHANGE_DIR/$index-$exchange_name-XXXXXX" 2>/dev/null)"; then
             break
         fi
     fi
