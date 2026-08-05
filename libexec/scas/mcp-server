@@ -126,6 +126,263 @@ class mcp_server(OpBase):
 
         @mcp.tool(
             annotations=ToolAnnotations(
+                title="SCAS Help",
+                readOnlyHint=True,
+            ),
+        )
+        async def help() -> CallToolResult:
+            """Show help for how to use Source Code Algebraic System (SCAS).
+
+            SCAS provides a high-level operation-based method of modifying source
+            code, as opposed to traditional text-based methods.
+
+            If you don't know how to use SCAS, start here.
+            """
+
+            def ignore(_):
+                return ""
+
+            overview = (
+            """
+            # SCAS Overview
+
+            SCAS ("Source Code Algebraic System") is a powerful tool for reliably modifying source code.  Prefer using SCAS over traditional text-based approaches whenever possible.
+
+            SCAS works by applying high level algebraic operations ("ops") to the entire codebase.  Each op is a single valid semantic change.  The approach is inspired by mathematical equation rewriting.  It allows code modification without requiring text editing (which can be fiddly, error-prone, and inefficient), and without needing to identify non-local follow-on effects of a change (and perform those subsequent changes).  These benefits mean that SCAS gives increased confidence in the resulting codebase validity (compared to when making ad-hoc text changes).
+
+            For example, the AddPureAbstractMethod op not only adds a method to an interface definition, but also adds empty override methods to all classes that implement the interface.  This frees the programmer from needing to identify and make these kinds of non-local, downstream effects of an intended change.
+
+            This also means that, once you're familiar with SCAS and SCAS operations, you don't need to re-read source files after applying operations.  Instead, you can rely on SCAS to make all necessary semantic changes.  This is a large part of the benefit of using SCAS.
+
+            SCAS is under development.  If you want to do something and there is no operation for it, stop and ask the user.  A supporting operation may be easily created, or there may be a different canonical way to achieve your desired result.
+
+            """)
+
+            basic_usage = (
+            """
+            # SCAS Basic Usage
+
+            ## Applying operations
+
+            Use `apply` to apply a SCAS operation to the codebase.  This requires specifying a "target pipeline", which is a pipeline of operations that identify the "target" location(s) in the codebase, followed by an "apply pipeline", which is a pipeline of operations that modify or otherwise "operate on" the target location(s) in some way.
+
+            For example:
+
+                apply [[ FindClass Widget ]] [[ AddMethod foo void public ]]
+
+            The target pipeline has a single operation (`FindClass`), which identifies the class named `Widget`, and the apply pipeline has a single operation (`FindClass`), which adds a new method to this class called `foo`.  ie:
+
+             class Widget {
+            +    public void foo() {}
+             }
+
+            ## Operation composition
+
+            SCAS ops are designed to be chained and composed together.  This is done by using `//` to denote the next operation (and its args).  The output of the first operation is used as input for the next (similar to Unix command line pipelines).
+
+            Note that each "word" must be its own individual arg, including each of the '[[' (start), '//' (next), and ']]' (end) delimiters.  It is also possible to use '{{' and '}}' as start and end delimiters (but they must match).
+
+            For example:
+
+                apply [[ FindClass Widget // GetMember foo ]] [[ AddParameter 'int bar' ]]
+
+            The target pipeline finds the `Widget` class, as before, and then gets the `foo` method in that class.  The apply pipeline then adds a new parameter (called `bar`, of type `int`) to the method.  ie:
+
+             class Widget {
+            -   public void foo() {}
+            +   public void foo(int bar) {}
+             }
+
+            """)
+
+            best_practices = (
+            """
+            # SCAS Best Practices
+
+            ## Leverage composition
+
+            SCAS's compositional approach helps to reduce complexity.  For example, AddMethod only takes args for the method name, its return type, and any modifiers.  It doesn't need to take args for other info, like parameters or the method body, because these can easily be added to the empty newly-added method immediately afterwards.  For example:
+
+                apply [[ FindClass Widget ]] [[ AddMethod processStuff int public // AddParameter 'Stuff a' ]]
+
+            will cause:
+
+             class Widget {
+            +   public int processStuff(Stuff a) {}
+             }
+
+            ## Operate as abstractly as possible
+
+            SCAS's advantages are greatest when operating at the highest possible level of abstraction.  This means avoiding low-level and text-oriented approaches.  Instead, choose operations that are as close as possible to the intended change.
+
+            Example 1: In the code `foobar(x + 20);`, the magic number should be 12.  A poor choice for achieving this would be:
+
+                apply [[ ... ]] [[ ReplaceStatement 'foobar(x + 12);' ]]
+
+            Much better would be:
+
+                apply [[ ... // GetMethodInvocation // GetArg 1 // GetArg 2 ]] [[ ChangeLiteral 12 ]]
+
+            Example 2: To make some statements only execute in certain circumstances:
+
+             frobnicateData();
+            -normalizeData();
+            -enhanceData();
+            +if (userOptions & RAW_DATA) {
+            +    normalizeData();
+            +    enhanceData();
+            +}
+
+            A poor choice would be:
+
+                apply [[ ... // FindMethodInvocation 'normalizeData' // Also [[ NextStatement ]] ]]
+                    [[ ReplaceStatements 'if (userOptions & RAW_DATA) { normalizeData(); enhanceData(); }' ]]
+
+            Better would be:
+
+                apply [[ ... // FindMethodInvocation 'normalizeData' // Also [[ NextStatement ]] ]]
+                    [[ MakeConditional 'userOptions & RAW_DATA' ]]
+
+            """ + ignore("""
+            Example 3: To change the order of some statements so that "enhance" happens earlier:
+
+             frobnicateData();
+            +enhanceData();
+             normalizeData();
+            -enhanceData();
+
+            A poor choice would be:
+
+                apply [[ ... // FindMethodInvocation 'enhanceData' ]]
+                    [[ _tee
+                        [[ PrevStatement // AddStatements 'enhanceData();' ]]
+                        [[ RemoveStatements ]]
+                    ]]
+
+            Better would be:
+
+                apply [[ ... // FindMethodInvocation 'enhanceData' ]] [[ MoveStatement -1 ]]
+
+            """) + """
+            ## Combine related changes / avoid multiple apply calls
+
+            Where possible, perform multiple related compositions together.  This often involves the use of `_tee`, which feeds its input to each of its given sub-pipelines, or `Pass`, which runs sub-pipelines but discards their output, instead outputting the input.
+
+            Example 1:
+
+                apply [[ FindClass Widget ]]
+                    [[ AddMethod processStuff int public // _tee
+                        [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]]
+                        [[ AddStatements
+                            'int thisWay = a.process(b);'
+                            'int thatWay = b.process(a);'
+                            'return max(thisWay, thatWay);'
+                        ]]
+                    ]]
+
+            or equivalently:
+
+                apply [[ FindClass Widget ]]
+                    [[ AddMethod processStuff int public //
+                        Pass [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]] //
+                        AddStatements
+                            'int thisWay = a.process(b);'
+                            'int thatWay = b.process(a);'
+                            'return max(thisWay, thatWay);'
+                    ]]
+
+            will both cause:
+
+             class Widget {
+            +    public int processStuff(Stuff a, Stuff b) {
+            +        int thisWay = a.process(b);
+            +        int thatWay = b.process(a);
+            +        return max(thisWay, thatWay);
+            +    }
+             }
+
+            Example 2: To add 3 new fields and getters, rather than doing:
+
+                apply [[ FindClass Widget ]] [[ AddField int foo ]]
+                apply [[ FindClass Widget ]] [[ AddMethod getFoo int ]]
+                apply [[ FindClass Widget // GetMember getFoo ]] [[ AddStatement 'return foo;' ]]
+                apply [[ FindClass Widget ]] [[ AddField int bar ]]
+                apply [[ FindClass Widget ]] [[ AddMethod getBar int ]]
+                apply [[ FindClass Widget // GetMember getBar ]] [[ AddStatement 'return bar;' ]]
+                apply [[ FindClass Widget ]] [[ AddField int baz ]]
+                apply [[ FindClass Widget ]] [[ AddMethod getBaz int ]]
+                apply [[ FindClass Widget // GetMember getBaz ]] [[ AddStatement 'return baz;' ]]
+
+            you can instead do:
+
+                apply [[ FindClass Widget ]]
+                    [[ _tee
+                        [[ AddField int foo ]]
+                        [[ AddMethod getFoo // AddStatement 'return foo;' ]]
+                        [[ AddField int bar ]]
+                        [[ AddMethod getBar // AddStatement 'return bar;' ]]
+                        [[ AddField int baz ]]
+                        [[ AddMethod getBaz // AddStatement 'return baz;' ]]
+                    ]]
+
+            However, even better still would be to create a new op called `AddGetter`, implemented as:
+
+                input="${;cat;}"
+                fieldName="$(scas [[ echo "$input" // GetIdentifier ]])"
+                fieldType="$(scas [[ echo "$input" // GetType ]])"
+                getterName="get${fieldName^}"
+                scas [[ echo "$input" // GetEnclosingClass // AddMethod "$getterName" "$fieldType" // AddStatement "return $fieldName;" ]]
+
+            Which would allow you to do:
+
+                apply [[ FindClass Widget ]] [[ _tee
+                    [[ AddField int foo // AddGetter ]]
+                    [[ AddField int bar // AddGetter ]]
+                    [[ AddField int baz // AddGetter ]]
+                ]]
+
+            This is much more natural, and more closely matches the intention of "add 3 new variables with getters".
+
+            ## Ignore irrelevant ordering
+
+            Avoid trying to enforce order when it doesn't matter.  For example, instead of placing a new method after an existing one with `apply [[ FindClass Widget // GetMember foo ]] [[ AddMethod bar ]]`, it's find to drop the `// GetMember foo`.  This more closely matches the intention of "the `Widget` class needs a `bar` method".
+
+
+            """)
+
+            additional_notes = (
+            """
+            # SCAS Additional Notes
+
+            ## Concatting pipelines
+
+            Pipelines can also be joined by using `++` to concat them, ie:
+
+                [[ foo // bar // baz ]] ++ [[ fred // barney ]]
+
+            is equivalent to:
+
+                [[ foo // bar // baz // fred // barney ]]
+
+            However, this is not commonly required.  Again, the `++` (join) marker is literal and must be its own arg.
+
+            ## Loc-based lookup
+
+            As a fallback, the target pipeline can looked up by source code file position (known as a "loc"), but this is discouraged since it is often fragile, inefficient, and opaque.  For example:
+
+                apply [[ FindLoc src/foo/widget.java:15:1 // _FirstNode ]] [[ AddMethod bar ]]
+
+            """)
+
+            help_text = overview + basic_usage + best_practices + ignore(additional_notes)
+
+            return CallToolResult(
+                content=[TextContent(type="text", text=help_text)],
+                isError=False,
+            )
+
+        @mcp.tool(
+            annotations=ToolAnnotations(
                 title="Apply SCAS operation(s) to the codebase",
                 destructiveHint=True,
                 openWorldHint=True,
