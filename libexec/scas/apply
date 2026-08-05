@@ -25,6 +25,9 @@ args_desc=(
            'See `scas help` for info on how to specify <pipeline>s.'
            )
 requires_db=1  # 0 = false, 1 = true
+if [ "$SCAS_ENABLE_MANUAL_APPLY" -a "$SCAS_EXCHANGE_DIR" ]; then
+    requires_db=0  # 0 = false, 1 = true
+fi
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
