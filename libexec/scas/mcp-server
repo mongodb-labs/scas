@@ -132,7 +132,8 @@ class mcp_server(OpBase):
             ),
         )
         async def apply(
-            args: list[str],
+            target_pipeline: list[str],
+            apply_pipeline: list[str],
             ctx: Context = None,
         ) -> Annotated[CallToolResult, ScasResult]:
             """Apply Source Code Algebraic System (SCAS) operations.
@@ -140,17 +141,23 @@ class mcp_server(OpBase):
             SCAS provides a high-level operation-based method of modifying source
             code, as opposed to traditional text-based methods.
 
-            args is a list of string arguments passed directly to the `apply`
-            operation.  It expects a targeting pipeline, followed by the main
-            apply pipeline, optionally followed by a post-processing pipeline.
+            target_pipeline is a list of string args that represent the target pipeline,
+            which is run to identify the "target" location(s) in the codebase.
+
+            apply_pipeline is a list of string args that represent the apply pipeline,
+            which is run to modify or otherwise "operate on" the target location(s) in some way.
 
             Returns structured output with fields: rc (exit code), stdout, stderr.
             """
-            if args and not (args[0].startswith('[[') or args[0].startswith('{{')):
-                raise ValueError(f"global options are not permitted: {args[0]}")
+            if not target_pipeline:
+                raise ValueError(f"target_pipeline must not be empty")
+            if not (target_pipeline[0].startswith('[[') or target_pipeline[0].startswith('{{')):
+                raise ValueError(f"target_pipeline must be a pipeline")
 
-            if not os.environ.get('SCAS_COLL'):
-                raise RuntimeError("SCAS_COLL environment variable is not set")
+            if not apply_pipeline:
+                raise ValueError(f"apply_pipeline must not be empty")
+            if not (apply_pipeline[0].startswith('[[') or apply_pipeline[0].startswith('{{')):
+                raise ValueError(f"apply_pipeline must be a pipeline")
 
             rc, stdout_str, stderr_str = await run_with_progress(
                 ctx, progress_interval(),
