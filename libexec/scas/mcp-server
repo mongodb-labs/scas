@@ -135,7 +135,7 @@ class mcp_server(OpBase):
             target_pipeline: list[str],
             apply_pipeline: list[str],
             ctx: Context = None,
-        ) -> Annotated[CallToolResult, ScasResult]:
+        ) -> Annotated[CallToolResult, ApplyResult]:
             """Apply Source Code Algebraic System (SCAS) operations.
 
             SCAS provides a high-level operation-based method of modifying source
