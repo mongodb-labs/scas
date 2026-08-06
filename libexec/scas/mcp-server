@@ -266,7 +266,7 @@ class mcp_server(OpBase):
             """) + """
             ## Combine related changes / avoid multiple apply calls
 
-            Where possible, perform multiple related compositions together.  This often involves the use of `_tee`, which feeds its input to each of its given sub-pipelines, or `Pass`, which runs sub-pipelines but discards their output, instead outputting the input.
+            Where possible, perform multiple related compositions together.  This often involves the use of `_tee`, which feeds its input to each of its given sub-pipelines, or `Aside`, which runs sub-pipelines but discards their output, instead outputting the input.
 
             Example 1:
 
@@ -284,7 +284,7 @@ class mcp_server(OpBase):
 
                 apply [[ FindClass Widget ]]
                     [[ AddMethod processStuff int public //
-                        Pass [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]] //
+                        Aside [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]] //
                         AddStatements
                             'int thisWay = a.process(b);'
                             'int thatWay = b.process(a);'
