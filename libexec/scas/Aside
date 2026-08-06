@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='output only the input, and discard the output from the given sub-pipelines'
+brief_desc='run sub-pipelines but discard their output, and instead output the input'
 input_format='any'
 output_format='any'
 cmdline_args='[<pipeline> ...]'
