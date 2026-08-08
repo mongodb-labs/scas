@@ -318,11 +318,11 @@ class mcp_server(OpBase):
                 apply [[ FindClass Widget ]]
                     [[ %multi
                         [[ AddField int foo ]]
-                        [[ AddMethod getFoo // AddStatement 'return foo;' ]]
+                        [[ AddMethod getFoo int // AddStatement 'return foo;' ]]
                         [[ AddField int bar ]]
-                        [[ AddMethod getBar // AddStatement 'return bar;' ]]
+                        [[ AddMethod getBar int // AddStatement 'return bar;' ]]
                         [[ AddField int baz ]]
-                        [[ AddMethod getBaz // AddStatement 'return baz;' ]]
+                        [[ AddMethod getBaz int // AddStatement 'return baz;' ]]
                     ]]
 
             However, even better still would be to create a new op called `AddGetter`, implemented as:
@@ -345,7 +345,7 @@ class mcp_server(OpBase):
 
             ## Ignore irrelevant ordering
 
-            Avoid trying to enforce order when it doesn't matter.  For example, instead of placing a new method after an existing one with `apply [[ FindClass Widget // GetMember foo ]] [[ AddMethod bar ]]`, it's find to drop the `// GetMember foo`.  This more closely matches the intention of "the `Widget` class needs a `bar` method".
+            Avoid trying to enforce order when it doesn't matter.  For example, instead of placing a new method after an existing one with `apply [[ FindClass Widget // GetMember foo ]] [[ AddMethod bar void ]]`, it's fine to drop the `// GetMember foo`.  This more closely matches the intention of "the `Widget` class needs a `bar` method".
 
 
             """)
@@ -370,7 +370,7 @@ class mcp_server(OpBase):
 
             As a fallback, the target pipeline can looked up by source code file position (known as a "loc"), but this is discouraged since it is often fragile, inefficient, and opaque.  For example:
 
-                apply [[ FindLoc src/foo/widget.java:15:1 // _FirstNode ]] [[ AddMethod bar ]]
+                apply [[ FindLoc src/foo/widget.java:15:1 // _FirstNode ]] [[ AddMethod bar void ]]
 
             """)
 
