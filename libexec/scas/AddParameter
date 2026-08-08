@@ -17,9 +17,9 @@
 brief_desc='adds the given parameter to each input method declaration and its callers, outputs the newly-added nodes'
 input_format='ids'
 output_format='ids'
-cmdline_args='<parameter_declaration> <passed_value>'
+cmdline_args='<parameter_declaration> [<passed_value>]'
 args_desc=('<parameter_declaration>: the declaration of the new parameter'
-           '<passed_value>: the value to pass in to the new parameter, should be a literal')
+           '<passed_value>: the value to pass in to the new parameter, should be a literal, can be omitted if all affected methods are never called')
 requires_db=1  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
