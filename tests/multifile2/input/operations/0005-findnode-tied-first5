@@ -1,2 +1,2 @@
 scas _FindNode <<<'sample_project_java/AStar.java:62:13' \
-| scas _unwind | scas _sliceLines :5 | scas _gather
+| scas %unwind | scas %sliceLines :5 | scas %gather

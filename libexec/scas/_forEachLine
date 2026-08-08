@@ -20,7 +20,7 @@ output_format='any'
 cmdline_args='<pipeline>'
 args_desc=(
            '<pipeline>: This pipeline is run repeatedly, once with each line from the given input.'
-           'If you want to ensure that the output from the <pipeline> is a single line, then use _gather at the end of the pipeline.'
+           'If you want to ensure that the output from the <pipeline> is a single line, then use %gather at the end of the pipeline.'
            'See `scas help` for info on how to specify pipelines.'
            )
 requires_db=0  # 0 = false, 1 = true

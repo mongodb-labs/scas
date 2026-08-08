@@ -91,7 +91,7 @@ print(s.getsockname()[1])
 s.close()
 ')
 
-( scas {{ _GetRoots // _unwind // _GetFields --text lang loc.file }} \
+( scas {{ _GetRoots // %unwind // _GetFields --text lang loc.file }} \
     | exec "$container_launcher" run --rm -i -p "$HOST_PORT:4444" \
         -v "$WORKSPACE_PATH:/mnt/workspace:ro" \
         -e "LSPROXY_PYTHON_SERVER=${SCAS_PYTHON_LSP:-basedpyright}" \

@@ -41,7 +41,6 @@ class _ReorderLines(OpBase):
         self.index = int(args.popNext('missing <index> arg'))
         self.motion = int(args.popNext('missing <motion> arg'))
 
-    # FIXME: a more generic _sliceLines might be useful/better
     def main(self):
         lines = sys.stdin.readlines()
         from_index = self.index

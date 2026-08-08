@@ -39,7 +39,7 @@ fi
 
 scas {{ _forEachLine \
          {{ _GroupNodes --not type "${separators[@]}" \
-         // _sliceLines "$num" \
+         // %sliceLines "$num" \
          // _if {{ _FirstNode // _FilterNodes type "${separators[@]}" // _nonEmpty }} then \
                 {{ _OmitFirstNode }} \
             endif \

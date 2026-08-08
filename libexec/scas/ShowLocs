@@ -24,5 +24,5 @@ requires_db=1  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-scas {{ _GetLocs // _AdjustLocs 1 1 // _unwind }}
+scas {{ _GetLocs // _AdjustLocs 1 1 // %unwind }}
 

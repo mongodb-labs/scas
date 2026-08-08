@@ -1,11 +1,11 @@
-echo '' | scas _unwind ; echo ---
-echo $'a' | scas _unwind ; echo ---
-echo $'a b' | scas _unwind ; echo ---
-echo $'a   b' | scas _unwind ; echo ---
-echo $'  a   b' | scas _unwind ; echo ---
-echo $'  a   b  ' | scas _unwind ; echo ---
-echo $'a b c d e f g h i' | scas _unwind ; echo ---
-echo $'a b c\nd e f\ng h i' | scas _unwind ; echo ---
-echo $'a\nb\nc\nd\ne\nf\ng\nh\ni' | scas _unwind ; echo ---
+echo '' | scas %unwind ; echo ---
+echo $'a' | scas %unwind ; echo ---
+echo $'a b' | scas %unwind ; echo ---
+echo $'a   b' | scas %unwind ; echo ---
+echo $'  a   b' | scas %unwind ; echo ---
+echo $'  a   b  ' | scas %unwind ; echo ---
+echo $'a b c d e f g h i' | scas %unwind ; echo ---
+echo $'a b c\nd e f\ng h i' | scas %unwind ; echo ---
+echo $'a\nb\nc\nd\ne\nf\ng\nh\ni' | scas %unwind ; echo ---
 
 

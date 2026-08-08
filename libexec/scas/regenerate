@@ -94,7 +94,7 @@ DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
 DIR="${DIR%$'\n'x}"
 
 if [ "$opt_partial" = y ]; then
-    files_to_regenerate="${ scas {{ _GetFilenames // _unwind }} | sort | uniq | scas _gather ;}"
+    files_to_regenerate="${ scas {{ _GetFilenames // %gather // %dedupe }} ;}"
 else
     files_to_regenerate=""
 fi

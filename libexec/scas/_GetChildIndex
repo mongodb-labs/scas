@@ -38,7 +38,7 @@ if [ $# -gt 1 ]; then
     post_stages=()
 else
     scas [[ %echo "$_id" // _GetField --text parent ]] | read parent_id
-    post_stages=( // %also [[ %echo "$parent_id" ]] // _gather )
+    post_stages=( // %also [[ %echo "$parent_id" ]] // %gather )
 fi
 
 scas [[ %echo "$parent_id" // _GetField --text children // _UntilMatchingNode _id "$_id" // _OmitFirstNode // _NumNodes "${post_stages[@]}" ]]
