@@ -37,7 +37,7 @@ if [ ${#separators[@]} -eq 0 ]; then
     separators=(, whitespace)
 fi
 
-scas {{ _forEachLine \
+scas {{ %_forEachLine \
          {{ _GroupNodes --not type "${separators[@]}" \
          // %_sliceLines "$num" \
          // _if {{ _FirstNode // _FilterNodes type "${separators[@]}" // _nonEmpty }} then \

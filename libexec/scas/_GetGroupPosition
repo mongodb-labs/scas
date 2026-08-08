@@ -37,7 +37,7 @@ if [ ${#separators[@]} -eq 0 ]; then
     separators=(, whitespace)
 fi
 
-scas {{ _forEachLine \
+scas {{ %_forEachLine \
          {{ _UntilMatchingNode _id "$target" \
          // _GroupNodes type "${separators[@]}" \
          // _NumLines \
