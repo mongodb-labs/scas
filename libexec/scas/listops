@@ -19,11 +19,16 @@ input_format='none'
 output_format='none'
 cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [<pattern>]'
 args_desc=('--names-only: only output operation names (default is to include operation args and brief description)'
+           ''
            '--plumbing: include plumbing operations in output (default n if neither --plumbing nor --porcelain)'
            '--porcelain: include porcelain operations in output (default y if neither --plumbing nor --porcelain)'
-           '--usercode: include usercode operations in output (default y if neither --usercode nor --system)'
-           '--system: include system operations in output (default y if neither --usercode nor --system)'
-           '--all: include all operations in output, ie. same as --plumbing --porcelain --usercode --system'
+           ''
+           '--usercode: include usercode operations in output (default y if none of --usercode, --system, or --control)'
+           '--system: include system operations in output (default y if none of --usercode, --system, or --control)'
+           '--control: include control operations in output (default y if none of --usercode, --system, or --control)'
+           ''
+           '--all: include all operations in output, ie. same as --plumbing --porcelain --usercode --system --control'
+           ''
            '<pattern>: prefix pattern of operation names to include in output (defaults to all operations)'
            )
 requires_db=0  # 0 = false, 1 = true
@@ -36,6 +41,7 @@ plumbing=
 porcelain=
 usercode=
 system=
+control=
 
 for i; do
     case "$i" in
@@ -54,11 +60,15 @@ for i; do
         --system)
             system=y
             ;;
+        --control)
+            control=y
+            ;;
         --all)
             plumbing=y
             porcelain=y
             usercode=y
             system=y
+            control=y
             ;;
         -*)
             echo "$name: Error: unknown arg $i" 1>&2
@@ -75,21 +85,31 @@ done
 if [ ! "$names_only" ]; then
     names_only=n
 fi
+
 if [ ! "$plumbing" -a ! "$porcelain" ]; then
     plumbing=n
     porcelain=y
-elif [ ! "$plumbing" ]; then
+fi
+if [ ! "$plumbing" ]; then
     plumbing=n
-elif [ ! "$porcelain" ]; then
+fi
+if [ ! "$porcelain" ]; then
     porcelain=n
 fi
-if [ ! "$usercode" -a ! "$system" ]; then
+
+if [ ! "$usercode" -a ! "$system" -a ! "$control" ]; then
     usercode=y
     system=y
-elif [ ! "$usercode" ]; then
+    control=y
+fi
+if [ ! "$usercode" ]; then
     usercode=n
-elif [ ! "$system" ]; then
+fi
+if [ ! "$system" ]; then
     system=n
+fi
+if [ ! "$control" ]; then
+    control=n
 fi
 
 old_IFS="$IFS"
@@ -109,6 +129,7 @@ done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
         *)  this_type=porcelain ;;
     esac
     case "$op" in
+        %*) this_target=control ;;
         _[A-Z]*|[A-Z]*) this_target=usercode ;;
         *)  this_target=system ;;
     esac
@@ -122,6 +143,9 @@ done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
         continue
     fi
     if [ "$this_target" = system -a $system = n ]; then
+        continue
+    fi
+    if [ "$this_target" = control -a $control = n ]; then
         continue
     fi
     if [ "$pattern" ]; then
