@@ -125,7 +125,7 @@ IFS="$old_IFS"
     done
 done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
     case "$op" in
-        _*) this_type=plumbing ;;
+        _*|%_*) this_type=plumbing ;;
         *)  this_type=porcelain ;;
     esac
     case "$op" in

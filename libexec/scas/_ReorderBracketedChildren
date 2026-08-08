@@ -57,7 +57,7 @@ while readline line; do printline "${;
         node_separators="${;scas [[ %echo "$bracketed_children" // _GroupNodes type "${separators[@]}" ]];}"
         #debug declare -p node_separators
 
-        reordered_groups="${;scas [[ %echo "$node_groups" // %reorderLines "$target_index" "$motion" ]];}"
+        reordered_groups="${;scas [[ %echo "$node_groups" // %_reorderLines "$target_index" "$motion" ]];}"
         #debug declare -p reordered_groups
 
         new_children=($start_bracket ${;scas [[ %empty // %interleave [[ %echo "$reordered_groups" ]] [[ %echo "$node_separators" ]] // %gather ]];} $end_bracket)
