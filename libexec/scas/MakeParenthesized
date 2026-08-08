@@ -36,22 +36,22 @@ input_ids="$(cat)"
 for input_id in $input_ids; do
     # FIXME: validate that the input node is an expression
 
-    scas {{ _echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
+    scas {{ %echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
     scas {{ _GetChildIndex "$input_id" "$parent_id" }} | read childIndex
 
     wrapper_id="${ scas {{ _NewNonleafNode parenthesized_expression "$lang" "$filename" }} ;}"
 
     scas \
-        {{ _echo \
-        // _tee \
+        {{ %empty \
+        // %multi \
             {{ _NewLeafNode '(' '(' }} \
-            {{ _echo "$input_id" }} \
+            {{ %echo "$input_id" }} \
             {{ _NewLeafNode ')' ')' }} \
         // _Reparent "$wrapper_id" \
-        // _consume \
+        // %consume \
         }}
 
     # FIXME: preserve the input layout (in terms of lines, etc)
-    scas {{ _echo "$wrapper_id" // _Reparent "$parent_id" "$childIndex" }}
+    scas {{ %echo "$wrapper_id" // _Reparent "$parent_id" "$childIndex" }}
 done
 

@@ -37,9 +37,9 @@ if [ $# -gt 1 ]; then
     parent_id="$2"
     post_stages=()
 else
-    scas {{ _echo "$_id" // _GetField --text parent }} | read parent_id
-    post_stages=( // _tee {{ _cat }} {{ _echo "$parent_id" }} // _gather )
+    scas [[ %echo "$_id" // _GetField --text parent ]] | read parent_id
+    post_stages=( // %also [[ %echo "$parent_id" ]] // _gather )
 fi
 
-scas {{ _echo "$parent_id" // _GetField --text children // _UntilMatchingNode _id "$_id" // _OmitFirstNode // _NumNodes "${post_stages[@]}" }}
+scas [[ %echo "$parent_id" // _GetField --text children // _UntilMatchingNode _id "$_id" // _OmitFirstNode // _NumNodes "${post_stages[@]}" ]]
 

@@ -61,7 +61,7 @@ fi
 #     augments the changed nodes with any that had their locs cleared,
 #     regenerates the source, and outputs the new loc ranges
 exec scas apply \
-    {{ _echo "$input" // _AdjustLocs -1 -1 // _FindNode // _FirstNode }} \
+    {{ %echo "$input" // _AdjustLocs -1 -1 // _FindNode // _FirstNode }} \
     "${apply_pipeline[@]}"
 
 

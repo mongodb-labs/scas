@@ -45,7 +45,7 @@ while readline line; do printline "${
             (method_declaration)
                 if [ "$type" = "formal_parameters" ]; then
                     # the references for an formal_parameters are the argument_lists
-                    scas {{ _echo "$parent" \
+                    scas {{ %echo "$parent" \
                         // _Resolve references \
                         // _BFSChildren  //# FIXME: does this bit assume a single declaration? does the remainder of the pipeline require being inside some kind of foreach? \
                         // _FirstMatchingNode type argument_list \

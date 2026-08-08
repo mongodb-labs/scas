@@ -14,31 +14,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='provide the input to each given sub-pipeline (in order), to also output the input use a sub-pipeline of [[ _cat ]]'
-input_format='any'
+brief_desc='output arguments'
+input_format='none'
 output_format='any'
-cmdline_args='[<pipeline> ...]'
-args_desc=('<pipeline>: A pipeline to run with the given input.'
-           'See `scas help` for info on how to specify pipelines.'
-           )
+cmdline_args='[<output> ...]'
+args_desc=('<output>: text to output, each arg will be separated by a space')
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-pipelines=()
-
-args=("$@")
-
-while [ ${#args[@]} -gt 0 ]; do
-    if scaslib_parse_pipeline pipeline remaining_args "${args[@]}";
-       capture_failure_in rc; then
-        exit $rc
-    fi
-    pipelines+=("$pipeline")
-    args=("${remaining_args[@]}")
-done
-
-input="${;cat;}"
-for pipeline in "${pipelines[@]}"; do
-    echo "$input" | eval "$pipeline"
-done
+# FIXME: output each arg on its own line?  would that break anything?
+echo "$*"

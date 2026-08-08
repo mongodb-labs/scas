@@ -42,36 +42,36 @@ input_ids="$(cat)"
 for input_id in $input_ids; do
     # FIXME: validate that the input node is an expression
 
-    scas {{ _echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
+    scas {{ %echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
     scas {{ _GetChildIndex "$input_id" "$parent_id" }} | read childIndex
 
     argument_list_id="${ scas {{ _NewNonleafNode argument_list "$lang" "$filename" }} ;}"
     scas \
-        {{ _echo \
-        // _tee \
+        {{ %empty \
+        // %multi \
             {{ _NewLeafNode '(' '(' }} \
             {{# FIXME: parse and add the args here }} \
             {{ _NewLeafNode ')' ')' }} \
         // _Reparent "$argument_list_id" \
-        // _consume \
+        // %consume \
         }}
 
     method_invocation_id="${ scas {{ _NewNonleafNode method_invocation "$lang" "$filename" }} ;}"
     scas \
-        {{ _echo \
-        // _tee \
-            {{ _echo "$input_id" }} \
+        {{ %empty \
+        // %multi \
+            {{ %echo "$input_id" }} \
             {{ _NewLeafNode . . }} \
             {{ _NewLeafNode identifier "$method_name" }} \
-            {{ _echo "$argument_list_id" }} \
+            {{ %echo "$argument_list_id" }} \
         // _Reparent "$method_invocation_id" \
-        // _consume \
+        // %consume \
         }}
 
     # FIXME
     # find the decl for this method_invocation, and then update the refs/decls (of this node and the decl) accordingly
 
     # FIXME: preserve the input layout (in terms of lines, etc)
-    scas {{ _echo "$method_invocation_id" // _Reparent "$parent_id" "$childIndex" }}
+    scas {{ %echo "$method_invocation_id" // _Reparent "$parent_id" "$childIndex" }}
 done
 

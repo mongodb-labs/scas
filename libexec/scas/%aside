@@ -14,13 +14,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='output arguments'
-input_format='none'
+brief_desc='run sub-pipelines but discard their output, and instead output the input'
+input_format='any'
 output_format='any'
-cmdline_args='[<output> ...]'
-args_desc=('<output>: text to output, each arg will be separated by a space')
+cmdline_args='[<pipeline> ...]'
+args_desc=('<pipeline>: A pipeline to run with the given input.'
+           'See `scas help` for info on how to specify pipelines.'
+           )
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-echo "$*"
+exec scas {{ %multi {{ %pass }} {{ %multi "$@" }} ++ {{ %consume }} }}

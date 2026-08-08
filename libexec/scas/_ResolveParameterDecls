@@ -44,7 +44,7 @@ while readline line; do printline "${;
             (method_invocation)
                 if [ "$type" = "argument_list" ]; then
                     # the declaration for an argument_list is the formal_parameters
-                    scas {{ _echo "$parent" \
+                    scas {{ %echo "$parent" \
                         // _Resolve declarations \
                         // _BFSChildren  //# FIXME: does this bit assume a single declaration? does the remainder of the pipeline require being inside some kind of foreach? \
                         // _FirstMatchingNode type formal_parameters \
@@ -65,7 +65,7 @@ while readline line; do printline "${;
                 echo "$parent" | scas _GetBracketedChildren | scas _GetGroupPosition "$item" ',' | read position
 
                 # get the corresponding formal_parameter
-                scas {{ _echo "$item" \
+                scas {{ %echo "$item" \
                     // _GetPathToRoot \
                     // _FirstMatchingNode type method_invocation \
                     // _Resolve declarations \

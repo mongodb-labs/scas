@@ -14,15 +14,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='output the input, along with the result of providing the input to the given sub-pipelines (ie. sugar for "_tee [[ _cat ]] ...")'
+brief_desc='consume and ignore all input'
 input_format='any'
-output_format='any'
-cmdline_args='[<pipeline> ...]'
-args_desc=('<pipeline>: A pipeline to run with the given input.'
-           'See `scas help` for info on how to specify pipelines.'
-           )
+output_format='none'
+cmdline_args=''
+args_desc=()
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-exec scas {{ _tee {{ _cat }} "$@" }}
+exec cat > /dev/null

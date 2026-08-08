@@ -14,13 +14,31 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='pass input through to output'
+brief_desc='provide the input to each given sub-pipeline (in order)'
 input_format='any'
 output_format='any'
-cmdline_args=''
-args_desc=()
+cmdline_args='[<pipeline> ...]'
+args_desc=('<pipeline>: A pipeline to run with the given input.'
+           'See `scas help` for info on how to specify pipelines.'
+           )
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-cat
+pipelines=()
+
+args=("$@")
+
+while [ ${#args[@]} -gt 0 ]; do
+    if scaslib_parse_pipeline pipeline remaining_args "${args[@]}";
+       capture_failure_in rc; then
+        exit $rc
+    fi
+    pipelines+=("$pipeline")
+    args=("${remaining_args[@]}")
+done
+
+input="${;cat;}"
+for pipeline in "${pipelines[@]}"; do
+    echo "$input" | eval "$pipeline"
+done

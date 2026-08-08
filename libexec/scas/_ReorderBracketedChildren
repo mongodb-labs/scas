@@ -47,25 +47,25 @@ while readline line; do printline "${;
 
         #debug declare -p item
 
-        bracketed_children="${;scas {{ _echo "$item" // _GetBracketedChildren }};}"
+        bracketed_children="${;scas [[ %echo "$item" // _GetBracketedChildren ]];}"
         #debug declare -p bracketed_children
-        start_bracket="${;scas {{ _echo "$item" // _Resolve children // _FirstNode }};}"
-        end_bracket="${;scas {{ _echo "$item" // _Resolve children // _LastNode }};}"
+        start_bracket="${;scas [[ %echo "$item" // _Resolve children // _FirstNode ]];}"
+        end_bracket="${;scas [[ %echo "$item" // _Resolve children // _LastNode ]];}"
 
-        node_groups="${;scas {{ _echo "$bracketed_children" // _GroupNodes --not type "${separators[@]}" }};}"
+        node_groups="${;scas [[ %echo "$bracketed_children" // _GroupNodes --not type "${separators[@]}" ]];}"
         #debug declare -p node_groups
-        node_separators="${;scas {{ _echo "$bracketed_children" // _GroupNodes type "${separators[@]}" }};}"
+        node_separators="${;scas [[ %echo "$bracketed_children" // _GroupNodes type "${separators[@]}" ]];}"
         #debug declare -p node_separators
 
-        reordered_groups="${;scas {{ _echo "$node_groups" // _reorderLines "$target_index" "$motion" }};}"
+        reordered_groups="${;scas [[ %echo "$node_groups" // _reorderLines "$target_index" "$motion" ]];}"
         #debug declare -p reordered_groups
 
-        new_children=($start_bracket ${;scas {{ _echo // _interleave {{ _echo "$reordered_groups" }} {{ _echo "$node_separators" }} // _gather }};} $end_bracket)
+        new_children=($start_bracket ${;scas [[ %empty // _interleave [[ %echo "$reordered_groups" ]] [[ %echo "$node_separators" ]] // _gather ]];} $end_bracket)
         #debug declare -p new_children
         new_children=(${ printf '"%s" ' "${new_children[@]}";})
         new_children_json="[$(IFS=,; echo "${new_children[*]}")]"
         #debug declare -p new_children_json
-        scas {{ _echo "$item" // _SetField children "$new_children_json" }}
+        scas [[ %echo "$item" // _SetField children "$new_children_json" ]]
 
     }"; done
 

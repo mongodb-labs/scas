@@ -36,28 +36,28 @@ input_ids="$(cat)"
 for input_id in $input_ids; do
     # FIXME: validate that the input node is an expression
 
-    scas {{ _echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
+    scas {{ %echo "$input_id" // _GetField --text parent lang loc.file }} | read parent_id lang filename
     scas {{ _GetChildIndex "$input_id" "$parent_id" }} | read childIndex
 
     ternary_id="${ scas {{ _NewNonleafNode ternary_expression "$lang" "$filename" }} ;}"
 
     scas \
-        {{ _echo \
-        // _tee \
+        {{ %empty \
+        // %multi \
             {{ _NewLeafNode true true }} \
             {{ _NewLeafNode whitespace ' ' }} \
             {{ _NewLeafNode '?' '?' }} \
             {{ _NewLeafNode whitespace ' ' }} \
-            {{ _echo "$input_id" }} \
+            {{ %echo "$input_id" }} \
             {{ _NewLeafNode whitespace ' ' }} \
             {{ _NewLeafNode ':' ':' }} \
             {{ _NewLeafNode whitespace ' ' }} \
-            {{ _echo "$input_id" // _DuplicateSubtrees }} \
+            {{ %echo "$input_id" // _DuplicateSubtrees }} \
         // _Reparent "$ternary_id" \
-        // _consume \
+        // %consume \
         }}
 
     # FIXME: preserve the input layout (in terms of lines, etc)
-    scas {{ _echo "$ternary_id" // _Reparent "$parent_id" "$childIndex" }}
+    scas {{ %echo "$ternary_id" // _Reparent "$parent_id" "$childIndex" }}
 done
 

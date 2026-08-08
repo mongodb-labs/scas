@@ -14,13 +14,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='consume and ignore all input'
+brief_desc='augment the input with the output from the given sub-pipelines'
 input_format='any'
-output_format='none'
-cmdline_args=''
-args_desc=()
+output_format='any'
+cmdline_args='[<pipeline> ...]'
+args_desc=('<pipeline>: A pipeline to run with the given input.'
+           'See `scas help` for info on how to specify pipelines.'
+           )
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-cat > /dev/null
+exec scas {{ %multi {{ %pass }} "$@" }}

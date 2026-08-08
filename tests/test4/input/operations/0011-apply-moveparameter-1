@@ -16,6 +16,6 @@
 # the underlying db change is correct.
 
 scas apply \
-    {{ _echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
+    {{ %echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
     {{ MoveParameter 1 }} \
     {{ ShowLocs }}

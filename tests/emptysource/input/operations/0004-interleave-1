@@ -1,4 +1,4 @@
-scas {{ _echo // _interleave {{ _echo $'a\nb\nc\n' }} {{ _echo $'d\ne\nf\n' }} {{ _echo $'g\nh\ni\n' }} }}; echo ---
-scas {{ _echo // _interleave --merge {{ _echo $'a\nb\nc\n' }} {{ _echo $'d\ne\nf\n' }} {{ _echo $'g\nh\ni\n' }} }}; echo ---
-scas {{ _echo // _interleave {{ _echo $'a b c\nd e f\ng h i\n' }} {{ _echo $'j k l\nm n o\np q r\n' }} {{ _echo $'s t u\nv w x\ny z 0' }} }}; echo ---
-scas {{ _echo // _interleave --merge {{ _echo $'a b c\nd e f\ng h i\n' }} {{ _echo $'j k l\nm n o\np q r\n' }} {{ _echo $'s t u\nv w x\ny z 0' }} }}; echo ---
+scas {{ %empty // _interleave {{ %echo $'a\nb\nc\n' }} {{ %echo $'d\ne\nf\n' }} {{ %echo $'g\nh\ni\n' }} }}; echo ---
+scas {{ %empty // _interleave --merge {{ %echo $'a\nb\nc\n' }} {{ %echo $'d\ne\nf\n' }} {{ %echo $'g\nh\ni\n' }} }}; echo ---
+scas {{ %empty // _interleave {{ %echo $'a b c\nd e f\ng h i\n' }} {{ %echo $'j k l\nm n o\np q r\n' }} {{ %echo $'s t u\nv w x\ny z 0' }} }}; echo ---
+scas {{ %empty // _interleave --merge {{ %echo $'a b c\nd e f\ng h i\n' }} {{ %echo $'j k l\nm n o\np q r\n' }} {{ %echo $'s t u\nv w x\ny z 0' }} }}; echo ---

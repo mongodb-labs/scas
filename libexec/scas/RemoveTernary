@@ -54,13 +54,13 @@ input_ids="$(cat)"
 # FIXME: preserve the input layout (in terms of lines, etc)
 for input_id in $input_ids; do
 
-    outer_id="${ scas {{ _echo "$input_id" // _GetPathToRoot // _FirstMatchingNode type ternary_expression }} ;}"
+    outer_id="${ scas [[ %echo "$input_id" // _GetPathToRoot // _FirstMatchingNode type ternary_expression ]] ;}"
 
     scas {{ _GetChildIndex "$outer_id" }} | read childIndex parent_id
 
-    children_ids="${; scas {{ _echo "$outer_id" // _GetField --text children }} ++ "${relevant_children_stages[@]}" ++ {{ _OmitSurroundingWhitespace // _Reparent "$parent_id" "$childIndex" }} ;}"
+    children_ids="${; scas [[ %echo "$outer_id" // _GetField --text children ]] ++ "${relevant_children_stages[@]}" ++ {{ _OmitSurroundingWhitespace // _Reparent "$parent_id" "$childIndex" }} ;}"
 
-    scas {{ _echo "$outer_id" // _BFSChildren // _RemoveNodes }}
+    scas [[ %echo "$outer_id" // _BFSChildren // _RemoveNodes ]]
 
     # FIXME: preserve the input layout (in terms of lines, etc)
     echo "$children_ids"

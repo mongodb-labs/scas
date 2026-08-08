@@ -374,7 +374,7 @@ function! GetScasTargetNode()
     let l:col = col('.')
 
     " Construct the command string
-    let l:command = 'scas [[ _echo ' . shellescape(l:buffername . ':' . l:line . ':' . l:col) . ' // _AdjustLocs -1 -1 // _FindNode // _FirstNode ]]'
+    let l:command = 'scas [[ FindLoc ' . shellescape(l:buffername . ':' . l:line . ':' . l:col) . ' // _FirstNode ]]'
 
     " Run command and capture only stdout, ignore stderr/exit code
     let l:cmd_with_redirect = l:command . ' 2>/dev/null'
@@ -408,7 +408,7 @@ function! GetScasTargetNodeAsync()
     let l:col = col('.')
 
     " Construct the command string
-    let l:command = 'scas [[ _echo ' . shellescape(l:buffername . ':' . l:line . ':' . l:col) . ' // _AdjustLocs -1 -1 // _FindNode // _FirstNode ]]'
+    let l:command = 'scas [[ FindLoc ' . shellescape(l:buffername . ':' . l:line . ':' . l:col) . ' // _FirstNode ]]'
 
     " Run command asynchronously
     call RunScasAsync(l:command, function('OnTargetNodeReceived'))
@@ -449,7 +449,7 @@ function! ApplyScasTargetHighlighting()
     endif
 
     " Construct the command string
-    let l:command = 'scas [[ _echo ' . shellescape(g:scas_target_node) . ' // _GetLocs // _AdjustLocs 1 1 ]]'
+    let l:command = 'scas [[ %echo ' . shellescape(g:scas_target_node) . ' // _GetLocs // _AdjustLocs 1 1 ]]'
 
     " Run command asynchronously
     call RunScasAsync(l:command, function('OnTargetHighlightingReceived'))
@@ -586,7 +586,7 @@ function! ScasNavigateToParent()
 
     try
         " Construct the command to get parent
-        let l:command = 'scas [[ _echo ' . shellescape(g:scas_target_node) . ' // _GetField --text parent ]]'
+        let l:command = 'scas [[ %echo ' . shellescape(g:scas_target_node) . ' // _GetField --text parent ]]'
 
         " Run command asynchronously
         call RunScasAsync(l:command, function('OnParentNodeReceived'))

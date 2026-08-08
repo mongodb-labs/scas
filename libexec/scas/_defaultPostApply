@@ -47,9 +47,9 @@ scas {{ \
          {{# some ops might not correctly output all the nodes which were changed. }} \
          {{# rather than trying to fix them all and make sure they're always correct, }} \
          {{# it's probably easier/better to augment the output with any nodes that have had their locs cleared. }} \
-         _tee {{ _cat }} {{ _GetAllUnsetLocNodes }} // _gather // _dedupe \
+         %also {{ _GetAllUnsetLocNodes }} // _gather // _dedupe \
      // \
-         _tee {{ \
+         %multi {{ \
              {{# regenerate the source }} \
              {{# FIXME: don't assume we're running from the base repo dir }} \
              {{# FIXME: this is pretty slow.  profile and optimise it. }} \

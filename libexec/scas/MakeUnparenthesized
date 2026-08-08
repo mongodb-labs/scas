@@ -35,13 +35,13 @@ input_ids="$(cat)"
 # FIXME: preserve the input layout (in terms of lines, etc)
 for input_id in $input_ids; do
 
-    wrapper_id="${ scas {{ _echo "$input_id" // _GetPathToRoot // _FirstMatchingNode type parenthesized_expression // _HasBracketedChildren }} ;}"
+    wrapper_id="${ scas [[ %echo "$input_id" // _GetPathToRoot // _FirstMatchingNode type parenthesized_expression // _HasBracketedChildren ]] ;}"
 
     scas {{ _GetChildIndex "$wrapper_id" }} | read childIndex parent_id
 
-    children_ids="${; scas {{ _echo "$wrapper_id" // _GetBracketedChildren // _Reparent "$parent_id" "$childIndex" }} ;}"
+    children_ids="${; scas [[ %echo "$wrapper_id" // _GetBracketedChildren // _Reparent "$parent_id" "$childIndex" ]] ;}"
 
-    scas {{ _echo "$wrapper_id" // _BFSChildren // _RemoveNodes }}
+    scas [[ %echo "$wrapper_id" // _BFSChildren // _RemoveNodes ]]
 
     # FIXME: preserve the input layout (in terms of lines, etc)
     echo "$children_ids"

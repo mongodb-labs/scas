@@ -43,22 +43,22 @@ while readline line; do printline "${;
         #debug declare -p item
 
         # each "target" is a child of either formal_parameters or argument_list
-        target="${ scas {{ _echo "$item" // _GetPathToRoot // _FirstMatchingNode --withParents=1 parent.type formal_parameters argument_list }};}"
+        target="${ scas [[ %echo "$item" // _GetPathToRoot // _FirstMatchingNode --withParents=1 parent.type formal_parameters argument_list ]];}"
         #debug declare -p target
 
-        parent="${ scas {{ _echo "$target" // _Resolve parent }};}"
+        parent="${ scas [[ %echo "$target" // _Resolve parent ]];}"
         #debug declare -p parent
-        index="${ scas {{ _echo "$parent" // _GetBracketedChildren // _GetGroupPosition "$target" }};}"
+        index="${ scas [[ %echo "$parent" // _GetBracketedChildren // _GetGroupPosition "$target" ]];}"
         #debug declare -p index
 
-        scas {{ \
-            _echo "$parent" \
-            // _ResolveParameterDecls // _tee {{ _cat }} {{ _ResolveParameterRefs }} \
+        scas [[ \
+            %echo "$parent" \
+            // _ResolveParameterDecls // %also {{ _ResolveParameterRefs }} \
             // _ReorderBracketedChildren "$index" "$motion" "${separators[@]}" \
             // _unwind \
             // _GetBracketedChildren \
             // _GetGroup "$(( $index + $motion ))" "${separators[@]}" \
-            }}
+            ]]
 
     }"; done
 

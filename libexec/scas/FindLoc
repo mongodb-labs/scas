@@ -30,4 +30,4 @@ for i; do
     input+="$i"$'\n'
 done
 
-exec scas {{ _echo "$input" // _AdjustLocs -1 -1 // _FindNode }}
+exec scas {{ %echo "$input" // _AdjustLocs -1 -1 // _FindNode }}

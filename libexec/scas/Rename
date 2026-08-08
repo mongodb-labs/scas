@@ -72,5 +72,5 @@ fi
 # and it could be implemented straightforwardly (hopefully) by looking ahead to the next word after the closing ]], to see if it's '+'.
 
 #scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee [[ _cat ]] [[ _Resolve references ]] // ChangeIdentifier "$@" ]]
-scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // _tee [[ _unwind // _Resolve children // _FirstMatchingNode type identifier ]] [[ _Resolve references // _unwind // _Resolve children // _ReverseNodes // _FirstMatchingNode type identifier ]] // ChangeIdentifier "$@" ]]
+scas [[ _GetPathToRoot // _MatchNodesWithRefsOrDecls // _FirstNode // _Resolve declarations // %multi [[ _unwind // _Resolve children // _FirstMatchingNode type identifier ]] [[ _Resolve references // _unwind // _Resolve children // _ReverseNodes // _FirstMatchingNode type identifier ]] // ChangeIdentifier "$@" ]]
 

@@ -34,7 +34,7 @@ while readline line; do printline "${;
 
     for item in $line; do printitem "${;
 
-        scas {{ _echo "$item" // _GetFields --text loc.file loc.start.line loc.start.col loc.end.line loc.end.col }} | read file start_line start_col end_line end_col
+        scas [[ %echo "$item" // _GetFields --text loc.file loc.start.line loc.start.col loc.end.line loc.end.col ]] | read file start_line start_col end_line end_col
         echo "$file:$start_line:$start_col-$end_line:$end_col"
 
     }"; done

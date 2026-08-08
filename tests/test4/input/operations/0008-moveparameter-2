@@ -1,1 +1,1 @@
-scas {{ _echo "9bc581b2a2377284fa3696eda0346c37b4bf459d" // MoveParameter -1 }}
+scas {{ %echo "9bc581b2a2377284fa3696eda0346c37b4bf459d" // MoveParameter -1 }}

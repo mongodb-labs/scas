@@ -34,13 +34,13 @@ input_ids="$(cat)"
 
 # FIXME: preserve the input layout (in terms of lines, etc)
 for input_id in $input_ids; do
-    input_nodes="${; scas {{ _echo "$input_id" // _BFSChildren // _DumpNodes }} ;}"
+    input_nodes="${; scas [[ %echo "$input_id" // _BFSChildren // _DumpNodes ]] ;}"
 
     # FIXME: need a better way of generating a temp coll
     orig_SCAS_COLL="$SCAS_COLL"
     SCAS_COLL="tmp_$RANDOM"
 
-    scas {{ _echo "$input_nodes" // _ImportNodes // _consume }}
+    scas [[ %echo "$input_nodes" // _ImportNodes // %consume ]]
     scas {{ _NewIds }}
     output_id="${ scas {{ _GetRoots }} ;}"  # this is the corresponding duplicate id of $input_id
     output_nodes="${; scas {{ _GetAllNodes // _UnsetLocs // _DumpNodes }} ;}"
@@ -52,7 +52,7 @@ for input_id in $input_ids; do
     # probably be best to just fix the reverse refs/decls are all correct.
 
     SCAS_COLL="$orig_SCAS_COLL"
-    scas {{ _echo "$output_nodes" // _ImportNodes // _consume }}
+    scas [[ %echo "$output_nodes" // _ImportNodes // %consume ]]
 
     # FIXME: preserve the input layout (in terms of lines, etc)
     echo "$output_id"

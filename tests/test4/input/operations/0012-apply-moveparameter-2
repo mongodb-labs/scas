@@ -13,6 +13,6 @@
 # regenerate step confirms the final source is correct.)
 
 scas apply \
-    {{ _echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
+    {{ %echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
     {{ MoveParameter -1 }} \
     {{ ShowLocs }}

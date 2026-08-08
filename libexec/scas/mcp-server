@@ -235,12 +235,12 @@ class mcp_server(OpBase):
 
             A poor choice would be:
 
-                apply [[ ... // FindMethodInvocation 'normalizeData' // Also [[ NextStatement ]] ]]
+                apply [[ ... // FindMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
                     [[ ReplaceStatements 'if (userOptions & RAW_DATA) { normalizeData(); enhanceData(); }' ]]
 
             Better would be:
 
-                apply [[ ... // FindMethodInvocation 'normalizeData' // Also [[ NextStatement ]] ]]
+                apply [[ ... // FindMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
                     [[ MakeConditional 'userOptions & RAW_DATA' ]]
 
             """ + ignore("""
@@ -254,7 +254,7 @@ class mcp_server(OpBase):
             A poor choice would be:
 
                 apply [[ ... // FindMethodInvocation 'enhanceData' ]]
-                    [[ _tee
+                    [[ %multi
                         [[ PrevStatement // AddStatements 'enhanceData();' ]]
                         [[ RemoveStatements ]]
                     ]]
@@ -266,12 +266,12 @@ class mcp_server(OpBase):
             """) + """
             ## Combine related changes / avoid multiple apply calls
 
-            Where possible, perform multiple related compositions together.  This often involves the use of `_tee`, which feeds its input to each of its given sub-pipelines, or `Aside`, which runs sub-pipelines but discards their output, instead outputting the input.
+            Where possible, perform multiple related compositions together.  This often involves the use of `%multi`, which feeds its input to each of its given sub-pipelines, or `%aside`, which runs sub-pipelines but discards their output, instead outputting the input.
 
             Example 1:
 
                 apply [[ FindClass Widget ]]
-                    [[ AddMethod processStuff int public // _tee
+                    [[ AddMethod processStuff int public // %multi
                         [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]]
                         [[ AddStatements
                             'int thisWay = a.process(b);'
@@ -284,7 +284,7 @@ class mcp_server(OpBase):
 
                 apply [[ FindClass Widget ]]
                     [[ AddMethod processStuff int public //
-                        Aside [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]] //
+                        %aside [[ AddParameter 'Stuff a' // AddParameter 'Stuff b' ]] //
                         AddStatements
                             'int thisWay = a.process(b);'
                             'int thatWay = b.process(a);'
@@ -316,7 +316,7 @@ class mcp_server(OpBase):
             you can instead do:
 
                 apply [[ FindClass Widget ]]
-                    [[ _tee
+                    [[ %multi
                         [[ AddField int foo ]]
                         [[ AddMethod getFoo // AddStatement 'return foo;' ]]
                         [[ AddField int bar ]]
@@ -328,14 +328,14 @@ class mcp_server(OpBase):
             However, even better still would be to create a new op called `AddGetter`, implemented as:
 
                 input="${;cat;}"
-                fieldName="$(scas [[ echo "$input" // GetIdentifier ]])"
-                fieldType="$(scas [[ echo "$input" // GetType ]])"
+                fieldName="$(scas [[ %echo "$input" // GetIdentifier ]])"
+                fieldType="$(scas [[ %echo "$input" // GetType ]])"
                 getterName="get${fieldName^}"
-                scas [[ echo "$input" // GetEnclosingClass // AddMethod "$getterName" "$fieldType" // AddStatement "return $fieldName;" ]]
+                scas [[ %echo "$input" // GetEnclosingClass // AddMethod "$getterName" "$fieldType" // AddStatement "return $fieldName;" ]]
 
             Which would allow you to do:
 
-                apply [[ FindClass Widget ]] [[ _tee
+                apply [[ FindClass Widget ]] [[ %multi
                     [[ AddField int foo // AddGetter ]]
                     [[ AddField int bar // AddGetter ]]
                     [[ AddField int baz // AddGetter ]]
@@ -529,7 +529,7 @@ class mcp_server(OpBase):
             rc, stdout_str, stderr_str = await run_with_progress(
                 ctx, progress_interval(),
                 run_scas(
-                    "[[", "_echo", sourceLocation, "//",
+                    "[[", "%echo", sourceLocation, "//",
                     "run", operation, *args, "]]",
                 ),
                 message="applying operation",
@@ -568,7 +568,7 @@ class mcp_server(OpBase):
 
             Returns the text output of the command.
             """
-            args = ["listops", "--usercode"]
+            args = ["listops", "--usercode", "--control"]
             if filter:
                 args.append(filter)
             rc, stdout_str, stderr_str = await run_with_progress(
