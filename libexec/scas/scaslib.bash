@@ -202,21 +202,6 @@ function scaslib_is_ignored_op {
 
 function scaslib_resolve_op {
     local op="$1"
-    # FIXME: these optimisations should be more general (also "scas functions/aliases")
-    case "$op" in
-        echo|cat)
-            op="_$op"
-            ;;
-    esac
-    if [ "${SCAS_RUNMODE:-normal}" = normal ]; then
-        case "$op" in
-            _echo|_cat)
-                echo "${op#_}"
-                return
-                ;;
-        esac
-    fi
-
     case "$op" in
         */*)
             echo "scas: ERROR: operation name cannot contain slashes, found \"$op\"" 1>&2
