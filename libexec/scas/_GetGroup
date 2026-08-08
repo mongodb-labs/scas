@@ -40,7 +40,7 @@ fi
 scas {{ %_forEachLine \
          {{ _GroupNodes --not type "${separators[@]}" \
          // %_sliceLines "$num" \
-         // _if {{ _FirstNode // _FilterNodes type "${separators[@]}" // _nonEmpty }} then \
+         // %if {{ _FirstNode // _FilterNodes type "${separators[@]}" // %nonEmpty }} then \
                 {{ _OmitFirstNode }} \
             endif \
          // _UntilMatchingNode type "${separators[@]}" \

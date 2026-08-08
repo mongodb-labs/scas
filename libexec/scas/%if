@@ -36,7 +36,7 @@ if [ ${#remaining_args[@]} -eq 0 ]; then
     exit 1
 fi
 case "${remaining_args[0]}" in
-    --then|then|_then)
+    --then|then|%then)
         unset remaining_args[0]  # consume the --then
         ;;
 esac
@@ -48,10 +48,10 @@ fi
 when_false_pipeline='cat'
 if [ ${#remaining_args[@]} -gt 0 ]; then
     case "${remaining_args[0]}" in
-        --else|else|_else)
+        --else|else|%else)
             unset remaining_args[0]  # consume the --else
             ;;
-        --endif|endif|_endif|--fi|fi|_fi)
+        --endif|endif|%endif|--fi|fi|%fi)
             unset remaining_args[0]  # consume the --endif
             ;;
     esac
@@ -63,7 +63,7 @@ if [ ${#remaining_args[@]} -gt 0 ]; then
         fi
         if [ ${#remaining_args[@]} -gt 0 ]; then
             case "${remaining_args[0]}" in
-                --endif|endif|_endif|--fi|fi|_fi)
+                --endif|endif|%endif|--fi|fi|%fi)
                     unset remaining_args[0]  # consume the --endif
                     ;;
             esac
