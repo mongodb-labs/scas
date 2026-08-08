@@ -25,6 +25,8 @@ args_desc=(
            'See `scas help` for info on how to specify <pipeline>s.'
            )
 requires_db=1  # 0 = false, 1 = true
+# FIXME: just make a version of apply which always uses exchange, in a different scas_path,
+# and then prepend that to $SCAS_PATH to shadow the real apply.
 if [ "$SCAS_ENABLE_MANUAL_APPLY" -a "$SCAS_EXCHANGE_DIR" ]; then
     requires_db=0  # 0 = false, 1 = true
 fi
@@ -61,13 +63,17 @@ if [ ${#remaining_args[@]} -gt 0 ]; then
     exit 1
 fi
 
+if [ "$SCAS_ENABLE_MANUAL_APPLY" -a "$SCAS_EXCHANGE_DIR" ]; then
+    :
+else
 # check resolvability
-scaslib_canonical_pipeline_ops_resolvable target_pipeline_args target_pipeline_offsets \
-    || exit $?
-scaslib_canonical_pipeline_ops_resolvable apply_pipeline_args apply_pipeline_offsets \
-    || exit $?
-scaslib_canonical_pipeline_ops_resolvable post_pipeline_args post_pipeline_offsets \
-    || exit $?
+    scaslib_canonical_pipeline_ops_resolvable target_pipeline_args target_pipeline_offsets \
+        || exit $?
+    scaslib_canonical_pipeline_ops_resolvable apply_pipeline_args apply_pipeline_offsets \
+        || exit $?
+    scaslib_canonical_pipeline_ops_resolvable post_pipeline_args post_pipeline_offsets \
+        || exit $?
+fi
 
 # generate new args
 scaslib_canonical_pipeline_to_args target_pipeline target_pipeline_args target_pipeline_offsets \
