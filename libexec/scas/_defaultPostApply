@@ -14,12 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-brief_desc='the default handling after applying a pipeline: adding any nodes with unset locs, regenerating locs and files, and running any given pipeline (defaulting to just ShowLocs)'
+brief_desc='the default handling after applying a pipeline: adding any nodes with unset locs, regenerating locs and files, and running any given pipeline (defaulting to just _ShowLocs)'
 input_format='ids'
 output_format='any'
 cmdline_args='[<pipeline>]'
 args_desc=(
-           '<pipeline>: optional, a <pipeline> to run (defaults to ShowLocs)'
+           '<pipeline>: optional, a <pipeline> to run (defaults to _ShowLocs)'
            'See `scas help` for info on how to specify <pipeline>s.'
            )
 requires_db=1  # 0 = false, 1 = true
@@ -28,7 +28,7 @@ exec scas --lib "$0" ${1+"$@"}
 
 if [ $# -eq 0 ]; then
     # by default, for the ids which were changed, output the new loc ranges (so those sections of the files can be highlighted)
-    set -- {{ ShowLocs }}
+    set -- {{ _ShowLocs }}
 fi
 
 scaslib_canonical_pipeline pipeline_args pipeline_offsets remaining_args "$@" \

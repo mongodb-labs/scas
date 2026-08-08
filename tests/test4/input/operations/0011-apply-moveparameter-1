@@ -8,7 +8,7 @@
 # pipeline moves the `Customer customer` parameter of calculateDiscount() one
 # position later (MoveParameter 1).
 #
-# We supply an explicit post_pipeline of `{{ ShowLocs }}`, which outputs the
+# We supply an explicit post_pipeline of `{{ _ShowLocs }}`, which outputs the
 # (1-indexed) loc ranges of the changed nodes.  Unlike the default post pipeline
 # (_defaultPostApply), this does NOT regenerate any source files, so it leaves
 # the working tree untouched while still verifying that a custom post_pipeline
@@ -18,4 +18,4 @@
 scas apply \
     {{ %echo "shop/OrderService.java:7:45" // _FindNode // _FirstNode }} \
     {{ MoveParameter 1 }} \
-    {{ ShowLocs }}
+    {{ _ShowLocs }}
