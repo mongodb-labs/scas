@@ -60,6 +60,9 @@ class mcp_server(OpBase):
             pass
         os.environ['SCAS_IGNORE_OPS'] = ' '.join(ignore_ops)
 
+        hidden_ops = ['help', 'listops', 'intro', 'ls', 'regenerate']
+        os.environ['SCAS_HIDDEN_OPS'] = ' '.join(hidden_ops)
+
         # scas "loc" format: filename:line:col or
         # filename:start_line:start_col-end_line:end_col (0-indexed).
         loc_re = re.compile(r'^.+:\d+:\d+(?:-\d+:\d+)?$')
@@ -324,14 +327,12 @@ class mcp_server(OpBase):
             filter: str = "",
             ctx: Context = None,
         ) -> CallToolResult:
-            """List the SCAS operations available to applyOperation.
+            """List the available SCAS operations.
 
             filter is an optional string used to narrow down the listed
             operations.  If omitted, all available operations are listed.
-
-            Returns the text output of the command.
             """
-            args = ["listops", "--usercode", "--control"]
+            args = ["listops"]
             if filter:
                 args.append(filter)
             rc, stdout_str, stderr_str = await run_with_progress(
@@ -354,8 +355,6 @@ class mcp_server(OpBase):
 
             operation is the name of the operation to get help for.  Use the
             listops tool to discover valid operation names.
-
-            Returns the text output of the command.
             """
             rc, stdout_str, stderr_str = await run_scas("help", operation)
             return CallToolResult(
