@@ -119,7 +119,7 @@ IFS="$old_IFS"
 
 { for i in "${scas_path[@]}"; do
     for j in "$i"/*; do
-        if [ -x "$j" -a ! -d "$j" ] && ! scaslib_is_ignored_op "$j"; then
+        if [ -x "$j" -a ! -d "$j" ] && ! scaslib_is_hidden_op "$j" && ! scaslib_is_ignored_op "$j"; then
             echo "${j##*/}"
         fi
     done

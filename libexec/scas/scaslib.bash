@@ -200,6 +200,17 @@ function scaslib_is_ignored_op {
     return 1
 }
 
+function scaslib_is_hidden_op {
+    local op="${1##*/}"
+    local hidden
+    for hidden in $SCAS_HIDDEN_OPS; do
+        if [ "$op" = "$hidden" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 function scaslib_resolve_op {
     local op="$1"
     case "$op" in
