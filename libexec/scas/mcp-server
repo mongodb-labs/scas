@@ -162,6 +162,10 @@ class mcp_server(OpBase):
             """
             # SCAS Basic Usage
 
+            ## Operation info
+
+            Use `listops` to discover the available operations, and `operationHelp` to get more detailed info about ops.
+
             ## Applying operations
 
             Use `apply` to apply a SCAS operation to the codebase.  This requires specifying a "target pipeline", which is a pipeline of operations that identify the "target" location(s) in the codebase, followed by an "apply pipeline", which is a pipeline of operations that modify or otherwise "operate on" the target location(s) in some way.
@@ -470,7 +474,7 @@ class mcp_server(OpBase):
             numbers are 0-indexed.
 
             operation is the name of the scas operation to apply.  Use the
-            availableOperations tool to discover valid operation names, and the
+            listops tool to discover valid operation names, and the
             operationHelp tool to see help for a specific operation.
 
             args is the list of string arguments to pass to the operation (may be
@@ -523,7 +527,7 @@ class mcp_server(OpBase):
             if operation not in valid_ops:
                 raise ValueError(
                     f"unknown operation {operation!r}; use the "
-                    "availableOperations tool to list valid operations"
+                    "listops tool to list valid operations"
                 )
 
             rc, stdout_str, stderr_str = await run_with_progress(
@@ -553,11 +557,11 @@ class mcp_server(OpBase):
 
         @mcp.tool(
             annotations=ToolAnnotations(
-                title="Available Operations",
+                title="List Available Operations",
                 readOnlyHint=True,
             ),
         )
-        async def availableOperations(
+        async def listops(
             filter: str = "",
             ctx: Context = None,
         ) -> CallToolResult:
@@ -590,7 +594,7 @@ class mcp_server(OpBase):
             """Show help for a specific SCAS operation.
 
             operation is the name of the operation to get help for.  Use the
-            availableOperations tool to discover valid operation names.
+            listops tool to discover valid operation names.
 
             Returns the text output of the command.
             """
