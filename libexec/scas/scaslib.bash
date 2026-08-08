@@ -83,7 +83,7 @@ function scaslib_init {
             echo
             echo "Input format:  $input_format"
             echo "Output format: $output_format"
-            echo "Requires DB:   $requires_db"
+            #echo "Requires DB:   $requires_db"
             echo
             exit 0
             ;;

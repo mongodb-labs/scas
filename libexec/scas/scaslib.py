@@ -202,7 +202,7 @@ class OpBase:
         s += '\n'
         s += f'Input format:  {self.input_format}' + '\n'
         s += f'Output format: {self.output_format}' + '\n'
-        s += f'Requires DB:   {self.requires_db}' + '\n'
+        #s += f'Requires DB:   {self.requires_db}' + '\n'
         return s
 
     def run(self):
