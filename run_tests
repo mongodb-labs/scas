@@ -227,6 +227,7 @@ function run_job {
     local _s=$(( _end_s - _start_s ))
     local _f=$(( 10#$_end_f - 10#$_start_f ))
     if (( _f < 0 )); then (( _s-- )); (( _f += 1000000 )); fi
+    local _total_s=$_s
     local _m=$(( _s / 60 ))
     _s=$(( _s % 60 ))
     _f=$(( _f / 1000 ))
@@ -235,6 +236,9 @@ function run_job {
     if [ $rc -ne 0 ]; then
         echo "${bad}*** FAILED ***${reset}" 1>&2
     else
+        if [ -d "$output_dir" ]; then
+            printf '%d.%03d\n' "$_total_s" "$_f" > "$output_dir/.last_run_duration"
+        fi
         echo "${good}SUCCESS${reset}"
     fi
 
