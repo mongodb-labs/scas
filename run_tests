@@ -274,6 +274,31 @@ for dir; do
 done
 #declare -p tests
 
+# Sort tests by their last recorded run duration, longest first.
+# Tests without a recorded duration keep their original order, and run last.
+timed=()
+untimed=()
+for dir in "${tests[@]}"; do
+    duration_file="$dir/output/.last_run_duration"
+    if [ -s "$duration_file" ]; then
+        read -r duration < "$duration_file"
+        case "$duration" in
+            *[!0-9.]*|'') untimed+=("$dir") ;;
+            *) timed+=("$duration	$dir") ;;
+        esac
+    else
+        untimed+=("$dir")
+    fi
+done
+tests=()
+if [ "${#timed[@]}" -gt 0 ]; then
+    while IFS=$'\t' read -r duration dir; do
+        tests+=("$dir")
+    done < <(printf '%s\n' "${timed[@]}" | LC_ALL=C sort -t$'\t' -k1,1nr -s)
+fi
+tests+=("${untimed[@]}")
+#declare -p tests
+
 failures=0
 while [ "$(jobs -p)" -o "${#tests[@]}" -gt 0 ]; do
     while [ "$(jobs -p | wc -l)" -lt $MAX_JOBS -a "${#tests[@]}" -gt 0 ]; do
