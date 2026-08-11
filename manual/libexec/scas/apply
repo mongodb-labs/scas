@@ -1,0 +1,72 @@
+#!/usr/bin/env bash-scas
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+brief_desc='apply a complete pipeline, including regenerating source files, etc'
+input_format='none'
+output_format='any'
+cmdline_args='<target_pipeline> <apply_pipeline> [<post_pipeline>]'
+args_desc=(
+           '<target_pipeline>: a <pipeline> which identifies the input for the <apply_pipeline>'
+           '<apply_pipeline>: the <pipeline> to apply, may modify the input nodes'
+           '<post_pipeline>: optional, a <pipeline> to post-process the output of <apply_pipeline> (defaults to _defaultPostApply)'
+           'See `scas help` for info on how to specify <pipeline>s.'
+           )
+requires_db=0  # 0 = false, 1 = true
+# next line re-runs with scaslib support (and will be auto-ignored next time through)
+exec scas --lib "$0" ${1+"$@"}
+
+# FIXME: it never makes sense to call a nested "apply" from within "apply".
+# so, add apply into $SCAS_IGNORE_OPS
+
+if scaslib_canonical_pipeline target_pipeline_args target_pipeline_offsets remaining_args "$@";
+   capture_failure_in rc; then
+    exit $rc
+fi
+
+if [ ${#remaining_args[@]} -eq 0 ]; then
+    echo "scas: ERROR: missing <apply_pipeline>" 1>&2
+    exit 1
+fi
+if scaslib_canonical_pipeline apply_pipeline_args apply_pipeline_offsets remaining_args "${remaining_args[@]}";
+   capture_failure_in rc; then
+    exit $rc
+fi
+
+if [ ${#remaining_args[@]} -eq 0 ]; then
+    remaining_args=( {{ _defaultPostApply }} )
+fi
+if scaslib_canonical_pipeline post_pipeline_args post_pipeline_offsets remaining_args "${remaining_args[@]}";
+   capture_failure_in rc; then
+    exit $rc
+fi
+
+if [ ${#remaining_args[@]} -gt 0 ]; then
+    echo "scas: ERROR: extraneous arguments: ${remaining_args[*]}" 1>&2
+    exit 1
+fi
+
+# note: no resolvability checks here, because the pipelines are handled manually
+# via the exchange, rather than being run by scas.
+
+# generate new args
+scaslib_canonical_pipeline_to_args target_pipeline target_pipeline_args target_pipeline_offsets \
+    || exit $?
+scaslib_canonical_pipeline_to_args apply_pipeline apply_pipeline_args apply_pipeline_offsets \
+    || exit $?
+scaslib_canonical_pipeline_to_args post_pipeline post_pipeline_args post_pipeline_offsets \
+    || exit $?
+
+exec scas __exchange apply target_pipeline "${target_pipeline[*]}" apply_pipeline "${apply_pipeline[*]}" post_pipeline "${post_pipeline[*]}"
