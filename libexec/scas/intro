@@ -126,12 +126,12 @@ Example 2: To make some statements only execute in certain circumstances:
 
 A poor choice would be:
 
-    apply [[ ... // FindMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
+    apply [[ ... // GetMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
         [[ ReplaceStatements 'if (userOptions & RAW_DATA) { normalizeData(); enhanceData(); }' ]]
 
 Better would be:
 
-    apply [[ ... // FindMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
+    apply [[ ... // GetMethodInvocation 'normalizeData' // %also [[ NextStatement ]] ]]
         [[ MakeConditional 'userOptions & RAW_DATA' ]]
 
 EOF
@@ -145,7 +145,7 @@ Example 3: To change the order of some statements so that "enhance" happens earl
 
 A poor choice would be:
 
-    apply [[ ... // FindMethodInvocation 'enhanceData' ]]
+    apply [[ ... // GetMethodInvocation 'enhanceData' ]]
         [[ %multi
             [[ PrevStatement // AddStatements 'enhanceData();' ]]
             [[ RemoveStatements ]]
@@ -153,7 +153,7 @@ A poor choice would be:
 
 Better would be:
 
-    apply [[ ... // FindMethodInvocation 'enhanceData' ]] [[ MoveStatement -1 ]]
+    apply [[ ... // GetMethodInvocation 'enhanceData' ]] [[ MoveStatement -1 ]]
 
 EOF
 cat <<'EOF'
@@ -196,13 +196,13 @@ will both cause:
 
 Example 2: To add 3 new fields and getters, rather than doing:
 
-    apply [[ FindClass Widget ]] [[ AddField int foo ]]
+    apply [[ FindClass Widget ]] [[ AddField foo int ]]
     apply [[ FindClass Widget ]] [[ AddMethod getFoo int ]]
     apply [[ FindClass Widget // GetMember getFoo ]] [[ AddStatement 'return foo;' ]]
-    apply [[ FindClass Widget ]] [[ AddField int bar ]]
+    apply [[ FindClass Widget ]] [[ AddField bar int ]]
     apply [[ FindClass Widget ]] [[ AddMethod getBar int ]]
     apply [[ FindClass Widget // GetMember getBar ]] [[ AddStatement 'return bar;' ]]
-    apply [[ FindClass Widget ]] [[ AddField int baz ]]
+    apply [[ FindClass Widget ]] [[ AddField baz int ]]
     apply [[ FindClass Widget ]] [[ AddMethod getBaz int ]]
     apply [[ FindClass Widget // GetMember getBaz ]] [[ AddStatement 'return baz;' ]]
 
@@ -210,11 +210,11 @@ you can instead do:
 
     apply [[ FindClass Widget ]]
         [[ %multi
-            [[ AddField int foo ]]
+            [[ AddField foo int ]]
             [[ AddMethod getFoo int // AddStatement 'return foo;' ]]
-            [[ AddField int bar ]]
+            [[ AddField bar int ]]
             [[ AddMethod getBar int // AddStatement 'return bar;' ]]
-            [[ AddField int baz ]]
+            [[ AddField baz int ]]
             [[ AddMethod getBaz int // AddStatement 'return baz;' ]]
         ]]
 
@@ -232,9 +232,9 @@ However, even better still would be to create a new op called `AddGetter`, imple
 Which would allow you to do:
 
     apply [[ FindClass Widget ]] [[ %multi
-        [[ AddField int foo // AddGetter ]]
-        [[ AddField int bar // AddGetter ]]
-        [[ AddField int baz // AddGetter ]]
+        [[ AddField foo int // AddGetter ]]
+        [[ AddField bar int // AddGetter ]]
+        [[ AddField baz int // AddGetter ]]
     ]]
 
 This is much more natural, and more closely matches the intention of "add 3 new variables with getters".
@@ -246,9 +246,11 @@ Avoid trying to enforce order when it doesn't matter.  For example, instead of p
 
 EOF
 
-: cat <<'EOF'
+cat <<'EOF'
 # SCAS Additional Notes
 
+EOF
+: cat <<'EOF'
 ## Concatting pipelines
 
 Pipelines can also be joined by using `++` to concat them, ie:
@@ -261,11 +263,15 @@ is equivalent to:
 
 However, this is not commonly required.  Again, the `++` (join) marker is literal and must be its own arg.
 
+EOF
+cat <<'EOF'
 ## Loc-based lookup
 
 As a fallback, the target pipeline can looked up by source code file position (known as a "loc"), but this is discouraged since it is often fragile, inefficient, and opaque.  For example:
 
     apply [[ FindLoc src/foo/widget.java:15:1 // _FirstNode ]] [[ AddMethod bar void ]]
+
+This should only be used when absolutely necessary - it's generally preferable to instead create (or request the creation of) further logical targeting operations.
 
 EOF
 
