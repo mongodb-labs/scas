@@ -29,7 +29,7 @@ class AddStatements(OpBase):
             '[<statement_code> ...]',
             ]
         self.args_desc += [
-            '<statement_code>: the text code of the statement to add',
+            '<statement_code>: the text code of a statement to add',
             ]
         self.requires_db = True
 

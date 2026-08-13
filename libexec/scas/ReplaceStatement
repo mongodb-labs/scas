@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+
+@automain(__name__)
+class ReplaceStatements(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'replace targeted statements with new statements, outputs the nodes of the new statements'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        self.cmdline_args += [
+            '<statement_code>',
+            '[<statement_code> ...]',
+            ]
+        self.args_desc += [
+            '<statement_code>: the text code of a statement to add',
+            ]
+        self.requires_db = True
+
+        self.statement_codes = []
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.statement_codes.append(args.popRemainingAtLeastOne('missing <statement_code>'))
+
+    def main(self):
+        # FIXME: implement
+        pass
+
