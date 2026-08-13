@@ -1,6 +1,6 @@
 #!/usr/bin/env bash-scas
 
-. libexec/scas/scaslib.bash
+. libexec/scas/lib/scaslib.bash
 
 # Mock for testing: just return the operation name as-is (same as the
 # scaslib_parse_pipeline unittest).  scaslib_canonical_pipeline itself must

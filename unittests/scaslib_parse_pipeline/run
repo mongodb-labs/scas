@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-. libexec/scas/scaslib.bash
+. libexec/scas/lib/scaslib.bash
 
 # Mock for testing
 function scaslib_resolve_op {

@@ -24,35 +24,16 @@ if ! eval 'echo ${;echo;}' > /dev/null 2>&1; then
     fi
 fi
 
-function __scaslib_resolve_scaslib {
-    if [[ $SCAS_SCASLIB_BASH ]]; then
-        printf %s "$SCAS_SCASLIB_BASH"
-        REPLY="$SCAS_SCASLIB_BASH"
-        return
-    fi
-
-    old_IFS="$IFS"
-    IFS=:
-    local scas_path=($SCAS_PATH)
-    IFS="$old_IFS"
-    unset -v old_IFS
-
-    local path
-    for path in "${scas_path[@]}"; do
-        if [ -r "$path/scaslib.bash" ]; then
-            export SCAS_SCASLIB_BASH="$path"/scaslib.bash
-            printf %s "$SCAS_SCASLIB_BASH"
-            REPLY="$SCAS_SCASLIB_BASH"
-            return
-        fi
-    done
-    echo "scas: ERROR: unable to locate scaslib.bash" 1>&2
-    exit 1
-}
-
 if [ "$1" = "--lib" ]; then
     # consume the --lib arg
     shift
+
+    # $SCAS_SCASLIB is exported by the top-level scas invocation (see below), so
+    # it should always be present in an op's environment.
+    if [ -z "$SCAS_SCASLIB" ]; then
+        echo "scas: ERROR: \$SCAS_SCASLIB is not set; --lib must be invoked from a scas op" 1>&2
+        exit 1
+    fi
 
     function exec {
         unset -f exec
@@ -61,7 +42,7 @@ if [ "$1" = "--lib" ]; then
     }
     __scaslib_script="$1"
     shift
-    . "${ __scaslib_resolve_scaslib;}"
+    . "$SCAS_SCASLIB/scaslib.bash"
     . "$__scaslib_script" "$@"
     exit $?
 fi
@@ -93,7 +74,7 @@ function set_default_scas_path {
     #    a. $i/scas/libexec for each colon-separated entry $i in ${XDG_CONFIG_DIRS:-/etc/xdg}
     old_IFS="$IFS"
     IFS=:
-    xdg_config_dirs=(${XDG_CONFIG_DIRS:-/etc/xdg})
+    local xdg_config_dirs=(${XDG_CONFIG_DIRS:-/etc/xdg})
     for i in "${xdg_config_dirs[@]}"; do
         default_scas_path+=("$i/scas/libexec")
     done
@@ -102,6 +83,7 @@ function set_default_scas_path {
     #    b. $i/libexec/scas and $i/../libexec/scas for $i the location where this `scas` frontend has been run from.
     # https://stackoverflow.com/questions/59895/how-do-i-get-the-directory-where-a-bash-script-is-located-from-within-the-script/246128#246128
     # (plus liberal extra additions)
+    local DIR SOURCE
     unset CDPATH
     SOURCE="${BASH_SOURCE[0]}"
     while [ -L "$SOURCE" ]; do # resolve $SOURCE until the file is no longer a symlink
@@ -119,6 +101,61 @@ function set_default_scas_path {
     default_scas_path+=("/usr/libexec/scas")
 
     #declare -p default_scas_path 1>&2
+}
+
+# $SCAS_SCASLIB is the directory holding scaslib.bash, scaslib.py and friends.
+# It is looked for in the same locations as the default $SCAS_PATH (except the "repo"
+# locations), as a "lib" subdirectory.
+function set_default_scas_scaslib {
+    local -a possible
+
+    # 2. The user's "home" locations:
+
+    #    a. ${XDG_CONFIG_HOME:-$HOME/.config}/scas/libexec
+    possible+=("${XDG_CONFIG_HOME:-$HOME/.config}/scas/libexec")
+    #    b. $HOME/.scas/libexec
+    possible+=("$HOME/.scas/libexec")
+
+    # 3. The "system" locations:
+
+    #    a. $i/scas/libexec for each colon-separated entry $i in ${XDG_CONFIG_DIRS:-/etc/xdg}
+    old_IFS="$IFS"
+    IFS=:
+    local xdg_config_dirs=(${XDG_CONFIG_DIRS:-/etc/xdg})
+    for i in "${xdg_config_dirs[@]}"; do
+        possible+=("$i/scas/libexec")
+    done
+    IFS="$old_IFS"
+
+    #    b. $i/libexec/scas and $i/../libexec/scas for $i the location where this `scas` frontend has been run from.
+    # https://stackoverflow.com/questions/59895/how-do-i-get-the-directory-where-a-bash-script-is-located-from-within-the-script/246128#246128
+    # (plus liberal extra additions)
+    local DIR SOURCE
+    unset CDPATH
+    SOURCE="${BASH_SOURCE[0]}"
+    while [ -L "$SOURCE" ]; do # resolve $SOURCE until the file is no longer a symlink
+        DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+        DIR="${DIR%$'\n'x}"
+        SOURCE="$(readlink "$SOURCE")"
+        [[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE # if $SOURCE was a relative symlink, we need to resolve it relative to the path where the symlink file was located
+    done
+    DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd && echo x )
+    DIR="${DIR%$'\n'x}"
+    possible+=("$DIR/libexec/scas")
+    possible+=("$DIR/../libexec/scas")
+
+    #    c. /usr/libexec/scas
+    possible+=("/usr/libexec/scas")
+
+    local path
+    for path in "${possible[@]}"; do
+        if [ -d "$path/lib" ]; then
+            SCAS_SCASLIB="$path/lib"
+            return
+        fi
+    done
+    echo "scas: ERROR: unable to locate the scaslib directory" 1>&2
+    exit 1
 }
 
 # If the user has set a (non-empty) $SCAS_PATH, then it will just be used, no questions asked.
@@ -153,6 +190,28 @@ case "$SCAS_PATH" in
 esac
 #declare -p SCAS_PATH 1>&2
 export SCAS_PATH
+
+# If the user has set a (non-empty) $SCAS_SCASLIB, then it will just be used, no
+# questions asked.  Otherwise, find it.
+if [ -z "$SCAS_SCASLIB" ]; then
+    set_default_scas_scaslib
+fi
+#declare -p SCAS_SCASLIB 1>&2
+export SCAS_SCASLIB
+
+# Make scaslib.py (and the other modules alongside it) importable by the python
+# ops, wherever on $SCAS_PATH they happen to live.  Only $SCAS_SCASLIB is added:
+# putting the whole of $SCAS_PATH here would make every op directory -- including
+# repo-controlled ones -- a python import root for this process and all of its
+# descendants.  Append rather than prepend, so that scas can't shadow modules the
+# user has deliberately configured.  A python op needing its own helper modules
+# should add its own directory to sys.path itself (see _enrich_lsp.py).
+if [ -n "$PYTHONPATH" ]; then
+    # (an empty entry in $PYTHONPATH means the cwd, so don't create one)
+    export PYTHONPATH="$PYTHONPATH:$SCAS_SCASLIB"
+else
+    export PYTHONPATH="$SCAS_SCASLIB"
+fi
 
 while :; do
     if [ "$1" = "-c" -o "$1" = "--coll" -o "$1" = "--collection" -o "$1" = "--codebase" ]; then
@@ -190,7 +249,7 @@ fi
 # check/set $SCAS_DB, $SCAS_COLL, etc
 export SCAS_DB="${SCAS_DB:-mongodb://localhost/scas}"
 
-. "${ __scaslib_resolve_scaslib;}"
+. "$SCAS_SCASLIB/scaslib.bash"
 
 if scaslib_parse_pipeline pipeline remaining_args "$@";
    capture_failure_in rc; then

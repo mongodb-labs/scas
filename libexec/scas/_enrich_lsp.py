@@ -42,8 +42,9 @@ Environment variables (same as all other scas operations):
 import os
 import sys
 
-# Ensure this script's own directory is on the Python path so that scaslib
-# and lsproxy_sdk are importable regardless of how the script is invoked.
+# Ensure this script's own directory is on the Python path so that lsproxy_sdk
+# is importable regardless of how the script is invoked.  (scaslib is not here;
+# it lives in $SCAS_SCASLIB, which bin/scas appends to $PYTHONPATH.)
 _DIR = os.path.dirname(os.path.abspath(__file__))
 if _DIR not in sys.path:
     sys.path.insert(0, _DIR)

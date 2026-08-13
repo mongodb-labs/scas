@@ -140,7 +140,7 @@ _**Setup**_
         ```
         Consider adding this to the end of your `~/.profile` file.
 
-    2. If another location, then ensure that the `bin/scas` program can be found via `$PATH`.  Then, you need to install the contents of the `libexec/scas` dir to a place where it can be found, one of:
+    2. If another location, then ensure that the `bin/scas` program can be found via `$PATH`.  Then, you need to install the contents of the `libexec/scas` dir (including its `lib` subdir) to a place where it can be found, one of:
         - `/etc/xdg/scas/libexec` (or `scas/libexec` under an entry in `$XDG_CONFIG_DIRS`)
         - `libexec/scas` or `../libexec/scas` (relative to where `bin/scas` has been installed)
         - `/usr/libexec/scas`

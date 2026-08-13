@@ -104,8 +104,8 @@ s.close()
 timeout=120
 #declare -p SCAS_PATH
 #while ! python3 -c 'import lsproxy_sdk; client = lsproxy_sdk.Lsproxy(); client.list_files()' >/dev/null 2>&1; do
-#while ! PYTHONPATH="$SCAS_PATH" python3 -c 'import lsproxy_sdk; client = lsproxy_sdk.Lsproxy(base_url="http://localhost:'"$HOST_PORT"'/v1"); client.list_files()'; do
-while ! PYTHONPATH="$SCAS_PATH" python3 -c 'import lsproxy_sdk; client = lsproxy_sdk.Lsproxy(base_url="http://localhost:'"$HOST_PORT"'/v1"); client.list_files()' > /dev/null 2>&1; do
+#while ! PYTHONPATH="$DIR" python3 -c 'import lsproxy_sdk; client = lsproxy_sdk.Lsproxy(base_url="http://localhost:'"$HOST_PORT"'/v1"); client.list_files()'; do
+while ! PYTHONPATH="$DIR" python3 -c 'import lsproxy_sdk; client = lsproxy_sdk.Lsproxy(base_url="http://localhost:'"$HOST_PORT"'/v1"); client.list_files()' > /dev/null 2>&1; do
     jobs > /dev/null 2>&1  # make bash notice any changes
     if [ $(jobs | wc -l) -eq 0 ]; then
         echo "server has died" >&2
@@ -122,7 +122,9 @@ done
 
 
 # actually use the server
-PYTHONPATH="$SCAS_PATH" python3 "$DIR/_enrich_lsp.py" "http://localhost:$HOST_PORT/v1"
+# (_enrich_lsp.py puts its own dir on sys.path for lsproxy_sdk; scaslib comes
+# from the $SCAS_SCASLIB that bin/scas appended to $PYTHONPATH)
+python3 "$DIR/_enrich_lsp.py" "http://localhost:$HOST_PORT/v1"
 
 
 # stop the server
