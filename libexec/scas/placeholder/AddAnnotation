@@ -25,18 +25,18 @@ class AddAnnotation(OpBase):
         self.input_format = 'ids'
         self.output_format = 'ids'
         self.cmdline_args += [
-            '<name>',
+            '<expression>',
             ]
         self.args_desc += [
-            '<name>: the name of the annotation',
+            '<expression>: the expression of the annotation',
             ]
         self.requires_db = True
 
-        self._name = None
+        self.expression = None
 
     def parse_args(self, cmd, args):
         super().parse_args(cmd, args)
-        self._name = args.popNext('missing <name>')
+        self.expression = args.popNext('missing <expression>')
 
     def main(self):
         # FIXME: implement
