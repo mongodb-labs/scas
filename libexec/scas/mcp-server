@@ -186,7 +186,8 @@ class mcp_server(OpBase):
                 ctx, progress_interval(),
                 run_scas(
                     "[[", "apply",
-                    *args,
+                    *target_pipeline,
+                    *apply_pipeline,
                     "]]",
                 ),
                 message="applying pipeline",
