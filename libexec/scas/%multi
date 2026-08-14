@@ -14,6 +14,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# FIXME: rename to %do
+#brief_desc='do multiple sub-pipelines, each receiving the same input, outputting in order'
 brief_desc='provide the input to each given sub-pipeline (in order)'
 input_format='any'
 output_format='any'
@@ -38,6 +40,11 @@ while [ ${#args[@]} -gt 0 ]; do
     args=("${remaining_args[@]}")
 done
 
+# FIXME: do this with proper pipes, to allow concurrent processing, and to avoid buffering all input in memory.
+# then will need to gate/buffer output based on order - initially, the first pipeline can output freely,
+# while the rest will need to buffer.  once the first pipeline completes and/or eof is received from it, then
+# any buffered second pipeline output can be output, and then it can output freely, until it finishes/eof, then
+# the third output can proceed, and so on.
 input="${;cat;}"
 for pipeline in "${pipelines[@]}"; do
     echo "$input" | eval "$pipeline"
