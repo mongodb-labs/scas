@@ -69,4 +69,22 @@ scaslib_canonical_pipeline_to_args apply_pipeline apply_pipeline_args apply_pipe
 scaslib_canonical_pipeline_to_args post_pipeline post_pipeline_args post_pipeline_offsets \
     || exit $?
 
-exec scas __exchange apply target_pipeline "${target_pipeline[*]}" apply_pipeline "${apply_pipeline[*]}" post_pipeline "${post_pipeline[*]}"
+function quote_args {
+    # ugly, quotes [[ as \[\[ (because it's aimed at eval-ability)
+    #printf -v REPLY '%q ' "$@"
+
+    REPLY=''
+    local arg
+    for arg; do
+        if [[ -n $arg && $arg != *[^[:print:]]* && $arg != *[[:space:]\'\"\\]* ]]; then
+            REPLY+="$arg"                       # bare: [[ {{ }} ]] foo/bar.c:12
+        else
+            REPLY+="'${arg//\'/\'\\\'\'}'"      # single-quote, escaping any '
+        fi
+        REPLY+=' '
+    done
+
+    REPLY="${REPLY% }"
+}
+
+exec scas __exchange apply target_pipeline "${| quote_args "${target_pipeline[@]}";}" apply_pipeline "${| quote_args "${apply_pipeline[@]}";}" post_pipeline "${| quote_args "${post_pipeline[@]}";}"
