@@ -37,6 +37,71 @@ class mcp_server(OpBase):
         from mcp.server.fastmcp import Context, FastMCP
         from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
+        import functools
+        import inspect
+        import threading
+        from mcp.server.fastmcp.exceptions import ToolError
+
+        def no_concurrent_calls(key_fn=None, message=None):
+            """
+            Decorator: reject (fail-fast) any call that arrives while another
+            invocation of the same tool (or same resource key) is still in flight.
+            Rejected calls execute NONE of the wrapped function's body.
+
+            key_fn(*args, **kwargs) -> hashable  # optional: scope locking to a
+                specific resource instead of the whole tool. Defaults to a single
+                global key (i.e. only one call to this tool at all, ever, at once).
+            """
+            meta_lock = threading.Lock()
+            busy_keys: set = set()
+
+            def default_message(name, key):
+                where = "" if key == "__global__" else f" (resource: {key!r})"
+                return (
+                    f"'{name}' rejected: another invocation is already in progress{where}. "
+                    "This tool does not support concurrent calls. No changes were made "
+                    "by this call. Wait for the other call to finish, re-check current "
+                    "state if needed, then retry."
+                )
+
+            def _try_acquire(key):
+                with meta_lock:
+                    if key in busy_keys:
+                        return False
+                    busy_keys.add(key)
+                    return True
+
+            def _release(key):
+                with meta_lock:
+                    busy_keys.discard(key)
+
+            def decorator(fn):
+                is_async = inspect.iscoroutinefunction(fn)
+
+                @functools.wraps(fn)
+                async def async_wrapper(*args, **kwargs):
+                    key = key_fn(*args, **kwargs) if key_fn else "__global__"
+                    if not _try_acquire(key):
+                        raise ToolError(message or default_message(fn.__name__, key))
+                    try:
+                        return await fn(*args, **kwargs)
+                    finally:
+                        _release(key)
+
+                @functools.wraps(fn)
+                def sync_wrapper(*args, **kwargs):
+                    key = key_fn(*args, **kwargs) if key_fn else "__global__"
+                    if not _try_acquire(key):
+                        raise ToolError(message or default_message(fn.__name__, key))
+                    try:
+                        return fn(*args, **kwargs)
+                    finally:
+                        _release(key)
+
+                return async_wrapper if is_async else sync_wrapper
+
+            return decorator
+
         class ApplyResult(BaseModel):
             rc: int
             stdout: str
@@ -154,6 +219,7 @@ class mcp_server(OpBase):
                 openWorldHint=True,
             ),
         )
+        @no_concurrent_calls()
         async def apply(
             target_pipeline: list[str],
             apply_pipeline: list[str],
@@ -219,6 +285,7 @@ class mcp_server(OpBase):
                 ),
             )
         )
+        @no_concurrent_calls()
         async def applyOperation(
             sourceLocation: str,
             operation: str,
@@ -373,6 +440,7 @@ class mcp_server(OpBase):
                 ),
             )
         )
+        @no_concurrent_calls()
         async def applyNewOperation(
             newOperation: str,
             description: str,
