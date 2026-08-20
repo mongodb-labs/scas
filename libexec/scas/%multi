@@ -40,6 +40,8 @@ while [ ${#args[@]} -gt 0 ]; do
     args=("${remaining_args[@]}")
 done
 
+# FIXME: concurrent processing with mutability is not a good idea.  if something like the below
+# is going to be supported, it needs to have a different name and be opt-in.
 # FIXME: do this with proper pipes, to allow concurrent processing, and to avoid buffering all input in memory.
 # then will need to gate/buffer output based on order - initially, the first pipeline can output freely,
 # while the rest will need to buffer.  once the first pipeline completes and/or eof is received from it, then
