@@ -28,7 +28,8 @@ exec scas --lib "$0" ${1+"$@"}
 
 # If no exchange dir is configured, this op does nothing.
 if [ -z "${SCAS_EXCHANGE_DIR:-}" ]; then
-    exit 0
+    echo "$name: Error: SCAS_EXCHANGE_DIR not set" 1>&2
+    exit 1
 fi
 
 if [ $# -lt 1 ]; then
@@ -68,7 +69,7 @@ while [ $# -gt 0 ]; do
     key="$1"
     value="$2"
     shift 2
-    printf '%s' "$value" > "$exchange_dir/$key"
+    printf '%s\n' "$value" > "$exchange_dir/$key"
 done
 
 # Wait for the semaphore file to appear.
