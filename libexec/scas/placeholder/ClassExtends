@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+
+# Copyright 2026, MongoDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+from scaslib import *
+
+
+@automain(__name__)
+class ClassExtends(OpBase):
+    def __init__(self):
+        super().__init__()
+        self.brief_desc = 'make the input class extend the specified class, outputs the same input class node'
+        self.input_format = 'ids'
+        self.output_format = 'ids'
+        # FIXME: should probably accept a node id or targeting pipeline, eg. [[ FindClass base ]]
+        self.cmdline_args += [
+            '<name>',
+            '[<name> ...]',
+            ]
+        self.args_desc += [
+            '<name>: class name that the input class should extend',
+            ]
+        self.requires_db = True
+
+        self.names = []
+
+    def parse_args(self, cmd, args):
+        super().parse_args(cmd, args)
+        self.names.append(args.popRemainingAtLeastOne('missing <name>'))
+
+    def main(self):
+        # FIXME: implement
+        pass
+
