@@ -21,14 +21,14 @@ from scaslib import *
 class FindClass(OpBase):
     def __init__(self):
         super().__init__()
-        self.brief_desc = 'find the class with the given name'
+        self.brief_desc = 'find the class (or class-like, eg. interface, enum, record) with the given name'
         self.input_format = 'none'
         self.output_format = 'ids'
         self.cmdline_args += [
-            '<class_name>',
+            '<name>',
             ]
         self.args_desc += [
-            '<class_name>: the name of the class to find',
+            '<name>: the name of the class to find',
             ]
         self.requires_db = True
 
@@ -36,7 +36,7 @@ class FindClass(OpBase):
 
     def parse_args(self, cmd, args):
         super().parse_args(cmd, args)
-        self.class_name = args.popNext('missing <class_name>')
+        self.class_name = args.popNext('missing <name>')
 
     def main(self):
         # FIXME: implement
