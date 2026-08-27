@@ -21,7 +21,7 @@ from scaslib import *
 class AddPureAbstractMethod(OpBase):
     def __init__(self):
         super().__init__()
-        self.brief_desc = 'add a pure abstract method to an interface. adds empty override methods to all implementing classes. outputs the node of the method declaration.'
+        self.brief_desc = 'add a pure abstract method to an interface. adds empty override methods to all implementing classes. outputs the node of the method declaration. to add a default method to an interface, use AddMethod and pass "default" as a modifier.'
         self.input_format = 'ids'
         self.output_format = 'ids'
         self.cmdline_args += [

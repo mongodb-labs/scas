@@ -21,7 +21,7 @@ from scaslib import *
 class AddMethod(OpBase):
     def __init__(self):
         super().__init__()
-        self.brief_desc = 'add a method to the input class, outputs the node of the method declaration'
+        self.brief_desc = 'add a method to the input class or interface, outputs the node of the method declaration'
         self.input_format = 'ids'
         self.output_format = 'ids'
         self.cmdline_args += [
@@ -32,7 +32,7 @@ class AddMethod(OpBase):
         self.args_desc += [
             '<name>: the name of the method',
             '<return_type>: the return type of the method',
-            '<modifier>: optional, any modifiers of the method, defaults to none',
+            '<modifier>: optional, any modifiers of the method (eg. public, final, default), defaults to none',
             ]
         self.requires_db = True
 
