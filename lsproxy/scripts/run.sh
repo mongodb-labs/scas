@@ -69,10 +69,7 @@ echo -e "${BLUE}Starting application...${NC}"
 # Run the build
 ./scripts/build.sh
 
-container_launcher=docker
-if command -v podman >&/dev/null; then
-	container_launcher=podman
-fi
+source scripts/container.sh
 
 # Run the application
 exec "$container_launcher" run --rm -i -p 4444:4444 \

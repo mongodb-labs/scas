@@ -129,11 +129,11 @@ RUN dotnet tool install --global csharp-ls --version 0.22.0
 ENV PATH="${PATH}:/home/user/.dotnet/tools"
 
 
-COPY Cargo.toml .
+COPY Cargo.toml Cargo.lock ./
 
 RUN mkdir src && echo "fn main() {}" > src/main.rs
 RUN touch src/lib.rs
-RUN cargo build --release
+RUN cargo build --release --locked
 
 RUN cargo install ast-grep --version 0.42.1 --locked
 COPY ./src/ast_grep /usr/src/ast_grep
