@@ -1,0 +1,41 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "scas": {
+      "type": "local",
+      "command": ["scas", "mcp-server"],
+      "enabled": true,
+      //"environment": {
+      //  "SCAS_COLL": "collname",  // or just allow the value set in the environment, before loading opencode, to pass through
+      //}
+    }
+  },
+  "agent": {
+    "build": {  // same as the default perms.  projects can/should add any bash allow rules and edit deny rules.
+      "permission": {
+        "edit": {
+          //"run_tests.sh": "deny",
+          //"run_unittests.sh": "deny",
+          "lsproxy/lsproxy/Dockerfile": "deny",
+          "lsproxy/lsproxytest-runtest.sh": "deny",
+          "lsproxy/scripts/build.sh": "deny",
+          "lsproxy/scripts/run.sh": "deny",
+        },
+        "bash": {
+          "./run_tests": "allow",
+          "./run_tests test3": "allow",
+          "./run_tests test4": "allow",
+          "./run_tests test5": "allow",
+          "./run_tests multifile2": "allow",
+          "./run_tests emptysource": "allow",
+          "./run_unittests": "allow",
+          "lsproxy/scripts/build.sh": "allow",
+          "lsproxy/scripts/build.sh 2>&1": "allow",
+          "lsproxy/lsproxytest-runtest.sh": "allow",
+          "lsproxy/lsproxytest-runtest.sh 2>&1": "allow",
+        },
+      },
+    },
+  },
+}
+
