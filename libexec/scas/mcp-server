@@ -116,7 +116,7 @@ class mcp_server(OpBase):
         ignore_ops = ['mcp-server', 'parse', 'import', 'run', 'enrich']
         try:
             result = subprocess.run(
-                ['scas', 'listops', '--names-only', 'enrich-'],
+                ['scas', 'listops', '--names-only', '--prefix', 'enrich-'],
                 capture_output=True, text=True,
             )
             if result.returncode == 0:
@@ -184,12 +184,12 @@ class mcp_server(OpBase):
                         pass
             return task.result()
 
-        async def list_operation_names() -> list[str]:
+        async def valid_operation_name(opname) -> bool:
             """Return the current list of valid usercode operation names."""
             _, stdout_str, _ = await run_scas(
-                "listops", "--names-only", "--usercode",
+                "listops", "--names-only", "--usercode", "--exact", opname
             )
-            return stdout_str.split()
+            return opname in stdout_str.split()
 
 
         @mcp.tool(
@@ -353,11 +353,10 @@ class mcp_server(OpBase):
                     "(0-indexed line/col numbers)"
                 )
 
-            valid_ops = await list_operation_names()
-            if operation not in valid_ops:
+            if not await valid_operation_name(operation):
                 raise ValueError(
-                    f"unknown operation {operation!r}; use the "
-                    "listops tool to list valid operations"
+                    f"unknown operation {operation!r}; use "
+                    "listops to discover valid operations"
                 )
 
             rc, stdout_str, stderr_str = await run_with_progress(
@@ -400,7 +399,7 @@ class mcp_server(OpBase):
             filter is an optional string used to narrow down the listed
             operations.  If omitted, all available operations are listed.
             """
-            args = ["listops"]
+            args = ["listops", "--search", "--ignore-case"]
             if filter:
                 args.append(filter)
             rc, stdout_str, stderr_str = await run_with_progress(
@@ -421,8 +420,8 @@ class mcp_server(OpBase):
         async def help(operation: str) -> CallToolResult:
             """Show help for a specific SCAS operation.
 
-            operation is the name of the operation to get help for.  Use the
-            listops tool to discover valid operation names.
+            operation is the name of the operation to get help for.  Use
+            listops to discover valid operation names.
             """
             rc, stdout_str, stderr_str = await run_scas("help", operation)
             return CallToolResult(
