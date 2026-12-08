@@ -134,9 +134,8 @@ validate_content() {
 # Succeeds if listops yields exactly one line for the op, and help >1 line.
 runtime_ok() {
     local scas_path="$1" name="$2" out
-    out="$(SCAS_PATH="$scas_path" bin/scas listops --all "$name" 2>&1)" || return 1
-    # listops matches by prefix, so only count this op's own line.
-    [[ "$(awk -v n="$name" '$1 == n' <<< "$out" | wc -l)" == 1 ]] || return 1
+    out="$(SCAS_PATH="$scas_path" bin/scas listops --all --exact "$name" 2>&1)" || return 1
+    [[ -n "$out" && "$(wc -l <<< "$out")" == 1 ]] || return 1
     out="$(SCAS_PATH="$scas_path" bin/scas help "$name" 2>&1)" || return 1
     (( $(wc -l <<< "$out") > 1 ))
 }

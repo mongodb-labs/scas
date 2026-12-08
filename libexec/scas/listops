@@ -17,7 +17,7 @@
 brief_desc='list all available operations'
 input_format='none'
 output_format='none'
-cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [<pattern>]'
+cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [--exact|--prefix|--suffix|--search|--regex] [<pattern>]'
 args_desc=('--names-only: only output operation names (default is to include operation args and brief description)'
            ''
            '--plumbing: include plumbing operations in output (default n if neither --plumbing nor --porcelain)'
@@ -29,7 +29,13 @@ args_desc=('--names-only: only output operation names (default is to include ope
            ''
            '--all: include all operations in output, ie. same as --plumbing --porcelain --usercode --system --control'
            ''
-           '<pattern>: prefix pattern of operation names to include in output (defaults to all operations)'
+           '--exact: <pattern> must match the whole operation name'
+           '--prefix: <pattern> must match the start of the operation name (default)'
+           '--suffix: <pattern> must match the end of the operation name'
+           '--search: <pattern> may match anywhere in the operation name'
+           '--regex: <pattern> is an (unanchored) extended regex to match against the operation name'
+           ''
+           '<pattern>: pattern of operation names to include in output (defaults to all operations)'
            )
 requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
@@ -42,6 +48,7 @@ porcelain=
 usercode=
 system=
 control=
+match_mode=
 
 for i; do
     case "$i" in
@@ -70,6 +77,14 @@ for i; do
             system=y
             control=y
             ;;
+        --exact|--prefix|--suffix|--search|--regex)
+            if [ "$match_mode" -a "$match_mode" != "${i#--}" ]; then
+                echo "$name: Error: --$match_mode and $i are mutually exclusive" 1>&2
+                scas help "$name" 1>&2
+                exit 1
+            fi
+            match_mode="${i#--}"
+            ;;
         -*)
             echo "$name: Error: unknown arg $i" 1>&2
             scas help "$name" 1>&2
@@ -82,6 +97,17 @@ for i; do
 done
 
 # defaults for when no args
+match_mode="${match_mode:-prefix}"
+
+if [ "$match_mode" = regex -a "$pattern" ]; then
+    # validate the regex up front, rather than silently matching nothing
+    # (status 2 means the regex is syntactically invalid)
+    [[ '' =~ $pattern ]] || if [ $? -eq 2 ]; then
+        echo "$name: Error: invalid regex: $pattern" 1>&2
+        exit 1
+    fi
+fi
+
 if [ ! "$names_only" ]; then
     names_only=n
 fi
@@ -148,15 +174,14 @@ done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
     if [ "$this_target" = control -a $control = n ]; then
         continue
     fi
+    # pure bash matching (no subprocesses), to keep --names-only fast
     if [ "$pattern" ]; then
-        case "$op" in
-            "$pattern"*)
-                # great
-                ;;
-            *)
-                # not a match
-                continue
-                ;;
+        case "$match_mode" in
+            exact)  [[ "$op" ==  "$pattern"  ]] || continue ;;
+            prefix) [[ "$op" ==  "$pattern"* ]] || continue ;;
+            suffix) [[ "$op" == *"$pattern"  ]] || continue ;;
+            search) [[ "$op" == *"$pattern"* ]] || continue ;;
+            regex)  [[ "$op" =~   $pattern   ]] || continue ;;
         esac
     fi
 
