@@ -1,0 +1,98 @@
+#!/bin/bash
+#
+# enable-op: a restricted "chmod a+x" for scas ops.
+#
+# Usage: scripts/enable-op <op>
+#
+# <op> is a path relative to libexec/scas (under the git workdir root), e.g.
+# "Rename" or "%dedupe".  It is strictly validated before anything is changed,
+# then made executable, then sanity-checked via `scas listops` and `scas help`.
+
+set -euo pipefail
+export LC_ALL=C
+
+readonly OPS_DIR="libexec/scas"
+readonly LIB_DIR="lib"
+readonly MAX_LEN=200
+
+die() {
+    printf 'enable-op: error: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    printf 'Usage: %s <op>\n' "${0##*/}" >&2
+    printf '  <op> is relative to %s/ (e.g. "Rename")\n' "$OPS_DIR" >&2
+    exit 2
+}
+
+# --- argument validation (pure string checks) -------------------------------
+
+validate_arg() {
+    local arg="$1"
+    [[ -n "$arg" ]]                || die "op name is empty"
+    (( ${#arg} <= MAX_LEN ))       || die "op name too long"
+    [[ "$arg" != /* ]]             || die "op name must be a relative path"
+    [[ "$arg" != */ ]]             || die "op name may not end with '/'"
+    [[ "$arg" != "$OPS_DIR"/* ]]   || die "do not include the '$OPS_DIR/' prefix"
+    [[ "$arg" =~ ^[A-Za-z0-9_%./-]+$ ]] || die "op name contains disallowed characters"
+    [[ "$arg" != "$LIB_DIR" && "$arg" != "$LIB_DIR"/* ]] \
+        || die "ops under $OPS_DIR/$LIB_DIR are not allowed"
+}
+
+# --- filesystem validation ----------------------------------------------------
+
+validate_target() {
+    local root="$1" target="$2"
+    local ops_root="$root/$OPS_DIR"
+
+    # Canonicalise (resolves symlinks and ..), then confine to the ops dir.
+    local real
+    real="$(realpath -e -- "$target")" || die "does not exist: '$target'"
+    [[ "$real" == "$ops_root"/* ]] || die "resolves outside $OPS_DIR: '$real'"
+    [[ "$real" != "$ops_root/$LIB_DIR"/* ]] || die "resolves under $OPS_DIR/$LIB_DIR: '$real'"
+
+    [[ -f "$real" ]] || die "not a regular file: '$real'"
+
+    # Hardlinks could alias files outside the repo.
+    local links
+    links="$(stat -c %h -- "$real")"
+    [[ "$links" == 1 ]] || die "file has multiple hard links: '$real'"
+
+    # Must be owned by the invoking user.
+    [[ -O "$real" ]] || die "file not owned by current user: '$real'"
+
+    printf '%s\n' "$real"
+}
+
+# --- main ---------------------------------------------------------------------
+
+run_scas_check() {
+    local subcmd="$1" op="$2"
+    SCAS_PATH="$OPS_DIR/" bin/scas "$subcmd" "$op" \
+        || die "'scas $subcmd $op' failed"
+}
+
+main() {
+    (( $# == 1 )) || usage
+    local op="$1"
+
+    validate_arg "$op"
+
+    local root
+    root="$(git rev-parse --show-toplevel)" || die "not inside a git work tree"
+    root="$(realpath -e -- "$root")"
+    cd -- "$root"
+
+    local real
+    real="$(validate_target "$root" "$OPS_DIR/$op")"
+
+    chmod a+x -- "$real"
+
+    run_scas_check listops "$op"
+    run_scas_check help "$op"
+
+    printf 'enable-op: enabled %s\n' "$real" >&2
+}
+
+main "$@"

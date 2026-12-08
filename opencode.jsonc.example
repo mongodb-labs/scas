@@ -33,6 +33,7 @@
           "lsproxy/scripts/build.sh 2>&1": "allow",
           "lsproxy/lsproxytest-runtest.sh": "allow",
           "lsproxy/lsproxytest-runtest.sh 2>&1": "allow",
+          "./scripts/enable-op *": "allow",
         },
       },
     },
