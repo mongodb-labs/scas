@@ -23,7 +23,7 @@ requires_db=1  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-enrichers=($(scas listops --names-only enrich-))
+enrichers=($(scas listops --names-only --prefix enrich-))
 
 if [ "${#enrichers[@]}" -eq 0 ]; then
     echo "$0: Error: no enrichers found" 1>&2

@@ -23,7 +23,7 @@ requires_db=0  # 0 = false, 1 = true
 # next line re-runs with scaslib support (and will be auto-ignored next time through)
 exec scas --lib "$0" ${1+"$@"}
 
-for op in $(scas listops --names-only "$@"); do
+for op in $(scas listops --names-only --prefix "$@"); do
     SCAS_RUNMODE=usage_hint scas "$op"
 done
 
