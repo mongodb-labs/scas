@@ -17,7 +17,7 @@
 brief_desc='list all available operations'
 input_format='none'
 output_format='none'
-cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [--exact|--prefix|--suffix|--search|--regex] [<pattern>]'
+cmdline_args='[--names-only] [--plumbing] [--porcelain] [--usercode] [--system] [--all] [--exact|--prefix|--suffix|--search|--regex] [-i|--ignore-case] [<pattern>]'
 args_desc=('--names-only: only output operation names (default is to include operation args and brief description)'
            ''
            '--plumbing: include plumbing operations in output (default n if neither --plumbing nor --porcelain)'
@@ -35,6 +35,8 @@ args_desc=('--names-only: only output operation names (default is to include ope
            '--search: <pattern> may match anywhere in the operation name'
            '--regex: <pattern> is an (unanchored) extended regex to match against the operation name'
            ''
+           '-i|--ignore-case: match <pattern> case-insensitively'
+           ''
            '<pattern>: pattern of operation names to include in output (defaults to all operations)'
            )
 requires_db=0  # 0 = false, 1 = true
@@ -49,6 +51,7 @@ usercode=
 system=
 control=
 match_mode=
+ignore_case=n
 
 for i; do
     case "$i" in
@@ -84,6 +87,9 @@ for i; do
                 exit 1
             fi
             match_mode="${i#--}"
+            ;;
+        -i|--ignore-case)
+            ignore_case=y
             ;;
         -*)
             echo "$name: Error: unknown arg $i" 1>&2
@@ -143,6 +149,24 @@ IFS=:
 scas_path=($SCAS_PATH)
 IFS="$old_IFS"
 
+# nocasematch is only enabled for the duration of the pattern match, since it
+# would otherwise break the case-sensitive op classification (eg. [A-Z]*).
+function op_matches {
+    local op="$1" rc=0
+    if [ "$ignore_case" = y ]; then
+        shopt -s nocasematch
+    fi
+    case "$match_mode" in
+        exact)  [[ "$op" ==  "$pattern"  ]] || rc=1 ;;
+        prefix) [[ "$op" ==  "$pattern"* ]] || rc=1 ;;
+        suffix) [[ "$op" == *"$pattern"  ]] || rc=1 ;;
+        search) [[ "$op" == *"$pattern"* ]] || rc=1 ;;
+        regex)  [[ "$op" =~   $pattern   ]] || rc=1 ;;
+    esac
+    shopt -u nocasematch
+    return $rc
+}
+
 { for i in "${scas_path[@]}"; do
     for j in "$i"/*; do
         if [ -x "$j" -a ! -d "$j" ] && ! scaslib_is_hidden_op "$j" && ! scaslib_is_ignored_op "$j"; then
@@ -175,14 +199,8 @@ done; } | LC_ALL=C sort | LC_ALL=C uniq | while read op; do
         continue
     fi
     # pure bash matching (no subprocesses), to keep --names-only fast
-    if [ "$pattern" ]; then
-        case "$match_mode" in
-            exact)  [[ "$op" ==  "$pattern"  ]] || continue ;;
-            prefix) [[ "$op" ==  "$pattern"* ]] || continue ;;
-            suffix) [[ "$op" == *"$pattern"  ]] || continue ;;
-            search) [[ "$op" == *"$pattern"* ]] || continue ;;
-            regex)  [[ "$op" =~   $pattern   ]] || continue ;;
-        esac
+    if [ "$pattern" ] && ! op_matches "$op"; then
+        continue
     fi
 
     if [ "$names_only" = y ]; then
