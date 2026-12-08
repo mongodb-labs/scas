@@ -1,12 +1,28 @@
 #!/bin/bash
+
+# Copyright 2026, MongoDB, Inc.
 #
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 # enable-op: a restricted "chmod a+x" for scas ops.
 #
 # Usage: scripts/enable-op <op>
 #
 # <op> is a path relative to libexec/scas (under the git workdir root), e.g.
-# "Rename" or "%dedupe".  It is strictly validated before anything is changed,
-# then made executable, then sanity-checked via `scas listops` and `scas help`.
+# "Rename", "%dedupe" or "subdir/MyOp".  It is validated (path and content)
+# before anything is changed, then made executable, then sanity-checked via
+# `scas listops` and `scas help`.  If those checks fail, the op is disabled
+# again.
 
 set -euo pipefail
 export LC_ALL=C
@@ -14,6 +30,11 @@ export LC_ALL=C
 readonly OPS_DIR="libexec/scas"
 readonly LIB_DIR="lib"
 readonly MAX_LEN=200
+
+readonly BASH_SHEBANG='#!/usr/bin/env bash-scas'
+readonly BASH_EXEC_LINE='exec scas --lib "$0" ${1+"$@"}'
+readonly PY_SHEBANG='#!/usr/bin/env python3'
+readonly META_FIELDS=(brief_desc input_format output_format cmdline_args args_desc requires_db)
 
 die() {
     printf 'enable-op: error: %s\n' "$*" >&2
@@ -65,13 +86,62 @@ validate_target() {
     printf '%s\n' "$real"
 }
 
-# --- main ---------------------------------------------------------------------
+# --- content validation -------------------------------------------------------
 
-run_scas_check() {
-    local subcmd="$1" op="$2"
-    SCAS_PATH="$OPS_DIR/" bin/scas "$subcmd" "$op" \
-        || die "'scas $subcmd $op' failed"
+# Fails if any of META_FIELDS has no line matching "$1<field>$2" in stdin.
+check_meta_fields() {
+    local prefix="$1" suffix="$2" text field
+    text="$(cat)"
+    for field in "${META_FIELDS[@]}"; do
+        grep -qE "${prefix}${field}${suffix}" <<< "$text" || die "missing metadata field: $field"
+    done
 }
+
+validate_bash_op() {
+    local file="$1" n
+    n="$(grep -nFx -m1 -- "$BASH_EXEC_LINE" "$file" | cut -d: -f1)" \
+        || die "bash op: missing line: $BASH_EXEC_LINE"
+    head -n "$n" -- "$file" | check_meta_fields '^\s*' '='
+}
+
+validate_python_op() {
+    local file="$1" n
+    grep -qx 'from scaslib import \*' -- "$file" \
+        || die "python op: missing line: from scaslib import *"
+    local found=0
+    for n in $(grep -n '^class [A-Za-z0-9_]*(.*\<OpBase):$' -- "$file" | cut -d: -f1); do
+        (( n > 1 )) && [[ "$(sed -n "$((n - 1))p" -- "$file")" == '@automain(__name__)' ]] \
+            && { found=1; break; }
+    done
+    (( found )) || die "python op: no top-level @automain(__name__) class inheriting OpBase"
+    check_meta_fields '^\s*self\.' ' \+?=' < "$file"
+}
+
+validate_content() {
+    local file="$1" first
+    # -I: binary files never match, so this fails for binary (and empty) files.
+    grep -qI '' -- "$file" || die "file is empty or not text: '$file'"
+    IFS= read -r first < "$file" || true
+    case "$first" in
+        "$BASH_SHEBANG") validate_bash_op "$file" ;;
+        "$PY_SHEBANG")   validate_python_op "$file" ;;
+        *) die "first line must be '$BASH_SHEBANG' or '$PY_SHEBANG'" ;;
+    esac
+}
+
+# --- runtime validation -------------------------------------------------------
+
+# Succeeds if listops yields exactly one line for the op, and help >1 line.
+runtime_ok() {
+    local scas_path="$1" name="$2" out
+    out="$(SCAS_PATH="$scas_path" bin/scas listops --all "$name" 2>&1)" || return 1
+    # listops matches by prefix, so only count this op's own line.
+    [[ "$(awk -v n="$name" '$1 == n' <<< "$out" | wc -l)" == 1 ]] || return 1
+    out="$(SCAS_PATH="$scas_path" bin/scas help "$name" 2>&1)" || return 1
+    (( $(wc -l <<< "$out") > 1 ))
+}
+
+# --- main ---------------------------------------------------------------------
 
 main() {
     (( $# == 1 )) || usage
@@ -86,13 +156,22 @@ main() {
 
     local real
     real="$(validate_target "$root" "$OPS_DIR/$op")"
+    validate_content "$real"
+
+    # Op's dir first (for subdir ops), then the base dir (for lib/scaslib).
+    local rel="${real#"$root/"}"
+    local op_dir="${rel%/*}" name="${rel##*/}"
+    local scas_path="$op_dir/"
+    [[ "$op_dir" == "$OPS_DIR" ]] || scas_path+=":$OPS_DIR/"
 
     chmod a+x -- "$real"
 
-    run_scas_check listops "$op"
-    run_scas_check help "$op"
+    if ! runtime_ok "$scas_path" "$name"; then
+        chmod a-x -- "$real"
+        die "$op does not produce expected listops or help text, disabled"
+    fi
 
-    printf 'enable-op: enabled %s\n' "$real" >&2
+    printf 'enable-op: enabled %s\n' "$op" >&2
 }
 
 main "$@"
